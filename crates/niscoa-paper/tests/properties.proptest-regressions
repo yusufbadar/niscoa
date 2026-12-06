@@ -1,0 +1,9 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc cae58b76179b27f6b624e1d326fed87972a84b26a1c1eef2548ac6ce37b18ca8 # shrinks to ops = [Set { id: 1, side: Bid, depth: 0, lots: 1 }]
+cc bdc2fe069210e9d55ecc3d51c0c28ef21876c1a2b402f6e6f65d8d48b5235c30 # shrinks to ops = [Place { side: Bid, ticks: None, lots: 5, ioc: false, post_only: false }, Place { side: Ask, ticks: Some(1), lots: 1, ioc: false, post_only: false }, Trade { ticks: 1, lots: 1, taker: Bid }, Reset]
+cc 81de7ebbb172abb4b490781444ff6396018453587b7bff95aa0ca26e65cbca0f # shrinks to ops = [Place { side: Bid, ticks: Some(0), lots: 15, ioc: false, post_only: false }, TradeAtPaper { pick: 0, lots: 1 }]

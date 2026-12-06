@@ -1,0 +1,14 @@
+{
+  "type": "accepted",
+  "order": {
+    "id": "3",
+    "request": { "market": "BTC-USD", "side": "buy", "kind": { "limit": "43782.5" }, "qty": "0.01", "tif": "gtc", "postOnly": false },
+    "price": "43782",
+    "filled": "0",
+    "remaining": "0.01",
+    "status": "open",
+    "estimated": false,
+    "queue": { "ordersAhead": 3, "qtyAhead": "1.25" },
+    "createdAtMs": 1796472100000
+  }
+}

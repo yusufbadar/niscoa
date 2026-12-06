@@ -1,0 +1,1 @@
+{ "market": "BTC-USD", "side": "buy", "kind": { "limit": "43782.5" }, "qty": "0.01", "tif": "gtc", "postOnly": false }

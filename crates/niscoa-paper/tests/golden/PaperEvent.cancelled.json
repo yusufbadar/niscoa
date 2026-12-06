@@ -1,0 +1,15 @@
+{
+  "type": "cancelled",
+  "order": {
+    "id": "4",
+    "request": { "market": "BTC-USD", "side": "sell", "kind": "market", "qty": "0.01", "tif": "ioc", "postOnly": false },
+    "price": null,
+    "filled": "0.004",
+    "remaining": "0.006",
+    "status": "cancelled",
+    "estimated": false,
+    "queue": null,
+    "createdAtMs": 1796472200000
+  },
+  "reason": "insufficient_visible_depth"
+}

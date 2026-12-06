@@ -1,0 +1,26 @@
+{
+  "type": "filled",
+  "fill": {
+    "orderId": "3",
+    "market": "BTC-USD",
+    "side": "buy",
+    "price": "43782",
+    "qty": "0.01",
+    "fee": "0.43782",
+    "liquidity": "maker",
+    "tradeThrough": false,
+    "estimated": false,
+    "timeMs": 1796472130000
+  },
+  "order": {
+    "id": "3",
+    "request": { "market": "BTC-USD", "side": "buy", "kind": { "limit": "43782.5" }, "qty": "0.01", "tif": "gtc", "postOnly": false },
+    "price": "43782",
+    "filled": "0.01",
+    "remaining": "0",
+    "status": "filled",
+    "estimated": false,
+    "queue": null,
+    "createdAtMs": 1796472100000
+  }
+}

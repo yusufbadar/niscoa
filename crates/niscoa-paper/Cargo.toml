@@ -15,8 +15,7 @@ workspace = true
 niscoa-types = { workspace = true }
 niscoa-book = { workspace = true }
 
-# Export and import of the event-sourced journal.
-postcard = { workspace = true }
+# The snapshot is JSON through serde. The caller picks the serializer.
 serde = { workspace = true }
 thiserror = { workspace = true }
 

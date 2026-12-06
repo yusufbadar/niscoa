@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "config": { "quote": "USD", "startingCash": "100000", "makerFeeBps": 10, "takerFeeBps": 20 },
+  "cash": "100000",
+  "positions": [],
+  "orders": [],
+  "nextOrderId": "1",
+  "journal": [],
+  "journalDropped": 0,
+  "equityCurve": [{ "timeMs": 1796472000000, "equity": "100000" }],
+  "equityCurveDropped": 0,
+  "stats": {
+    "ordersPlaced": 0,
+    "fills": 0,
+    "volumeQuote": "0",
+    "feesPaid": "0",
+    "realizedPnl": "0",
+    "closingFills": 0,
+    "winningFills": 0,
+    "maxDrawdown": "0"
+  }
+}
