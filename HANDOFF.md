@@ -21,18 +21,16 @@ Post-quantum currency plus an open source trading platform. Users trade with the
 | CI | `.github/workflows/ci.yml` with SHA-pinned actions, dependabot. Toolchain pinned to Rust 1.100.1. |
 | Security | Audit run 1 (Cloudflare security-audit-skill) leads all fixed in code. |
 
-## In flight when this was written
+## Watch on the first CI run
 
-These may have finished or stopped. Check `git status` before anything else.
-
-1. **Chart scroll lag fix** in `web/src/landing/candles/`. Uncommitted if present. Run the web checks, look at the Paper trading section while scrolling, then commit.
-2. **Crypto rulings** in `crates/niscoa-crypto/` (many modified files, new `scrub.rs`, `tests/residue.rs`, moved test data, `deny.toml`, `.github/workflows/advisories.yml`). Uncommitted. Commit only if every crate test, clippy and fmt pass. Its open topics: the signed message M' does not bind the public key (mixed-key halves), and mixed-order Ed25519 points.
+- The crypto residue test (`crates/niscoa-crypto/tests/residue.rs`) only searches on Linux, so its first real run is in CI. Its scrub sizes were measured on Apple silicon. If it fails on x86_64, raise the sizes in `src/scrub.rs`.
+- The advisories workflow (`cargo-deny`) has not run yet.
 
 ## Next, in order
 
 1. **Put niscoa.com live.** Owner decision 2026-12-06: deploy once, when the product is done, together with the node VM. Until then only keep the domain safe at the registrar. When it is time: Cloudflare Pages from this repo. Build command `cd web && pnpm install --frozen-lockfile && pnpm build`, output `web/dist`, env `NODE_VERSION=26.14.0` and `PNPM_VERSION=12.25.1`. Then DNSSEC, SPF `v=spf1 -all` and DMARC reject records.
 2. **Branch protection on `main`** (owner action on GitHub). Until it is set, CI blocks nothing.
-3. **Docs pass 3.** The crypto rulings' doc patch list plus the leftover doc notes. Open decision: does the node's clock maximum survive a restart (persist it, or narrow the text in PROTOCOL 10 and ARCHITECTURE 3.8)?
+3. **Docs pass 3.** The 44 doc patches from crypto rulings 25 to 50 (`.superpowers/handoff/crypto-rulings-2026-12-06.json`) plus the leftover doc notes (`docs2-leftovers-2026-12-06.json`). Open decision: does the node's clock maximum survive a restart (persist it, or narrow the text in PROTOCOL 10 and ARCHITECTURE 3.8)?
 4. **`niscoa-wallet` and `niscoa-ledger`.** Highest care. Review at maximum effort.
 5. **`niscoa-wasm`.** The wallet's cryptography compiled to WebAssembly for the browser, run in a Web Worker. The CSP will then need `'wasm-unsafe-eval'` in `script-src`.
 6. **`niscoa-node` and `niscoa-cli`.** The node is the first thing that needs a server: a VM behind Cloudflare at `api.niscoa.com`.
