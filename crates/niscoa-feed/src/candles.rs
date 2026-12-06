@@ -161,7 +161,7 @@ fn parse_candle(raw: &RawValue, timeframe: Timeframe) -> Option<Candle> {
     let fields = wire::array(raw)?;
     let field = |i: usize| fields.get(i).copied();
     Some(Candle {
-        open_time_ms: wire::uint(field(0)?)?,
+        open_time_ms: wire::time(field(0)?)?,
         timeframe,
         open: wire::exact_price(field(1)?).ok()?,
         close: wire::exact_price(field(2)?).ok()?,

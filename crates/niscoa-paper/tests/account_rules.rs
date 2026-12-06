@@ -229,39 +229,41 @@ fn fees_average_cost_realised_pnl_and_drawdown_against_hand_computed_values() {
     assert_eq!(h.account.cash(), amt("99849.199"));
     assert_eq!(h.account.reserved_cash(), amt("0"));
 
-    // Average cost 150.5 / 1.5 = 100.3333...; rounded up to 100.33333334.
+    // Average cost includes the buy fees. Cost basis 100 + 0.2 + 50.5 + 0.101 = 150.801.
+    // 150.801 / 1.5 = 100.534 exactly, so the round-up changes nothing.
     let position = &h.account.positions()[0];
     assert_eq!(position.qty, qty("1.5"));
-    assert_eq!(position.avg_cost, px("100.33333334"));
+    assert_eq!(position.avg_cost, px("100.534"));
     assert_eq!(position.fees, amt("0.301"));
     assert_eq!(position.realized_pnl, notional("0"));
 
     // Mark is the middle of 99 and 100. Equity 99849.199 + 1.5 * 99.5 = 99998.449.
     assert_eq!(h.account.mark_price(&btc()), Some(px("99.5")));
     assert_eq!(h.account.equity(), amt("99998.449"));
-    // Unrealised (99.5 - 100.33333334) * 1.5 = -1.25000001.
-    assert_eq!(h.account.unrealized_pnl(&btc()), Some(notional("-1.25000001")));
+    // Unrealised (99.5 - 100.534) * 1.5 = -1.034 * 1.5 = -1.551.
+    assert_eq!(h.account.unrealized_pnl(&btc()), Some(notional("-1.551")));
 
     // Sell 1 at 102 rests and fills on a trade through 103 as maker, 10 bps: fee 0.102.
     // Cash 99849.199 + 102 - 0.102 = 99951.097.
-    // Realised (102 - 100.33333334) * 1 - 0.102 = 1.56466666.
+    // Realised (102 - 100.534) * 1 - 0.102 = 1.466 - 0.102 = 1.364.
     h.place(limit(Side::Ask, "102", "1")).unwrap();
     h.trade("103", "0.5", Side::Bid);
     assert_eq!(h.account.cash(), amt("99951.097"));
     let position = &h.account.positions()[0];
     assert_eq!(position.qty, qty("0.5"));
-    assert_eq!(position.avg_cost, px("100.33333334"));
-    assert_eq!(position.realized_pnl, notional("1.56466666"));
+    assert_eq!(position.avg_cost, px("100.534"));
+    assert_eq!(position.realized_pnl, notional("1.364"));
     assert_eq!(position.fees, amt("0.403"));
 
     // Market sell 0.5 at 99, taker: proceeds 49.5, fee 0.099.
-    // Realised (99 - 100.33333334) * 0.5 = -0.66666667, minus 0.099 = -0.76566667.
+    // Realised (99 - 100.534) * 0.5 = -1.534 * 0.5 = -0.767, minus 0.099 = -0.866.
+    // Position total 1.364 - 0.866 = 0.498: the cash gained over the round trip, every fee paid.
     h.place(market_order(Side::Ask, "0.5")).unwrap();
     assert_eq!(h.account.cash(), amt("100000.498"));
     let position = &h.account.positions()[0];
     assert_eq!(position.qty, qty("0"));
     assert_eq!(position.avg_cost, px("0"));
-    assert_eq!(position.realized_pnl, notional("0.79899999"));
+    assert_eq!(position.realized_pnl, notional("0.498"));
     assert_eq!(position.fees, amt("0.502"));
 
     let stats = h.account.stats();
@@ -269,8 +271,9 @@ fn fees_average_cost_realised_pnl_and_drawdown_against_hand_computed_values() {
     assert_eq!(stats.fills, 4);
     assert_eq!(stats.volume_quote, amt("302"));
     assert_eq!(stats.fees_paid, amt("0.502"));
-    assert_eq!(stats.realized_pnl, notional("0.79899999"));
+    assert_eq!(stats.realized_pnl, notional("0.498"));
     assert_eq!(stats.closing_fills, 2);
+    // 1.364 wins. -0.866 does not.
     assert_eq!(stats.winning_fills, 1);
 
     // Equity after each fill: 99999.3, 99998.449, 100000.847, 100000.498. The deepest fall from the
@@ -287,6 +290,56 @@ fn fees_average_cost_realised_pnl_and_drawdown_against_hand_computed_values() {
         ]
     );
     assert_eq!(stats.max_drawdown, amt("1.551"));
+}
+
+#[test]
+fn buy_fees_enter_the_average_cost_rounded_up_once() {
+    let mut h = Harness::live(25, &[bid(9, "99", "5"), ask(1, "100.00000001", "3")]);
+
+    // Market buy 3 at 100.00000001, taker 20 bps.
+    // Notional 3 * 100.00000001 = 300.00000003. Fee ceil(300.00000003 * 20 / 10000)
+    // = ceil(0.60000000006) = 0.60000001.
+    h.place(market_order(Side::Bid, "3")).unwrap();
+    assert_eq!(h.fills()[0].fee, amt("0.60000001"));
+
+    // Cost basis 300.00000003 + 0.60000001 = 300.60000004.
+    // 300.60000004 / 3 = 100.20000001333..., rounded up to 100.20000002.
+    let position = &h.account.positions()[0];
+    assert_eq!(position.qty, qty("3"));
+    assert_eq!(position.avg_cost, px("100.20000002"));
+
+    // Mark: the middle of 99 and 100.00000001 is 99.500000005, rounded down to 99.5.
+    // Unrealised (99.5 - 100.20000002) * 3 = -0.70000002 * 3 = -2.10000006.
+    assert_eq!(h.account.unrealized_pnl(&btc()), Some(notional("-2.10000006")));
+}
+
+#[test]
+fn a_sell_above_the_price_paid_but_not_above_the_fees_loses() {
+    let mut h = Harness::live(25, &[bid(9, "99", "5"), ask(1, "100", "1")]);
+
+    // Market buy 1 at 100, taker 20 bps: fee 0.2. Cost basis 100.2, average cost 100.2.
+    // Cash 100000 - 100.2 = 99899.8.
+    h.place(market_order(Side::Bid, "1")).unwrap();
+    assert_eq!(h.account.positions()[0].avg_cost, px("100.2"));
+
+    // Sell 1 at 100.25 rests and fills on a trade through 100.3 as maker, 10 bps.
+    // Fee 100.25 * 10 / 10000 = 0.10025. Cash 99899.8 + 100.25 - 0.10025 = 99999.94975.
+    // Realised (100.25 - 100.2) * 1 - 0.10025 = 0.05 - 0.10025 = -0.05025.
+    // Fees excluded from the cost it would be (100.25 - 100) - 0.10025 = 0.14975, a win.
+    h.place(limit(Side::Ask, "100.25", "1")).unwrap();
+    h.trade("100.3", "1", Side::Bid);
+    assert_eq!(h.fills()[1].fee, amt("0.10025"));
+    assert_eq!(h.account.cash(), amt("99999.94975"));
+    let position = &h.account.positions()[0];
+    assert_eq!(position.qty, qty("0"));
+    assert_eq!(position.realized_pnl, notional("-0.05025"));
+    assert_eq!(position.fees, amt("0.30025"));
+
+    // The realised loss is the cash lost: 99999.94975 - 100000 = -0.05025.
+    let stats = h.account.stats();
+    assert_eq!(stats.realized_pnl, notional("-0.05025"));
+    assert_eq!(stats.closing_fills, 1);
+    assert_eq!(stats.winning_fills, 0);
 }
 
 #[test]
@@ -320,8 +373,11 @@ fn without_a_book_or_a_trade_a_position_is_marked_at_cost() {
     h.place(market_order(Side::Bid, "1")).unwrap();
     // Only an ask is left, and no trade has printed: the mark falls back to nothing, the value to cost.
     h.snapshot(&[]);
+    // Bought 1 at 100, taker fee 0.2: cash 100000 - 100.2 = 99899.8. The average cost includes the
+    // fee: 100.2. Equity 99899.8 + 1 * 100.2 = 100000.
     assert_eq!(h.account.mark_price(&btc()), None);
-    assert_eq!(h.account.equity(), amt("99999.8"));
+    assert_eq!(h.account.equity(), amt("100000"));
+    // Equity 99899.8 + 1 * 90 = 99989.8.
     h.trade("90", "0.1", Side::Ask);
     assert_eq!(h.account.mark_price(&btc()), Some(px("90")));
     assert_eq!(h.account.equity(), amt("99989.8"));

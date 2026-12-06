@@ -143,18 +143,21 @@ fn paper_events() {
     );
 }
 
+/// The position after the API example fill. The average cost includes the buy fee:
+/// cost basis 0.01 * 43782 + 0.43782 = 437.82 + 0.43782 = 438.25782, and 438.25782 / 0.01 = 43825.782.
+fn position_example() -> Position {
+    Position {
+        market: btc(),
+        qty: qty("0.01"),
+        avg_cost: px("43825.782"),
+        realized_pnl: Notional::ZERO,
+        fees: amt("0.43782"),
+    }
+}
+
 #[test]
 fn position() {
-    golden(
-        "Position",
-        &Position {
-            market: btc(),
-            qty: qty("0.01"),
-            avg_cost: px("43782"),
-            realized_pnl: Notional::ZERO,
-            fees: amt("0.43782"),
-        },
-    );
+    golden("Position", &position_example());
 }
 
 #[test]
@@ -225,6 +228,7 @@ fn the_api_example_fill_is_what_the_engine_produces() {
     let stats = h.account.stats();
     assert_eq!(stats.volume_quote, amt("437.82"));
     assert_eq!(stats.fees_paid, amt("0.43782"));
+    assert_eq!(h.account.positions(), vec![position_example()]);
 }
 
 #[test]

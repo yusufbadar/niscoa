@@ -18,9 +18,8 @@ path = "src/main.rs"
 [dependencies]
 niscoa-types = { workspace = true }
 niscoa-crypto = { workspace = true }
-niscoa-wallet = { workspace = true }
+niscoa-wallet = { workspace = true, features = ["legacy-derive"] }
 niscoa-ledger = { workspace = true }
-niscoa-book = { workspace = true }
 # `native`: the CLI connects to Bitfinex itself for `market` and `stream`.
 niscoa-feed = { workspace = true, features = ["native"] }
 
@@ -38,7 +37,7 @@ thiserror = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 hex = { workspace = true }
-# Secrets arrive by stdin, file or environment and are held in SecretString; never in argv.
+# Secrets arrive by stdin or file and are held in SecretString; never in argv.
 secrecy = { workspace = true }
 zeroize = { workspace = true }
 

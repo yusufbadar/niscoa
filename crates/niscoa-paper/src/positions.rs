@@ -1,6 +1,6 @@
-//! Long-only positions: average cost and realised P&L.
+//! Long-only positions: average cost and realised P&L, both after every fee.
 
-use niscoa_types::{Amount, MarketId, Notional, Price, Qty, Rounding, notional};
+use niscoa_types::{Amount, MarketId, Notional, Price, Qty, Rounding, SCALE, notional};
 use serde::{Deserialize, Serialize};
 
 use crate::money::{add_or_max, mul_div_ceil, to_notional};
@@ -13,9 +13,9 @@ pub struct Position {
     pub market: MarketId,
     /// The quantity held. Never negative: positions are long only.
     pub qty: Qty,
-    /// The average price paid for `qty`, fees excluded. Zero when `qty` is zero.
+    /// The average cost of `qty`, buy fees included. Zero when `qty` is zero.
     pub avg_cost: Price,
-    /// Profit of the sells so far, after their fees.
+    /// Profit of the sells so far, after every fee: buy fees through `avg_cost`, and the sell fees.
     pub realized_pnl: Notional,
     /// Every fee paid in the market.
     pub fees: Amount,
@@ -40,13 +40,16 @@ impl Position {
             .checked_mul(u128::from(self.qty.raw()))
     }
 
-    /// Adds a buy fill to the position and to `basis`, the exact cost basis of the quantity held
-    /// (sum of `price raw * qty raw`). The new average cost is `basis / qty` rounded up once, so the
-    /// rounding does not build up over many buys. Returns the new basis. `None` on overflow; the
-    /// position is then unchanged.
+    /// Adds a buy fill to the position and to `basis`, the exact cost basis of the quantity held in
+    /// units of 10^-16 quote: the sum of `price raw * qty raw + fee raw * 10^8`, so the fee paid is
+    /// part of the cost. The new average cost is `basis / qty` rounded up once, so the rounding does
+    /// not build up over many buys. Returns the new basis. `None` on overflow. The position is then
+    /// unchanged.
     pub(crate) fn buy(&mut self, basis: u128, price: Price, qty: Qty, fee: Amount) -> Option<u128> {
         let new_qty = self.qty.checked_add(qty)?;
-        let added = u128::from(qty.raw()).checked_mul(u128::try_from(price.raw()).ok()?)?;
+        let product = u128::from(qty.raw()).checked_mul(u128::try_from(price.raw()).ok()?)?;
+        let fee_wide = fee.raw().checked_mul(u128::from(SCALE))?;
+        let added = product.checked_add(fee_wide)?;
         let total = basis.checked_add(added)?;
         let avg = if new_qty.is_zero() {
             0

@@ -122,7 +122,7 @@ fn parse_trade(raw: &RawValue) -> Result<Trade, TokenError> {
         return Err(TokenError::Malformed);
     };
     let id = wire::uint(id).ok_or(TokenError::Malformed)?;
-    let time_ms = wire::uint(mts).ok_or(TokenError::Malformed)?;
+    let time_ms = wire::time(mts).ok_or(TokenError::Malformed)?;
     let (negative, qty) = wire::exact_signed_qty(amount)?;
     let price = wire::exact_price(price)?;
     if qty.is_zero() || !price.is_positive() {

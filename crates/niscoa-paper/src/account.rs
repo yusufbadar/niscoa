@@ -42,7 +42,8 @@ pub struct PaperAccount {
     cash: Amount,
     markets: BTreeMap<MarketId, MarketState>,
     positions: BTreeMap<MarketId, Position>,
-    /// The exact cost basis of each position: sum of `price raw * qty raw` of the quantity held.
+    /// The exact cost basis of each position in units of 10^-16 quote: sum of
+    /// `price raw * qty raw + fee raw * 10^8` of the buys, scaled down by each sell.
     basis: BTreeMap<MarketId, u128>,
     /// Open orders. Their key order is also the order in which they joined a price.
     orders: BTreeMap<OrderId, OpenOrder>,
@@ -452,7 +453,7 @@ impl PaperAccount {
     }
 
     /// Cash plus the value of every position at its mark price, each rounded down. A position whose
-    /// market has no mark is valued at its average cost.
+    /// market has no mark is valued at its average cost, buy fees included.
     #[must_use]
     pub fn equity(&self) -> Amount {
         self.positions.values().fold(self.cash, |sum, position| {
@@ -469,7 +470,7 @@ impl PaperAccount {
     }
 
     /// Unrealised P&L of a position: `(mark - avg_cost) * qty / 10^8` rounded toward negative
-    /// infinity. `None` without a position or a mark.
+    /// infinity. The buy fees are in `avg_cost`. `None` without a position or a mark.
     #[must_use]
     pub fn unrealized_pnl(&self, market: &MarketId) -> Option<Notional> {
         let position = self.positions.get(market)?;

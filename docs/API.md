@@ -114,7 +114,7 @@ A signed object travels as its JSON form, with its signature in a hex field besi
 
 - The read token is returned when a session is opened (section 3.5). It is bound to one grant. It lets its holder read the orders and fills of the grant's account. It stops working when the grant expires or is revoked (PROTOCOL 10.3).
 - The read token is read-only. A `POST` request that carries an `Authorization` header is refused with `unauthorized` before its body is read.
-- A private read without a token, or with a token that is unknown, expired or revoked, is refused with `unauthorized`. A token is expired from the moment its grant's `expiresAtMs` is at most the node's clock, whether or not the node has processed that expiry yet (PROTOCOL 10.3). The same check applies to an `auth` frame (section 4.2).
+- A private read without a token, or with a token that is unknown, expired or revoked, is refused with `unauthorized`. A token is expired from the moment its grant's `expiresAtMs` is at most the node's clock, whether or not the node has processed that expiry yet (PROTOCOL 10.3). The same check applies to an `auth` frame and to every `subscribe` to `orders` or `fills` (section 4.2).
 - The node MUST NOT log a read token and MUST NOT return one from any route other than `POST /v1/sessions`.
 
 ### 1.5 Pagination
@@ -3099,6 +3099,7 @@ Subscribing
 
 - `subscribe` for a market that is not a devnet market gets `error` with `not_found`.
 - `subscribe` for `orders` or `fills` on a connection that is not authenticated gets `error` with `unauthorized`.
+- On an authenticated connection the node checks the token again for every `subscribe` to `orders` or `fills`, as for a private REST read (section 1.4). When the token's grant is revoked, or its `expiresAtMs` is at most the node's clock, the `subscribe` gets `error` with `unauthorized` and the node sends no snapshot. This holds even before the node has processed that expiry.
 - `subscribe` for a subscription that is already active is not an error. The node sends `subscribed` and the snapshot again.
 - `unsubscribe` for a subscription that is not active is not an error. The node sends `unsubscribed`.
 - After the `unsubscribed` frame the node sends no further frame of that subscription.
@@ -4075,7 +4076,7 @@ Example `QueuePosition`:
 | `price` | The limit price after rounding to the venue's precision, toward the passive side. `null` for a market order. |
 | `filled`, `remaining` | They add up to `request.qty`. |
 | `status` | `open`, `filled` or `cancelled`. |
-| `estimated` | `true` while the order rests outside the part of the book the feed delivers. Its queue is then not tracked and only a trade through its price fills it. |
+| `estimated` | `true` while the order rests outside the part of the book the feed delivers. Its queue is then not tracked and only a trade through its price fills it. Also `true` while an order placed when the market was not `live` waits for a usable book. Nothing fills such an order until it joins the book (ARCHITECTURE 3.7, fill rule 10). |
 | `queue` | The queue position while the order is open and `estimated` is `false`. Otherwise `null`. |
 | `createdAtMs` | The `nowMs` of the call that placed it. |
 
@@ -4127,7 +4128,7 @@ Example `PaperCancelReason`:
 "ioc_remainder"
 ```
 
-`PaperEvent`: something that happened to a paper order. `accepted` carries the new order. `filled` carries the fill and the order after it. `cancelled` carries the order after the cancel and the reason. `estimated_changed` says that the order entered or left the visible part of the book.
+`PaperEvent`: something that happened to a paper order. `accepted` carries the new order. `filled` carries the fill and the order after it. `cancelled` carries the order after the cancel and the reason. `estimated_changed` says that the order entered or left the visible part of the book, or stopped waiting for a usable book.
 
 Example `PaperEvent`:
 ```json
@@ -4201,14 +4202,14 @@ Example `PaperEvent`:
 { "type": "estimated_changed", "orderId": "3", "estimated": true }
 ```
 
-`Position`: the holding of one market. Positions are long only. `avgCost` is the average price paid, fees excluded, rounded up. It is `"0"` when `qty` is `"0"`. `realizedPnl` is the profit of the sells so far, after the fees of those sells. `fees` is the total of fees paid in the market. ARCHITECTURE 3.7 gives the rounding of each amount. A position stays listed after its quantity returns to zero.
+`Position`: the holding of one market. Positions are long only. `avgCost` is the average price paid, buy fees included, rounded up. It is `"0"` when `qty` is `"0"`. `realizedPnl` is the profit of the sells so far, after all fees: the buy fees are in `avgCost`, and each sell also subtracts its own fee. `fees` is the total of fees paid in the market. ARCHITECTURE 3.7 gives the rounding of each amount. A position stays listed after its quantity returns to zero.
 
 Example `Position`:
 ```json
-{ "market": "BTC-USD", "qty": "0.01", "avgCost": "43782", "realizedPnl": "0", "fees": "0.43782" }
+{ "market": "BTC-USD", "qty": "0.01", "avgCost": "43825.782", "realizedPnl": "0", "fees": "0.43782" }
 ```
 
-`PaperStats`: totals of the account. A closing fill is a sell fill. It is winning when its realised profit after the fee is positive. `maxDrawdown` is the largest fall of equity from an earlier peak, over the points of the equity curve. A new account's curve starts with one point at its creation time with the starting cash (ARCHITECTURE 3.7). In the example the drawdown is the fall from that first point, `"100000"`, to the point of the example `EquityPoint`, `"99999.56218"`.
+`PaperStats`: totals of the account. A closing fill is a sell fill. It is winning when its realised profit, which is after all fees, is positive. `maxDrawdown` is the largest fall of equity from an earlier peak, over the points of the equity curve. A new account's curve starts with one point at its creation time with the starting cash (ARCHITECTURE 3.7). In the example the drawdown is the fall from that first point, `"100000"`, to the point of the example `EquityPoint`, `"99999.56218"`.
 
 Example `PaperStats`:
 ```json
@@ -4252,7 +4253,7 @@ Example `JournalEntry`:
 | `journalDropped` | How many older entries were dropped. |
 | `equityCurve` | The last points, oldest first; at most 10 000. |
 | `equityCurveDropped` | How many older points were dropped. |
-| `stats` | The totals. |
+| `stats` | The totals. The snapshot holds no drawdown peak. After a restore `maxDrawdown` measures new falls from the highest point of the kept `equityCurve` and of later points only (ARCHITECTURE 3.7). |
 
 Example `PaperSnapshot`:
 ```json
@@ -4425,7 +4426,7 @@ Example `TerminalOutput`:
 { "send": ["{\"event\":\"subscribe\",\"channel\":\"ticker\",\"symbol\":\"tBTCUSD\"}"], "events": [] }
 ```
 
-`PaperPlaceResult`: the result of `placePaper`. An accepted order has its `orderId`, `reason` `null` and the events of its arrival. A refused order has `orderId` `null`, the `reason` and no events.
+`PaperPlaceResult`: the result of `placePaper`. `events` holds every event the call caused, in order. Before its own checks the paper account records the market's feed state, which cancels the market's open orders when it is `closed`. When it is `live`, the account then joins the orders that waited for a usable book, and they may fill (ARCHITECTURE 3.7, fill rule 10). So `events` can start with events of other orders. An accepted order has its `orderId`, `reason` `null`, and then the events of its arrival. A refused order has `orderId` `null` and the `reason`, and `events` holds any events the call caused for other orders before the refusal.
 
 Example `PaperPlaceResult`:
 ```json
@@ -4466,7 +4467,7 @@ Example `ViewOptions`:
 | Pane | Type | Content |
 |---|---|---|
 | `status` | `StatusPane` | The `FeedState` of the market and its `reason`. Before the first `status` event the state is `connecting`. `verified` is the `verified` value of the last book event: `true` after a matching checksum, `false` before one, `null` on the devnet. |
-| `book` | `BookPane` | Up to `depthLevels` levels per side, best price first. Per level: the price, the total quantity, the cumulative quantity from the best level, the number of orders, and `ownQty`, the quantity of the user's own orders in the level. `bestBid` and `bestAsk` are the best prices without grouping, `spread` their difference; each is `null` when a side is empty. |
+| `book` | `BookPane` | Up to `depthLevels` levels per side, best price first. Per level: the price, the total quantity, the cumulative quantity from the best level, the number of orders, and `ownQty`, the quantity of the user's own orders in the level. `bestBid` and `bestAsk` are the best prices without grouping, `spread` their difference; each is `null` when a side is empty. The pane has no per-order rows in v1 (ARCHITECTURE 3.9). |
 | `trades` | `TradesPane` | With `reset` `false`: the trades added since `since`, oldest first, to append to the tape. With `reset` `true`: the last `tapeLimit` trades, oldest first, which replace the tape. `reset` is `true` when `since` is `null`, after a `trade_snapshot`, after `setActive`, and when more than `tapeLimit` trades were added. |
 | `candles` | `CandlesPane` | With `reset` `false`: the candles that changed or opened since `since`, by ascending `openTimeMs`; each replaces the candle with the same `openTimeMs` or is new. With `reset` `true`: the whole series, which replaces the chart data. `reset` is `true` when `since` is `null`, after a `candle_snapshot` and after `setActive`. |
 | `ticker` | `TickerPane` | The `Ticker` of the active market, or `null` when none arrived. |
@@ -4558,11 +4559,11 @@ Example `PaperPane`:
     {
       "market": "BTC-USD",
       "qty": "0.01",
-      "avgCost": "43782",
+      "avgCost": "43825.782",
       "realizedPnl": "0",
       "fees": "0.43782",
       "markPrice": "43768",
-      "unrealizedPnl": "-0.14"
+      "unrealizedPnl": "-0.57782"
     }
   ],
   "orders": []
@@ -4626,7 +4627,7 @@ Rules
 - An export called on the venue it does not serve throws `invalid_request`.
 - After every call that returns a `TerminalOutput` the page writes `send` to the Bitfinex socket in order, handles `events`, and reads `reconnectDelayMs()`.
 - The paper `Terminal` holds one Bitfinex connection with at most 25 subscriptions (ARCHITECTURE 3.9). `placePaper` in a market whose subscriptions would not fit is refused with `subscription_limit`.
-- `placePaper` reports the first refusal in this order: `unknown_market`, then `subscription_limit`, then the checks of the paper account in the order of ARCHITECTURE 3.7: `quote_not_supported`, `unsupported_tif`, `post_only_needs_gtc`, `invalid_price`, `below_min_qty`, `market_not_live`, `post_only_would_cross`, `insufficient_position` for a sell or `insufficient_cash` for a buy, and `unknown_order`.
+- `placePaper` reports the first refusal in this order: `unknown_market`, then `subscription_limit`, then the checks of the paper account in the order of ARCHITECTURE 3.7: `quote_not_supported`, `unsupported_tif`, `post_only_needs_gtc`, `invalid_price`, `below_min_qty`, `market_not_live`, `post_only_would_cross`, `insufficient_position` for a sell or `insufficient_cash` for a buy, and `unknown_order`. A request that breaks both the subscription limit and a check of the paper account gets `subscription_limit`.
 - Paper events reach the page in three ways: in `TerminalOutput.events` when market data or a timer caused them, in `PaperPlaceResult.events`, and in the results of `cancelPaper` and `restorePaper`. Each event is delivered once.
 - Paper orders exist where the quote asset of the market equals `PaperConfig.quote`. `placePaper` in another market is refused with `quote_not_supported`.
 

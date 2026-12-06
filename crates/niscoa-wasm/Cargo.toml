@@ -18,7 +18,6 @@ crate-type = ["cdylib", "rlib"]
 niscoa-types = { workspace = true }
 niscoa-crypto = { workspace = true }
 niscoa-wallet = { workspace = true }
-niscoa-ledger = { workspace = true }
 niscoa-book = { workspace = true }
 niscoa-paper = { workspace = true }
 niscoa-feed = { workspace = true }

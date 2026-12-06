@@ -52,7 +52,7 @@ Scope of v1
 
 | Priority | Content |
 |---|---|
-| P0, must work end to end | Landing page. Paper terminal on Bitfinex USD-quoted pairs read directly by the browser: L3 book, tape, chart from the WebSocket candle snapshot, limit orders (GTC, IOC, post-only) and marketable paper orders, positions, P&L. Create account (24-word phrase, keystore), Register, faucet, balances, transfer. Session grant, devnet limit order place and cancel against the labelled bot, fills settled to trading balances. |
+| P0, must work end to end | Landing page. Paper terminal on Bitfinex USD-quoted pairs read directly by the browser: L3 book shown as price levels with order count and own quantity, tape, chart from the WebSocket candle snapshot, limit orders (GTC, IOC, post-only) and marketable paper orders, positions, P&L. Create account (24-word phrase, keystore), Register, faucet, balances, transfer. Session grant, devnet limit order place and cancel against the labelled bot, fills settled to trading balances. |
 | P1, should work | RecoveryRotate. Wallet links: EIP-191 from an external wallet, Solana raw message, then Bitcoin BIP-322 "simple" for P2WPKH, and the demo wallet. Explorer, devnet candles, paper journal, statistics, equity curve and export/import, appearance presets and custom colours, CLI. |
 | P2, not in v1 | See the list below. |
 
@@ -64,7 +64,7 @@ Not in v1 (P2). PROTOCOL 12 states the consequence of each.
 - Request envelopes and header signatures, the contexts `niscoa/req/v1` and `niscoa/auth/v1`, idempotency-key headers, a node route that simulates grant evaluation. The wallet previews evaluation locally (section 3.3).
 - A market-data proxy in the node and any `/v1/proxy` route. The feed's native transport inside the node. The CLI MAY use that transport.
 - A devnet market order kind (a marketable limit with IOC stands in), FOK on the devnet, amend, self-trade modes other than cancel-taker.
-- Paper: latency simulation, fills capped by trade quantity, quote assets other than USD, short positions.
+- Paper: latency simulation, trade-through fills capped by the trade's quantity (fill rule 8 of section 3.7), quote assets other than USD, short positions.
 - Appearance import and export as JSON, live contrast badges, a designed layout below 1024 px (a stacked fallback exists, section 5.11).
 - Verifiable settlement, order books that survive a restart, light-client proofs, governance code. One unset `ChainParams` field, `link_sunset_height`, is the only trace.
 - A main network. The hrp `nis` is reserved. CLI, wasm and UI expose `tnis` only.
@@ -595,7 +595,7 @@ pub mod keystore {
 Behaviour
 
 - `seed` in `derive` is the 64-byte BIP-39 seed. Turning a phrase into a seed is the job of `niscoa-wallet`.
-- `keystore::seal` and `keystore::open` apply every writer and reader rule of PROTOCOL 6.4. The password is normalised to NFKC inside these functions with the `unicode-normalization` crate (`UnicodeNormalization::nfkc`). The normalisation of `bip39` is NFKD and is not used for the password. `niscoa-crypto` declares `unicode-normalization` as a direct dependency.
+- `keystore::seal` and `keystore::open` apply every writer and reader rule of PROTOCOL 6.4. The password is normalised to NFKC inside these functions with the `unicode-normalization` crate (`UnicodeNormalization::nfkc`). The normalisation of `bip39` is NFKD and is not used for the password. `niscoa-crypto` MUST declare `unicode-normalization` as a direct dependency.
 - `keystore::open` allocates the Argon2 memory fallibly and returns `OutOfMemory` when it cannot. It MUST NOT abort.
 - Secret types (`AccountSecret`, `SessionSecret`, `RecoverySecret`, `KeystorePayload`, every intermediate seed) are zeroized on drop. Their `Debug` output is the type name only. They do not implement `Clone`, `Serialize` or `Display`.
 - Comparisons in which one side is secret, or is derived from a secret, use `ct_eq`.
@@ -990,7 +990,7 @@ Behaviour of the book
 - `apply_batch` is atomic. It validates every delta first. On an error nothing is applied.
 - `apply_snapshot` empties the book and adds the orders in the order given. Orders of one price therefore queue in snapshot order.
 - `queue_position` counts the orders ahead of `id` in its level and their total quantity.
-- `depth` aggregates levels from the best price. With `group = Some(step)` a bid price is rounded down and an ask price up to a multiple of `step`. Grouping conserves total quantity. `cumulative` runs from the best level outward.
+- `depth` aggregates levels from the best price. With `group = Some(step)` a bid price is rounded down and an ask price up to a multiple of `step`. An ask whose rounded-up bucket would pass `i64::MAX` goes to the bucket below. Grouping conserves total quantity. `cumulative` runs from the best level outward.
 - `top_by_price_then_id` returns the best `n` orders of a side ordered by price (best first) and, at one price, by ascending order id. That is the order of the Bitfinex checksum, which differs from queue order.
 - `state_hash` covers every resting order in price and queue order. Equal books give equal hashes. It is a test aid and never leaves the process.
 
@@ -1020,6 +1020,7 @@ impl MatchingBook {
     pub fn would_cross(&self, side: Side, price: Price) -> bool;            // step 19 of PROTOCOL 10.6
     pub fn submit(&mut self, order: NewOrder, events: &mut Vec<MatchEvent>, changes: &mut Vec<BookChange>);
     pub fn cancel(&mut self, id: OrderId, reason: CancelReason, events: &mut Vec<MatchEvent>, changes: &mut Vec<BookChange>) -> bool;
+    pub fn state_hash(&self) -> u64;                                        // Book::state_hash continued with each resting order's owner
 }
 ```
 
@@ -1030,9 +1031,12 @@ Behaviour of matching (PROTOCOL 10.7)
 - Self-trade prevention is cancel-taker. If the resting order that would match next has the same `owner`, the incoming remainder is cancelled with `SelfTrade` and the resting order is untouched.
 - `Tif::Gtc`: the remainder rests (`Rested`). `Tif::Ioc`: the remainder is cancelled with `IocRemainder`. `Tif::Fok` is rejected with `UnsupportedTif`.
 - `post_only` with `Ioc` is rejected with `PostOnlyNeedsGtc`. A post-only order that would cross is rejected with `PostOnlyWouldCross` and nothing matches.
+- `submit` checks in this order and reports the first failure: `ZeroQty`, `InvalidPrice`, `UnsupportedTif`, `PostOnlyNeedsGtc`, `DuplicateId`, `PostOnlyWouldCross`. A rejected order gives one `Rejected` event and changes nothing.
+- The matching engine never refuses an order that passed PROTOCOL 10.6. If it does, the node has a fault and MUST stop (PROTOCOL 10.7).
 - `owner` is an opaque number chosen by the caller. The node maps each account to one number.
-- Events are appended in the order things happen: for each match one `Fill`, then exactly one final event for the incoming order (`Rested`, `Cancelled`, or nothing when it filled completely). `changes` receives the book changes in the same order. The same sequence of calls always gives the same events, changes and `state_hash`.
-- `cancel` returns `false` for an unknown id. `reason` is passed through to the event; the caller supplies the lifecycle reasons of PROTOCOL 10.10.
+- Events are appended in the order things happen: for each match one `Fill`, then exactly one final event for the incoming order (`Rested`, `Cancelled`, or nothing when it filled completely). `changes` receives the book changes in the same order. The same sequence of calls always gives the same events, changes and `MatchingBook::state_hash`.
+- `cancel` returns `false` for an unknown id. `reason` is passed through to the event. `cancel` takes `Requested` (PROTOCOL 10.9), `OrderExpired`, `GrantExpired` or `GrantRevoked` (PROTOCOL 10.10). A `RecoveryRotate` cancels with `GrantRevoked`. `IocRemainder` and `SelfTrade` come only from `submit`.
+- `MatchingBook::state_hash` is the `Book` hash continued with the owner of each resting order, in the same price and queue order. Two books with equal orders but different owners can match differently, so the owners are part of the hash. It is a test aid like `Book::state_hash`.
 
 Required tests
 
@@ -1040,7 +1044,7 @@ Required tests
 |---|---|
 | Property | Random sequences of deltas against a naive `Vec` model: same orders, same queue order, same level totals, same `depth`. `apply_batch` equals applying the deltas one by one. Add then remove restores `state_hash`. A snapshot of a book's orders loaded into a new book gives the same `state_hash`. |
 | Property, matching | The book is never crossed after `submit`. Filled plus rested plus cancelled quantity equals submitted quantity. No fill is worse than the taker's limit. No fill has equal maker and taker owner. Fills respect price, then time. A post-only order never appears as taker. |
-| Determinism | The same input sequence run twice gives identical events, changes and `state_hash`. |
+| Determinism | The same input sequence run twice gives identical events, changes, `Book::state_hash` and `MatchingBook::state_hash`. |
 | Unit | Every row of the `Set` and `Remove` rules above. Grouped depth on both sides. `top_by_price_then_id` against a hand-built book in which queue order and id order differ. |
 
 Benchmarks with `criterion` MAY be added under `benches/`. They are not required.
@@ -1228,7 +1232,7 @@ Account rules
 
 - An account has one quote asset, `USD` in v1. `place` returns `QuoteNotSupported` for a market with another quote. Such markets are view-only.
 - Positions are long only. A sell larger than the position minus the quantity of open sells is `InsufficientPosition`.
-- A buy reserves `n = ceil(price * qty / 10^8)` plus `ceil(n * bps / 10 000)` from cash, where `bps` is the larger of the maker and the taker rate, so that any mix of maker and taker fills stays inside the reservation. A market buy reserves its whole quantity at the worst price it would take from the visible book. A shortfall is `InsufficientCash`.
+- A buy reserves `n = ceil(price * qty / 10^8)` plus `ceil(n * bps / 10 000)` from cash, where `bps` is the larger of the maker and the taker rate, so that any mix of maker and taker fills stays inside the reservation. A limit buy reserves at its rounded limit price. A market buy reserves its whole quantity at the worst price it would take from the visible book, even when the book cannot fill all of it, and nothing when it would take nothing. A reservation above cash minus the reservations of open buys is `InsufficientCash`. Each buy fill pays out of the reservation, and the rest of it is released when the order ends.
 - Arithmetic is exact on integers. `product = price raw * qty raw` is the exact quote value in units of 10^-16. Rounding is as follows.
 
 | Amount | Rule |
@@ -1236,9 +1240,9 @@ Account rules
 | fee of a sell fill | `ceil(product * bps / 10^12)`, that is `ceil(notional * bps / 10 000)` on the unrounded notional, at the maker or taker rate of the fill. It is never more than the quote amount of the fill. |
 | cash received by a sell fill | `floor(product / 10^8)` minus its fee |
 | cash paid by a buy fill, and its fee | Cumulative per order: after each fill the order has paid `ceil(sum of product / 10^8)` as quote amount and `ceil(sum of product * bps / 10^12)` as fees, where each fill counts with its own rate. A fill pays the rise of those two totals, and its fee is the rise of the second. The first fill of an order therefore pays exactly `ceil(product / 10^8)` and `ceil(product * bps / 10^12)` of that fill. A later fill may pay one raw unit less. |
-| exact cost basis of a position | the sum of `product` over its buys. A sell scales it to the quantity left, rounded up. A restored position starts from `avg_cost * qty`. |
-| `avg_cost` | the exact cost basis divided by the quantity, rounded up. Fees are not part of it. A sell leaves it unchanged. It is 0 when the quantity is 0. |
-| realised P&L of a sell | `(price - avg_cost) * qty / 10^8` rounded toward negative infinity, minus the fee of that sell |
+| exact cost basis of a position | in units of 10^-16: the sum over its buy fills of `product` plus the fee of the fill (`fee raw * 10^8`). A sell scales it to the quantity left, rounded up. A restored position starts from `avg_cost * qty`. |
+| `avg_cost` | the exact cost basis divided by the quantity, rounded up. It includes the buy fees. A sell leaves it unchanged. It is 0 when the quantity is 0. |
+| realised P&L of a sell | `(price - avg_cost) * qty / 10^8` rounded toward negative infinity, minus the fee of that sell. The buy fees are in `avg_cost`, so realised P&L is after all fees. |
 | mark price | the middle of the best bid and the best ask of the last book seen, rounded down, when both exist. Otherwise the price of the last trade seen. Otherwise none. |
 | unrealised P&L | `(mark - avg_cost) * qty / 10^8` rounded toward negative infinity. None without a mark. |
 | marked value of a position | `mark * qty / 10^8` rounded down. A position whose market has no mark is valued at its `avg_cost`. |
@@ -1246,30 +1250,32 @@ Account rules
 - Equity is cash plus the marked value of every position. `new` adds a first point to the equity curve at `now_ms` with the starting cash. A point is then added on every fill and once every 60 000 ms in `on_time`. `max_drawdown` is the largest fall of equity from an earlier peak, over the points of the equity curve.
 - The account sees a market's book and trades only. A market that is subscribed with a ticker alone (priority 3 of section 3.9) keeps the mark of the last book or trade the account saw there, and a position restored from a snapshot has no mark until its market delivers a book or a trade. Such a position is valued at its `avg_cost` meanwhile.
 - A position stays listed after its quantity returns to 0.
-- A closing fill is a sell fill. It is winning when its realised P&L after the fee is positive.
+- A closing fill is a sell fill. It is winning when its realised P&L is positive.
 - Paper order ids count up from 1 within the account. They are never reused, across restore included. The counter stops below 2^53 - 1: when it has reached that value, `place` returns `UnknownOrder`, so the largest id given out is 2^53 - 2.
-- Limit prices follow the venue's precision. A limit price that is not positive is `InvalidPrice`. A positive limit price with more than `price_sig_digits` significant digits is then rounded to that many digits toward the passive side, down for a buy and up for a sell. `PaperOrder.price` holds the rounded price. A quantity of zero or below `min_qty` is `BelowMinQty`.
+- Every `now_ms` above 2^53 - 1 is taken as 2^53 - 1, so that the snapshot stays valid JSON.
+- Limit prices follow the venue's precision. A limit price that is not positive is `InvalidPrice`. A positive limit price with more than `price_sig_digits` significant digits is then rounded to that many digits toward the passive side, down for a buy and up for a sell. `price_sig_digits` 0 leaves prices as they are. A sell price whose rounding would pass the largest price is `InvalidPrice`. `PaperOrder.price` holds the rounded price. A quantity of zero or below `min_qty` is `BelowMinQty`.
 - `place` checks in this order and returns the first failure: `UnknownMarket`, `QuoteNotSupported`, `UnsupportedTif`, `PostOnlyNeedsGtc`, `InvalidPrice`, `BelowMinQty`, `MarketNotLive`, `PostOnlyWouldCross`, then `InsufficientPosition` for a sell or `InsufficientCash` for a buy, then `UnknownOrder` when the id counter has stopped. `MarketNotLive` covers a market order, a post-only order and a limit order that would take, while the market's state is not `Live`, and any order in a `Closed` market.
+- After `UnknownMarket` and before its other checks, `place` records `state` as `on_state` does and, in a `Live` market, joins the deferred orders of that market (fill rule 10). It can therefore emit events for other orders even when it refuses. A refused order emits nothing of its own and uses no id.
 
 Fill model. These rules are normative. "Our order" is a resting paper order at price `P` on side `S`. "The window" is the part of the book the feed delivers: the best `book_len` orders of each side.
 
-1. **Taking.** A market order, and a limit order whose price crosses the book, takes visible liquidity first. It walks the opposite side from the best price in queue order and fills at each resting order's price as taker. A limit order stops at its limit price. A market order is `Ioc`: what the visible book cannot fill is cancelled with `InsufficientVisibleDepth`. An `Ioc` limit remainder is cancelled with `IocRemainder`. A `Gtc` limit remainder rests.
+1. **Taking.** A market order, and a limit order whose price crosses the book, takes visible liquidity first. It walks the opposite side from the best price in queue order, skips what paper orders already took (rule 2), and fills at each resting order's price as taker, with one fill for each price. A limit order stops at its limit price. A market order is `Ioc`: what the visible book cannot fill is cancelled with `InsufficientVisibleDepth`. An `Ioc` limit remainder is cancelled with `IocRemainder`. A `Gtc` limit remainder rests.
 2. **Consumed liquidity.** Quantity that a paper order took from a venue order id is remembered for that id and is not available to later paper orders. The memory is dropped when the venue changes or removes that id.
-3. **Post-only.** A post-only order that would take is refused with `PostOnlyWouldCross`. Post-only with `Ioc` is `PostOnlyNeedsGtc`. `Tif::Fok` is `UnsupportedTif`.
-4. **Joining.** When our order starts to rest, the engine records `ahead`: the total visible quantity at `P` on side `S` at that moment, and the ids of those venue orders. Venue orders that arrive later at `P` are behind and are ignored. Several paper orders at one price queue in the order they joined.
-5. **In window.** Our order is in the window when side `S` holds fewer than `book_len` orders, or when `P` is strictly better than the worst visible price of side `S`. Otherwise it is outside. An order outside the window has `estimated = true`. Rules 6 and 7 do not apply to it; only rule 8 fills it. When an order enters the window, `ahead` is set to the whole visible quantity at `P` and `estimated` becomes false. Each change emits `EstimatedChanged`.
-6. **Removal ahead.** A `Removed` or `Reduced` change of a tracked id by quantity `q` nets against the trade credit first: `n = min(q, trade_credit)`, `trade_credit -= n`. The rest, `r = q - n`, leaves the queue: `ahead -= r` and `removal_credit += r`. An `Increased` change of a tracked id adds to `ahead`. A `Moved` change of a tracked id away from `P` is a removal of its whole tracked quantity.
-7. **Trade at our price.** A trade at price `P` whose taker side is opposite to `S`, of quantity `t`, nets against the removal credit first: `n = min(t, removal_credit)`, `removal_credit -= n`. The rest, `r = t - n`, consumes the queue: `c = min(r, ahead)`, `ahead -= c`, `trade_credit += c`. What is left, `r - c`, fills our order as maker at `P`, up to its remaining quantity. Paper orders at one price share that remainder in the order they joined.
-8. **Trade through.** A trade at a price strictly beyond `P` (below `P` for our bid, above `P` for our ask) fills our whole remaining quantity as maker at `P`. The fill has `trade_through = true`.
+3. **Post-only.** A post-only order is checked against the visible book: when its price is at or beyond the best visible price of the other side it is refused with `PostOnlyWouldCross`, even when paper orders already took that liquidity. Post-only with `Ioc` is `PostOnlyNeedsGtc`. `Tif::Fok` is `UnsupportedTif`.
+4. **Joining.** When our order starts to rest, the engine records the venue orders at `P` on side `S` at that moment, each with its quantity, and `ahead`: their total quantity minus the trade credit at `P` (rule 9), never below 0. Quantity that paper orders took from them (rule 2) still counts. The trade credit is subtracted because the book change of that traded quantity has not arrived yet, and rule 6 nets it against the credit without moving the queue. Venue orders that arrive later at `P` are behind and are ignored. Several paper orders at one price queue in the order they joined.
+5. **In window.** Our order is in the window when side `S` holds fewer than `book_len` orders, or when `P` is strictly better than the worst visible price of side `S`. Otherwise it is outside. An order outside the window has `estimated = true`. Rules 6 and 7 do not apply to it; only rule 8 fills it. The engine checks the window after each book update and each book reset. When an order enters the window it joins again by rule 4, and `estimated` becomes false. Each change emits `EstimatedChanged`.
+6. **Removal ahead.** A `Removed` or `Reduced` change of a tracked id by quantity `q` nets against the trade credit first: `n = min(q, trade_credit)`, `trade_credit -= n`. The rest, `r = q - n`, is added once to `removal_credit` and leaves the queue. Each paper order that tracks the id lowers its tracked quantity for that id to at most what the venue order keeps at `P`, and `ahead -= min(r, d)`, where `d` is how much its tracked quantity fell. An `Increased` change of a tracked id adds to its tracked quantity and to `ahead`. A `Moved` change of a tracked id away from `P` is a `Removed` of the order as it was.
+7. **Trade at our price.** A trade at price `P` whose taker side is opposite to `S`, of quantity `t`, nets against the removal credit first: `n = min(t, removal_credit)`, `removal_credit -= n`. The rest, `r = t - n`, consumes the queue: `c = min(r, ahead)`, `ahead -= c`, `trade_credit += c`. What is left, `r - c`, fills our order as maker at `P`, up to its remaining quantity. Paper orders at one price share the trade in the order they joined: each one's `ahead` falls by all the venue quantity the trade has consumed up to and including its turn, and quantity that filled an earlier paper order does not move a later one forward.
+8. **Trade through.** A trade at a price strictly beyond `P` (below `P` for our bid, above `P` for our ask) whose taker side is opposite to `S` fills our whole remaining quantity as maker at `P`. The fill has `trade_through = true`. Such a print whose taker is on side `S` fills nothing: it means that our order rests across liquidity a paper order took, and no one traded against our order.
 9. **Credits.** `trade_credit` and `removal_credit` are kept per market, side and price. A credit expires 500 ms after it was last increased. `on_time` drops expired credits. The two credits stop one venue fill from advancing the queue twice, once as a trade print and once as a book change.
-10. **Feed state.** While the market's `FeedState` is not `Live`, rules 6 and 7 are suspended and only rule 8 fills. `place` refuses with `MarketNotLive` what would act on a book that may be stale (account rules above). A limit order that would not take is accepted and rests deferred: estimated, without a queue and never filled, rule 8 included. It joins at the next book reset if it does not cross that book, or else at the first call that finds the market `Live`, where it first takes what it crosses by rule 1. On `Closed` every open order of the market is cancelled with `MarketClosed`.
-11. **Book reset.** After a new snapshot the engine keeps each tracked id that is still at `P`, at the smaller of its old and new quantity, drops the others, recomputes `ahead` and clears the credits of that market.
+10. **Feed state.** While the market's `FeedState` is not `Live`, rules 6 and 7 are suspended and only rule 8 fills. `place` refuses with `MarketNotLive` what would act on a book that may be stale (account rules above). A `Gtc` limit order that would not take is accepted and rests deferred: estimated, without a queue and never filled, rule 8 included. An `Ioc` one is cancelled with `IocRemainder`. A deferred order joins at the next book reset if it does not cross that book, or else at the first `place`, `on_trade`, `on_book_changes` or `on_book_reset` call that finds the market `Live`. There it first takes what it crosses by rule 1: it emits `EstimatedChanged` to false, and its taker fills have `estimated = false`. Then the rest joins by rules 4 and 5. Deferred orders join in id order. In `place` and `on_trade` they join before the new order or the trade acts. `place` and `on_trade` record the state they are given as `on_state` does. On `Closed` every open order of the market is cancelled with `MarketClosed`.
+11. **Book reset.** After a new snapshot the engine keeps each tracked id that is still at `P`, at the smaller of its old and new quantity, and drops the others. `ahead` becomes the smaller of its old value and the sum of the kept quantities. The engine clears the credits of that market, and keeps the memory of rule 2 only for venue orders that are exactly as they were.
 12. **Snapshot trades.** The engine never acts on `TradeSnapshot`. Only `Trade` events reach `on_trade`.
-13. **Restore.** `restore` cancels every open order of the snapshot with `Restored`. Positions, cash, journal, statistics and the equity curve are kept.
+13. **Restore.** `restore` cancels every open order of the snapshot with `Restored`. Positions, cash, journal, statistics, the equity curve and the order id counter are kept.
 
 What the model does not know: the venue's true time priority inside a level (snapshot order is by order id), hidden orders, and anything outside the window. Fills are estimates. Every paper fill is labelled as simulated in the interface (section 5.4).
 
-`PaperSnapshot` is versioned JSON (`version: 1`). It is the persistence format in the browser and the export and import format. The journal holds at most 10 000 entries and the equity curve at most 10 000 points; the oldest are dropped first and the snapshot counts what was dropped.
+`PaperSnapshot` is versioned JSON (`version: 1`). It is the persistence format in the browser and the export and import format. The journal holds at most 10 000 entries and the equity curve at most 10 000 points; the oldest are dropped first and the snapshot counts what was dropped. The snapshot holds no drawdown peak. After a restore the peak is the highest point of the kept equity curve, so a fall from an older, dropped peak no longer counts in `max_drawdown`. Market settings, books, queues and credits are not part of the snapshot. After a restore the caller sets the markets again, and each starts `Connecting`.
 
 Required tests
 
@@ -1306,9 +1312,9 @@ async shell (tokio, axum)                         sequencer loop (one task, sing
 ```
 
 - The sequencer loop owns every piece of mutable state. Handlers send it commands over a channel and wait for the reply. Commands are processed strictly in arrival order, one at a time.
-- The loop's logic is a deterministic core: `Sequencer::handle(command, now_ms)`. The shell supplies randomness from `OsEntropy` and `now_ms`: the larger of the system clock and the largest `now_ms` used before. `now_ms` never decreases (PROTOCOL 10). The loop writes the largest `now_ms` used to `meta.now_ms` in every `node.redb` transaction, and at start it takes that value as the lower bound, so the rule holds across a restart.
+- The loop's logic is a deterministic core: `Sequencer::handle(command, now_ms)`. The shell supplies randomness from `OsEntropy` and `now_ms`: the larger of the system clock and the largest `now_ms` used before, by the loop or by a read. `now_ms` never decreases (PROTOCOL 10). The loop writes the largest `now_ms` used to `meta.now_ms` in every `node.redb` transaction, and at start it takes that value as the lower bound, so the rule holds across a restart.
 - Reads are served from an immutable view that the loop publishes after each command and after each timer pass that changed state (sequencer rule 7). A read never blocks the loop. A read can therefore show an order or a grant that reached its `expires_at_ms` after the last publication as open, until the next command or timer pass publishes a new view.
-- The read token is checked at the time of the read, not against the view alone. The read path takes `now_ms` as the larger of the system clock and the `now_ms` of the published view, and refuses a token with `unauthorized` when its grant is revoked in the view or has `expires_at_ms` at most `now_ms` (PROTOCOL 10.3). This applies to the REST routes and to a WebSocket `auth` frame.
+- The read token is checked at the time of the read, not against the view alone. The read path and the loop share one clock. Both take `now_ms` as the larger of the system clock and one shared maximum, and raise that maximum to the value they take, for example with an atomic `fetch_max`. The largest `now_ms` used, which the loop writes to `meta.now_ms`, is that shared maximum. A read refuses a token with `unauthorized` when its grant is revoked in the view or has `expires_at_ms` at most the read's `now_ms` (PROTOCOL 10.3). This applies to the REST routes, to a WebSocket `auth` frame, and to every WebSocket `subscribe` to `orders` or `fills`. A refused subscribe gets `error` with `unauthorized` and no snapshot.
 - The crate is a binary and a library. The library exposes the router and the sequencer so that integration tests drive them without a socket.
 - The library declares the node records and frames of API 6.5 with the JSON of `docs/API.md`, and keeps a golden file of each in `crates/niscoa-node/tests/golden/` (section 3). Among them are `Liquidity` and `OrderStatus` of devnet orders and fills. They have the same JSON as the `niscoa-paper` enums but are declared here, because the node does not depend on `niscoa-paper`. The client types it shares with the wallet and the CLI come from `niscoa-wallet` (section 3.3).
 
@@ -1318,7 +1324,7 @@ Sequencer rules
 2. Blocks. The loop seals no later than `block_interval_ms` after the pending time was fixed, and at once on `BlockFull`. Sealing is: `Ledger::seal`, append the block to the block log and flush it to disk, `Ledger::commit`, store the new height as `meta.head_height`, then publish. Nothing about the block is visible to a client before the flush returned. If the append fails the node stops. A seal inside a command, on `BlockFull` while that command's `Settle` transactions are admitted, first commits the `node.redb` changes of that command so far, `last_order_id` included (PROTOCOL 10.11).
 3. Rotation. When an admitted transaction has the effect `KeysRotated`, the loop revokes every grant of that account at once (PROTOCOL 10.10).
 4. Sessions. Open, revoke, order evaluation and cancel follow PROTOCOL 10.2 to 10.10 step by step, with the reasons given there. Spend arithmetic comes from `niscoa_wallet::{spend, spend_asset, check_order_shape}`.
-5. Orders. An accepted order gets the next `order_id` and goes to the market's `MatchingBook`. For an order that produced fills the loop builds `Settle` transactions with `niscoa_wallet::sign_sequencer_payload`, at most `MAX_FILLS` fills each, in match order, and admits them before it handles the next command. If one is refused the node has a fault and stops (PROTOCOL 10.7).
+5. Orders. An accepted order gets the next `order_id` and goes to the market's `MatchingBook`. For an order that produced fills the loop builds `Settle` transactions with `niscoa_wallet::sign_sequencer_payload`, at most `MAX_FILLS` fills each, in match order, and admits them before it handles the next command. If one is refused, or if `submit` rejects an accepted order, the node has a fault and stops (PROTOCOL 10.7).
 6. Reservations are derived from the open orders after every change. They are never stored.
 7. Expiry and timers. Before the loop handles any command at `now_ms`, it cancels every order and ends every grant whose `expires_at_ms` is at most `now_ms` (PROTOCOL 10.10). Due items are handled in ascending order of time, then of order id or grant id. The loop also wakes at least every 50 ms for a timer pass: it applies the same expiry, deletes the `node.redb` rows that are due, seals a due block and steps the bot. When the expiry or the deletions of a timer pass changed anything, the loop commits those `node.redb` changes in one transaction and then publishes a new view.
 8. Fills are published twice: first with `settled: false` when matched, then with `settled: true`, the block height and the `txid` once the block that carries the `Settle` is durable.
@@ -1432,7 +1438,7 @@ Required tests
 | Vectors owned | `session/open-table`, `order/evaluation-table`, `order/budget-lifecycle`, `session/restart` |
 | Sequencer | Driven through `Sequencer::handle` with scripted times: several transactions of one account in one block; seal timing; `BlockFull`; a rotation revokes grants and cancels orders; order and grant expiry, including an order whose `expires_at_ms` passed before the timer ran and which a later command would otherwise match; partial fill, cancel and the budget and reservation after each step; the withdraw node rule; an invalid `Settle` stops the node; a repeated revoke-all does not revoke a grant opened after the first; a system clock that steps back does not move `now_ms` back. |
 | Restart | Stop after a seal and after an unsealed admit; reopen; state root, budgets, revocations and seen `client_id`s are as PROTOCOL 10.11 says. A torn last record is dropped. A damaged record before the last one stops the start. A log that ends below the stored head height is refused. A log of another chain is refused. An order with more than `MAX_FILLS` fills whose command seals a block in its middle: after a stop right after that seal, `last_order_id` and the budgets include the order. A restart with a clock behind `meta.now_ms` does not reopen an expired grant. |
-| HTTP | Each route of section 4 through the router: success shape and each error type. A read token is refused on every mutating route. A read token is refused on a read, and on a WebSocket `auth` frame, from its grant's `expires_at_ms` on, before any timer pass has processed the expiry. |
+| HTTP | Each route of section 4 through the router: success shape and each error type. A read token is refused on every mutating route. A read token is refused on a read, on a WebSocket `auth` frame, and on a WebSocket `subscribe` to `orders` or `fills` of a connection that authenticated earlier, from its grant's `expires_at_ms` on, before any timer pass has processed the expiry. The refused subscribe sends no snapshot. After a read refused a token for its grant's `expires_at_ms`, a system clock that steps back does not make the token work again. |
 | Bot | The same seed and inputs give the same actions. Every bot order passes evaluation. |
 | Market data | The published events for a scripted order flow meet the producer duties of section 3.1. Trades and candles are equal before and after a restart. |
 
@@ -1542,7 +1548,7 @@ View model rules
 
 - Each pane has a version counter that increases when its content changes. `view` returns a pane only when its counter differs from `options.since`. With `since: null` every pane is returned.
 - `status`: the `FeedState` of the market, the reason, and whether the last checksum matched.
-- `book`: `depthLevels` levels per side from `Book::depth`, each with price, quantity, cumulative quantity, order count and the quantity of the user's own orders at that level; best bid, best ask and spread.
+- `book`: `depthLevels` levels per side from `Book::depth`, each with price, quantity, cumulative quantity, order count and the quantity of the user's own orders at that level; best bid, best ask and spread. The v1 terminal shows price levels only and has no per-order rows. Per-order L3 rows for one level are a web app scope question, decided when the web app is built.
 - `trades`: the trades added since the version in `since`, newest last, at most `tapeLimit`.
 - `candles`: the candles that changed since the version in `since`. After a snapshot or a timeframe change the pane says `reset: true` and carries the whole series.
 - `ticker`: the active market's `Ticker`. `watchlist`: the `Ticker` of each watchlist market that has one.
@@ -1560,7 +1566,7 @@ Subscription budget of the paper `Terminal`. One Bitfinex connection, at most 25
 
 - Priority 4 subscriptions are dropped first when room is needed.
 - `placePaper` in a market that would need subscriptions beyond the limit is refused with the reason `subscription_limit`.
-- `placePaper` checks in this order and returns the first failure: `unknown_market` when `setMarkets` did not list the market, then `subscription_limit`, then it calls `PaperAccount::place`, which runs its own checks in the order of section 3.7. The facade makes the first two checks itself, before it calls `place`, because `place` accepts the order and emits events as soon as its own checks pass.
+- `placePaper` checks in this order and returns the first failure: `unknown_market` when `setMarkets` did not list the market, then `subscription_limit`, then it calls `PaperAccount::place`, which runs its own checks in the order of section 3.7. A request that breaks both the subscription limit and a check of `place` therefore gets `subscription_limit`. The facade makes the first two checks itself, before it calls `place`, because `place` records the feed state and joins deferred orders before its own checks, so it can emit events for other orders even when it refuses. The facade returns those events in `PaperPlaceResult.events`.
 - Changing the timeframe replaces the candle subscription only. The book is not resubscribed.
 
 Required tests
@@ -1681,7 +1687,7 @@ REST routes
 
 A `txid` that the node does not know gives `not_found`. That is also the answer for a transaction that was pending when the node stopped (PROTOCOL 8.9, step 11). The client submits it again.
 
-There is no route that closes a session with the session key (PROTOCOL 10.4). A client ends a session by cancelling its orders and dropping the key, or with `POST /v1/sessions/revoke`.
+There is no route that closes a session with the session key (PROTOCOL 10.4). A session ends when its grant expires. A client ends it earlier by cancelling its orders and dropping the key, or with `POST /v1/sessions/revoke`.
 
 WebSocket topics
 
@@ -1772,10 +1778,10 @@ These paths are part of this contract. The work that implements a feature create
 | Path | Page | Content |
 |---|---|---|
 | `/app/` | | redirects to `/app/trade` |
-| `/app/trade` | terminal | market selector, chart, L3 book, tape, order ticket, orders, positions; venue switch between Paper and Devnet |
+| `/app/trade` | terminal | market selector, chart, book as price levels with order count and own quantity (section 3.9), tape, order ticket, orders, positions; venue switch between Paper and Devnet |
 | `/app/wallet` | wallet | address, balances (main and trading), faucet, transfer, deposit and withdraw, keys and recovery rotation, sessions. Before it calls `signRecoveryRotate`, the page MUST tell the user that the rotation holds on this chain only and that an account whose key leaked has to move to a new phrase (PROTOCOL 8.10). |
 | `/app/wallet/create` | account entry | choose between a new account and restoring one |
-| `/app/wallet/new` | new account | sets the password, shows the 24 words, confirms them, registers. The page MUST tell the user that this phrase is created here for Niscoa, and that the phrase of another wallet must never be typed into Niscoa (PROTOCOL 6.1). |
+| `/app/wallet/new` | new account | sets the password, shows the 24 words, confirms them, registers. The page MUST tell the user that this phrase is created here for Niscoa, and that the phrase of another wallet must never be typed in as a Niscoa phrase (PROTOCOL 6.1). |
 | `/app/wallet/restore` | restore | takes 24 words and a password. Before the words are typed, the page MUST tell the user to enter only a phrase that a Niscoa wallet created and never the phrase of another wallet. A wallet cannot tell the two apart (PROTOCOL 6.1). |
 | `/app/port` | wallet links | link an existing Bitcoin, Ethereum or Solana wallet, or try the demo wallet; list and remove links |
 | `/app/explorer` | explorer | devnet blocks, transactions, accounts and links |

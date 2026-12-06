@@ -21,15 +21,11 @@ niscoa-crypto = { workspace = true }
 niscoa-wallet = { workspace = true }
 niscoa-ledger = { workspace = true }
 niscoa-book = { workspace = true }
-# MarketEvent is the WebSocket wire shape for both venues; `native` backs the optional market proxy.
-niscoa-feed = { workspace = true, features = ["native"] }
 
 tokio = { workspace = true }
 axum = { workspace = true }
 tower-http = { workspace = true }
 futures-util = { workspace = true }
-# Outbound HTTPS for `--market-proxy`.
-reqwest = { workspace = true }
 rustls = { workspace = true }
 
 clap = { workspace = true }

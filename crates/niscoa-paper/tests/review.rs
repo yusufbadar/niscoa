@@ -243,7 +243,12 @@ fn average_cost_is_the_exact_basis_over_quantity_rounded_up_once() {
             ..market_order(Side::Bid, "1")
         };
         h.place(request).unwrap();
-        basis += u128::try_from(price.raw()).unwrap() * u128::from(q.raw());
+        let fills = h.fills();
+        assert_eq!(fills.len(), usize::try_from(i + 1).unwrap());
+        let fill = fills.last().unwrap();
+        assert_eq!((fill.price, fill.qty), (price, q));
+        // Cost basis in units of 10^-16 quote: price raw * qty raw, plus the buy fee raw * 10^8.
+        basis += u128::try_from(price.raw()).unwrap() * u128::from(q.raw()) + fill.fee.raw() * 100_000_000;
         held += u128::from(q.raw());
     }
     let position = &h.account.positions()[0];

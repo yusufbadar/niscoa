@@ -3,6 +3,7 @@
 //! Incoming frames are split into raw JSON tokens with `serde_json::value::RawValue`, so a number
 //! is never read through a float.
 
+use niscoa_types::wire::MAX_SAFE_INTEGER;
 use niscoa_types::{Amount, FixedError, Price, Qty, Rounding};
 use serde::Deserialize;
 use serde_json::value::RawValue;
@@ -155,7 +156,7 @@ fn parse_data(text: &str) -> Option<DataFrame<'_>> {
         },
     };
     let seq = items.next().and_then(uint);
-    let ts = items.next().and_then(uint);
+    let ts = items.next().and_then(time);
     Some(DataFrame {
         chan_id,
         body,
@@ -176,6 +177,12 @@ pub(crate) fn uint(raw: &RawValue) -> Option<u64> {
         return None;
     }
     text.parse().ok()
+}
+
+/// A time in milliseconds: a plain non-negative integer of at most
+/// [`MAX_SAFE_INTEGER`]. A larger time has no JSON form, so it is malformed.
+pub(crate) fn time(raw: &RawValue) -> Option<u64> {
+    uint(raw).filter(|&ms| ms <= MAX_SAFE_INTEGER)
 }
 
 /// A JSON number token written as a plain integer, possibly negative.
@@ -314,6 +321,21 @@ mod tests {
         let raw: &RawValue = serde_json::from_str("-934161112").unwrap();
         assert_eq!(int(raw), Some(-934_161_112));
         assert_eq!(uint(raw), None);
+    }
+
+    #[test]
+    fn a_time_above_2_pow_53_minus_1_is_malformed() {
+        let raw: &RawValue = serde_json::from_str("9007199254740991").unwrap();
+        assert_eq!(time(raw), Some(MAX_SAFE_INTEGER));
+        let raw: &RawValue = serde_json::from_str("9007199254740992").unwrap();
+        assert_eq!(time(raw), None);
+        assert_eq!(uint(raw), Some(9_007_199_254_740_992));
+        let raw: &RawValue = serde_json::from_str("1e3").unwrap();
+        assert_eq!(time(raw), None);
+        let Some(Frame::Data(f)) = parse_frame("[5,\"hb\",8,9007199254740992]") else {
+            panic!()
+        };
+        assert_eq!((f.seq, f.ts), (Some(8), None));
     }
 
     #[test]

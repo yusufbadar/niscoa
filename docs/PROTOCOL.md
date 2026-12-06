@@ -283,7 +283,7 @@ Rules
 - Only 24-word phrases are valid. A wallet MUST reject phrases of 12, 15, 18 or 21 words and phrases whose checksum fails.
 - There is no BIP-39 passphrase in v1.
 - `account_index` is 0 unless the user chooses another value. Each index is a separate account with its own address.
-- A Niscoa phrase MUST be created fresh by a Niscoa wallet from 32 bytes of operating-system randomness. The web app MUST NOT ask for the phrase of another wallet for any purpose (section 9.6). A wallet cannot tell a Niscoa phrase from the 24-word phrase of another wallet. Every screen that creates or restores a Niscoa phrase MUST therefore tell the user to use only a phrase created by a Niscoa wallet and never to type the phrase of another wallet.
+- A Niscoa phrase MUST be created fresh by a Niscoa wallet from 32 bytes of operating-system randomness. The web app MUST NOT ask for the phrase of another wallet for any purpose (section 9.6). A wallet cannot tell a Niscoa phrase from the 24-word phrase of another wallet. Every screen that creates or restores a Niscoa phrase MUST therefore tell the user to use only a phrase created by a Niscoa wallet and never to type the phrase of another wallet as a Niscoa phrase.
 - Niscoa keys MUST NOT be derived from a legacy signature. A CRQC could recompute a deterministic legacy signature.
 - FIPS 203, 204 and 205 say key seeds shall come from an approved random bit generator. A deterministic wallet departs from that wording on purpose, so that one phrase restores every key.
 - Derivation does not depend on the network. One phrase gives the same keys and the same commitment on every network; only the hrp differs. A phrase that has been typed into a devnet web page MUST NOT be used on a network that carries value.
@@ -1156,7 +1156,7 @@ Lifecycle
 Sources of the legacy signature
 
 - The web app MUST NOT ask for, derive from or store the seed phrase or private key of an existing wallet. The link page MUST state that the Niscoa web app never asks for the phrase or private key of another wallet.
-- A wallet cannot tell a Niscoa phrase from the 24-word phrase of another wallet. Every screen that creates or restores a Niscoa phrase MUST tell the user to use only a phrase created by a Niscoa wallet and never to type the phrase of another wallet (section 6.1).
+- A wallet cannot tell a Niscoa phrase from the 24-word phrase of another wallet. Every screen that creates or restores a Niscoa phrase MUST tell the user to use only a phrase created by a Niscoa wallet and never to type the phrase of another wallet as a Niscoa phrase (section 6.1).
 - In the web app the legacy signature comes from the user's own wallet (EIP-1193 `personal_sign`, a Solana wallet's `signMessage`) or is pasted by the user.
 - For trying the flow without a wallet, the browser wallet MAY create a throwaway random legacy key in memory, sign the statement with it and discard it. The interface MUST label it "demo wallet: generated here, holds nothing". The ledger sees an ordinary link to a key that never held anything.
 - Deriving legacy keys from a phrase exists only in the native wallet library and the CLI, for tests and for users who accept that risk on their own machine.
@@ -1309,7 +1309,7 @@ Revoking twice has no further effect. A repeat of an accepted request does not r
 
 A grant that the account key signed with a later `not_before_ms` can still be opened after a revoke-all. Only a key rotation invalidates every grant a key has ever signed.
 
-There is no session-signed close in v1. A wallet that wants to end a session without the account key cancels its orders and discards the session key.
+There is no session-signed close in v1. It would need its own ctx and object, and is deferred (section 12). A wallet that wants to end a session without the account key cancels its orders and discards the session key.
 
 ### 10.5 Order intent
 
@@ -1391,6 +1391,7 @@ The node keeps one order book per market. The sequencer is trusted for matching 
 - A fill happens at the resting order's price. Its quantity is the smaller of the two remaining quantities.
 - Self-trade prevention: if the resting order that would match next belongs to the same account, the incoming order's remainder is cancelled and the resting order is left unchanged.
 - Matching repeats until the incoming order is filled, nothing matches, or self-trade prevention cancels the remainder. A `Gtc` remainder that was not cancelled then rests on the book. An `Ioc` remainder is cancelled.
+- The matching engine never refuses an order that passed section 10.6. If it does, the node has a fault and MUST stop.
 - For every incoming order that produced fills the node builds `Settle` transactions with those fills in match order, at most `MAX_FILLS` each, and admits them to the pending block (section 8.9) before it processes the next order.
 - If a `Settle` built by the node is not valid against the pending state, the node has a fault. It MUST stop. It MUST NOT apply fills in part or skip them.
 - A fill is final when the block that contains its `Settle` is durable. Until then it is provisional and is lost if the node stops.
@@ -1556,7 +1557,7 @@ Product features outside the protocol, listed so that the scope of v1 is stated 
 | Not in v1 | Consequence |
 |---|---|
 | A market-data proxy in the node, and the feed's native transport inside the node | Each user's own client reads market data from the venue. The node relays none. |
-| Paper trading: latency simulation, fills capped by trade quantity, quote assets other than USD, short positions | Paper results are simpler than a real venue: no latency, USD-quoted pairs only, long positions only. |
+| Paper trading: latency simulation, trade-through fills capped by the trade's quantity, quote assets other than USD, short positions | Paper results are simpler than a real venue: no latency, a trade through the price of a resting paper order fills all of it, USD-quoted pairs only, long positions only. |
 | Import and export of appearance settings as JSON; live contrast badges | Colour schemes stay in the browser that made them. |
 | A designed layout below 1024 px | Small screens get a simple stacked fallback. |
 

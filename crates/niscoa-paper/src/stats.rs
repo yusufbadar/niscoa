@@ -23,12 +23,13 @@ pub struct PaperStats {
     pub volume_quote: Amount,
     /// Every fee paid.
     pub fees_paid: Amount,
-    /// Realised profit of every sell, after its fee.
+    /// Realised profit of every sell, after every fee: the buy fees through the average cost, and the
+    /// sell fee.
     pub realized_pnl: Notional,
     /// Sell fills.
     #[serde(with = "crate::wire::safe_u64")]
     pub closing_fills: u64,
-    /// Sell fills whose realised profit after the fee is positive.
+    /// Sell fills whose realised profit is positive.
     #[serde(with = "crate::wire::safe_u64")]
     pub winning_fills: u64,
     /// The largest fall of equity from an earlier peak, over the points of the equity curve.
