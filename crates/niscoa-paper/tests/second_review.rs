@@ -87,9 +87,17 @@ fn live_from_snapshot(next: u64) -> Harness {
     h
 }
 
+/// The snapshot encodes as JSON, decodes to itself, and restores.
 fn round_trips(h: &Harness) -> bool {
+    let snapshot = h.account.snapshot();
+    let Ok(json) = serde_json::to_string(&snapshot) else {
+        return false;
+    };
+    let Ok(decoded) = serde_json::from_str::<niscoa_paper::PaperSnapshot>(&json) else {
+        return false;
+    };
     let mut out = Vec::new();
-    PaperAccount::restore(h.account.snapshot(), T0, &mut out).is_ok()
+    decoded == snapshot && PaperAccount::restore(decoded, T0, &mut out).is_ok()
 }
 
 #[test]

@@ -13,11 +13,11 @@ use crate::events::{
     PaperReject,
 };
 use crate::hash::Fnv;
-use crate::journal::{BoundedLog, JOURNAL_CAPACITY, JournalEntry};
+use crate::journal::{BoundedLog, JOURNAL_CAPACITY, JournalEntry, MAX_SEQ};
 use crate::market::MarketState;
 use crate::money::{
-    BuyCharges, add_or_max, exact_product, fee_on_product, fee_total_fits, quote_amount, reservation,
-    sub_or_zero,
+    BuyCharges, add_or_max, exact_product, fee_on_product, fee_total_fits, pnl_in_range, quote_amount,
+    reservation, sub_or_zero,
 };
 use crate::orders::OpenOrder;
 use crate::positions::{Position, pnl};
@@ -26,7 +26,7 @@ use crate::queue::{Touch, in_window, trade_at_price};
 use crate::snapshot::{PaperError, PaperSnapshot, SNAPSHOT_VERSION};
 use crate::stats::{EQUITY_CURVE_CAPACITY, EQUITY_INTERVAL_MS, EquityPoint, PaperStats};
 use crate::taking::{TakeLevel, TakePlan, crosses_visible, plan};
-use crate::wire::MAX_SAFE;
+use crate::wire::{MAX_SAFE, count_up};
 
 /// The state of one paper account.
 ///
@@ -34,7 +34,8 @@ use crate::wire::MAX_SAFE;
 /// are ignored, and `place` refuses them. Finished orders leave [`orders`](Self::orders); their history
 /// is in the journal.
 ///
-/// Every `now_ms` above 2^53 - 1 is taken as 2^53 - 1, so that the snapshot stays valid JSON.
+/// Every `now_ms` above 2^53 - 1 is taken as 2^53 - 1, and every count stops at 2^53 - 1, so that the
+/// snapshot stays valid JSON.
 #[derive(Clone, Debug)]
 pub struct PaperAccount {
     config: PaperConfig,
@@ -81,8 +82,12 @@ struct PendingFill {
 
 impl PaperAccount {
     /// A new account with the configured starting cash and one equity point at `now_ms`.
+    ///
+    /// A fee rate above [`PaperConfig::MAX_FEE_BPS`] is taken as that rate, and a starting cash above
+    /// `i128::MAX` raw units as that amount, the ranges a snapshot accepts.
     #[must_use]
     pub fn new(config: PaperConfig, now_ms: u64) -> Self {
+        let config = config.bounded();
         let now_ms = clamp_time(now_ms);
         let mut curve = BoundedLog::new(EQUITY_CURVE_CAPACITY);
         curve.push(EquityPoint {
@@ -627,7 +632,7 @@ impl PaperAccount {
         } = admitted;
         let id = OrderId(self.next_order_id);
         self.next_order_id = self.next_order_id.saturating_add(1);
-        self.stats.orders_placed = self.stats.orders_placed.saturating_add(1);
+        self.stats.orders_placed = count_up(self.stats.orders_placed);
         let is_market = price.is_none();
         let market = request.market.clone();
         let mut open = OpenOrder::new(id, request, price, charges, now_ms);
@@ -828,26 +833,27 @@ impl PaperAccount {
             Liquidity::Maker => self.config.maker_fee_bps,
             Liquidity::Taker => self.config.taker_fee_bps,
         };
-        let position = self
+        // Nothing changes unless the whole fill applies, so the position is worked on in a copy and
+        // a market gets a position only when a fill applies.
+        let mut position = self
             .positions
-            .entry(market.clone())
-            .or_insert_with(|| Position::new(market.clone()));
-        let basis = self.basis.entry(market.clone()).or_insert(0);
-        // Nothing changes unless the whole fill applies.
-        let fee = match side {
+            .get(&market)
+            .cloned()
+            .unwrap_or_else(|| Position::new(market.clone()));
+        let basis = self.basis.get(&market).copied().unwrap_or(0);
+        let (fee, new_basis) = match side {
             Side::Bid => {
                 let mut charges = open.charges.clone();
                 let Some((cost, fee)) = charges.charge(price, qty, bps) else {
                     return;
                 };
-                let Some(new_basis) = position.buy(*basis, price, qty, fee) else {
+                let Some(new_basis) = position.buy(basis, price, qty, fee) else {
                     return;
                 };
                 open.charges = charges;
-                *basis = new_basis;
                 self.cash = sub_or_zero(self.cash, add_or_max(cost, fee));
                 self.stats.volume_quote = add_or_max(self.stats.volume_quote, cost);
-                fee
+                (fee, new_basis)
             }
             Side::Ask => {
                 let Some(proceeds) = quote_amount(price, qty, Rounding::Down) else {
@@ -857,25 +863,27 @@ impl PaperAccount {
                     .and_then(|product| fee_on_product(product, bps))
                     .unwrap_or(proceeds)
                     .min(proceeds);
-                let Some((realized, new_basis)) = position.sell(*basis, price, qty, fee) else {
+                let Some((realized, new_basis)) = position.sell(basis, price, qty, fee) else {
                     return;
                 };
-                *basis = new_basis;
                 self.cash = add_or_max(self.cash, sub_or_zero(proceeds, fee));
                 self.stats.volume_quote = add_or_max(self.stats.volume_quote, proceeds);
                 self.stats.realized_pnl = self
                     .stats
                     .realized_pnl
                     .checked_add(realized)
+                    .filter(|total| pnl_in_range(*total))
                     .unwrap_or(self.stats.realized_pnl);
-                self.stats.closing_fills = self.stats.closing_fills.saturating_add(1);
+                self.stats.closing_fills = count_up(self.stats.closing_fills);
                 if realized > Notional::ZERO {
-                    self.stats.winning_fills = self.stats.winning_fills.saturating_add(1);
+                    self.stats.winning_fills = count_up(self.stats.winning_fills);
                 }
-                fee
+                (fee, new_basis)
             }
         };
-        self.stats.fills = self.stats.fills.saturating_add(1);
+        self.positions.insert(market.clone(), position);
+        self.basis.insert(market.clone(), new_basis);
+        self.stats.fills = count_up(self.stats.fills);
         self.stats.fees_paid = add_or_max(self.stats.fees_paid, fee);
 
         open.order.filled = open.order.filled.checked_add(qty).unwrap_or(Qty::MAX);
@@ -957,13 +965,17 @@ impl PaperAccount {
         }
     }
 
+    /// Journals an event and hands it to the caller. Past `MAX_SEQ` the event is no longer
+    /// journaled, so no seq is written twice and every snapshot stays one `restore` accepts.
     fn emit(&mut self, event: PaperEvent, now_ms: u64, out: &mut Vec<PaperEvent>) {
-        self.journal.push(JournalEntry {
-            seq: self.next_seq,
-            time_ms: now_ms,
-            event: event.clone(),
-        });
-        self.next_seq = self.next_seq.saturating_add(1);
+        if self.next_seq <= MAX_SEQ {
+            self.journal.push(JournalEntry {
+                seq: self.next_seq,
+                time_ms: now_ms,
+                event: event.clone(),
+            });
+            self.next_seq = self.next_seq.saturating_add(1);
+        }
         out.push(event);
     }
 

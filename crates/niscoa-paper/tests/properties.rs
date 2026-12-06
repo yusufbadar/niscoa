@@ -397,11 +397,14 @@ proptest! {
         }
         let first = world.account.snapshot();
         let json = serde_json::to_string(&first).unwrap();
-        prop_assert_eq!(&serde_json::from_str::<PaperSnapshot>(&json).unwrap(), &first);
+        let decoded = serde_json::from_str::<PaperSnapshot>(&json).unwrap();
+        prop_assert_eq!(&decoded, &first);
 
         let mut out = Vec::new();
-        let restored = PaperAccount::restore(first.clone(), world.now, &mut out).unwrap();
+        let restored = PaperAccount::restore(decoded, world.now, &mut out).unwrap();
         let second = restored.snapshot();
+        let json = serde_json::to_string(&second).unwrap();
+        prop_assert_eq!(&serde_json::from_str::<PaperSnapshot>(&json).unwrap(), &second);
 
         let cancelled: Vec<_> = out.iter().map(|e| match e {
             PaperEvent::Cancelled { order, reason: PaperCancelReason::Restored } => order.id,

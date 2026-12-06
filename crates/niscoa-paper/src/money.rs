@@ -3,6 +3,11 @@
 use niscoa_types::{Amount, Notional, Price, Qty, Rounding, SCALE, notional};
 
 const SCALE_WIDE: u128 = SCALE as u128;
+
+/// The largest amount the account holds: `i128::MAX` raw units, so that every amount is also a
+/// [`Notional`]. Sums stop here instead of at [`Amount::MAX`], and a snapshot with a larger amount is
+/// refused.
+pub(crate) const MAX_MONEY: Amount = Amount::from_raw(i128::MAX.unsigned_abs());
 const BPS_DIVISOR: u128 = 10_000;
 /// Turns `price raw * qty raw * bps` into raw quote units.
 const FEE_DIVISOR: u128 = SCALE_WIDE * BPS_DIVISOR;
@@ -50,9 +55,14 @@ pub(crate) fn sub_or_zero(a: Amount, b: Amount) -> Amount {
     a.checked_sub(b).unwrap_or(Amount::ZERO)
 }
 
-/// `a + b`, or [`Amount::MAX`] on overflow.
+/// `a + b`, held at [`MAX_MONEY`].
 pub(crate) fn add_or_max(a: Amount, b: Amount) -> Amount {
-    a.checked_add(b).unwrap_or(Amount::MAX)
+    a.checked_add(b).unwrap_or(Amount::MAX).min(MAX_MONEY)
+}
+
+/// Whether a P&L lies in `-i128::MAX..=i128::MAX`, the range whose negation never overflows.
+pub(crate) fn pnl_in_range(value: Notional) -> bool {
+    value != Notional::MIN
 }
 
 /// An amount as a notional. `None` above `i128::MAX`.

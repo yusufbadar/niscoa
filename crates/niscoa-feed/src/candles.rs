@@ -9,8 +9,10 @@ use serde_json::value::RawValue;
 use crate::wire;
 
 const H4_MS: u64 = 14_400_000;
-/// Source candles kept. The venue's snapshot holds about 240.
+/// Source candles kept, and the most a snapshot may carry. The venue's snapshot holds about 240.
 const STORE_CAP: usize = 1024;
+/// The most candles an update frame may carry. The venue sends one or two (section 3.6, rule 17).
+const UPDATE_CAP: usize = 16;
 
 /// What one candle frame meant.
 pub(crate) enum CandleUpdate {
@@ -53,18 +55,30 @@ impl CandleStream {
         self.h4_from = None;
     }
 
-    /// Reads a data frame. `None` when the body is not an array.
+    /// Reads a data frame. `None` when the body is not an array, or when it holds more candles than
+    /// a frame may carry: more than `STORE_CAP` in a snapshot or `UPDATE_CAP` in an update. Nothing
+    /// changes then, and a stream that waits for its snapshot goes on waiting.
     pub(crate) fn on_data(&mut self, body: &RawValue) -> Option<CandleUpdate> {
         let items = wire::array(body)?;
-        let entries = if items.first().is_some_and(|f| !wire::is_array(f)) {
-            vec![body]
+        let flat = items.first().is_some_and(|f| !wire::is_array(f));
+        let cap = if self.awaiting_snapshot {
+            STORE_CAP
         } else {
-            items
+            UPDATE_CAP
         };
-        let parsed: Vec<Candle> = entries
-            .into_iter()
-            .filter_map(|raw| parse_candle(raw, self.source))
-            .collect();
+        let parsed: Vec<Candle> = if flat {
+            parse_candle_fields(&items, self.source).into_iter().collect()
+        } else {
+            if items.len() > cap {
+                return None;
+            }
+            // Only arrays are read, so a junk element costs no parser error.
+            items
+                .into_iter()
+                .filter(|raw| wire::is_array(raw))
+                .filter_map(|raw| parse_candle(raw, self.source))
+                .collect()
+        };
         if self.awaiting_snapshot {
             self.awaiting_snapshot = false;
             self.store = parsed.into_iter().map(|c| (c.open_time_ms, c)).collect();
@@ -158,7 +172,10 @@ fn first_complete_bucket(open_time_ms: u64) -> Option<u64> {
 
 /// `[MTS, OPEN, CLOSE, HIGH, LOW, VOLUME]`. `None` when the time or a price does not parse.
 fn parse_candle(raw: &RawValue, timeframe: Timeframe) -> Option<Candle> {
-    let fields = wire::array(raw)?;
+    parse_candle_fields(&wire::array(raw)?, timeframe)
+}
+
+fn parse_candle_fields(fields: &[&RawValue], timeframe: Timeframe) -> Option<Candle> {
     let field = |i: usize| fields.get(i).copied();
     Some(Candle {
         open_time_ms: wire::time(field(0)?)?,

@@ -4,6 +4,57 @@
 /// The largest integer a JSON number carries without loss.
 pub(crate) const MAX_SAFE: u64 = (1 << 53) - 1;
 
+/// `count + 1`, held at [`MAX_SAFE`] so that a count kept in a snapshot always encodes.
+pub(crate) fn count_up(count: u64) -> u64 {
+    count.saturating_add(1).min(MAX_SAFE)
+}
+
+/// Reads a sequence of at most `capacity` items. The item after the last one allowed is skipped
+/// unread and refused, so a long sequence costs no more than `capacity` items before it fails.
+pub(crate) fn bounded_seq<'de, D, T>(deserializer: D, capacity: usize) -> Result<Vec<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: serde::Deserialize<'de>,
+{
+    use core::fmt;
+    use core::marker::PhantomData;
+
+    use serde::de::{self, IgnoredAny, SeqAccess, Visitor};
+
+    struct Bounded<T> {
+        capacity: usize,
+        item: PhantomData<T>,
+    }
+
+    impl<'de, T: serde::Deserialize<'de>> Visitor<'de> for Bounded<T> {
+        type Value = Vec<T>;
+
+        fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            write!(f, "a sequence of at most {} items", self.capacity)
+        }
+
+        fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Vec<T>, A::Error> {
+            let hint = seq.size_hint().unwrap_or(0).min(self.capacity);
+            let mut items = Vec::with_capacity(hint);
+            while items.len() < self.capacity {
+                match seq.next_element()? {
+                    Some(item) => items.push(item),
+                    None => return Ok(items),
+                }
+            }
+            if seq.next_element::<IgnoredAny>()?.is_some() {
+                return Err(de::Error::invalid_length(self.capacity.saturating_add(1), &self));
+            }
+            Ok(items)
+        }
+    }
+
+    deserializer.deserialize_seq(Bounded {
+        capacity,
+        item: PhantomData,
+    })
+}
+
 /// A `u64` count or time: a JSON number, refused above [`MAX_SAFE`] in human-readable formats.
 pub(crate) mod safe_u64 {
     use serde::{Deserialize, Deserializer, Serializer, de, ser};

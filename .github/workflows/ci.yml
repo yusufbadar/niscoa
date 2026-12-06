@@ -1,0 +1,127 @@
+# Continuous integration for the Rust workspace and the web app.
+#
+# Supply chain rules for this file:
+# - Every action is pinned to a full commit SHA, with its release tag in a comment. To update one,
+#   resolve the new tag to its commit (for an annotated tag, the commit it points to) and change both.
+# - The token can only read the repository. No step uses a secret.
+# - Nothing is cached between runs, so no run can plant files that a later run trusts.
+
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # The Rust setup action turns Cargo's build.warnings to deny unless this is already set. Keep
+  # Cargo's default so CI runs the same commands as docs/ARCHITECTURE.md section 6. Clippy below still
+  # denies every compiler and Clippy warning.
+  CARGO_BUILD_WARNINGS: warn
+
+jobs:
+  rust:
+    name: Rust
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # With no toolchain input the action installs what rust-toolchain.toml names: the exact
+      # release, its components and the wasm32 target.
+      - name: Install the pinned Rust toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          cache: false
+          rustflags: ""
+
+      - name: Toolchain is pinned and no crate is publishable
+        run: |
+          set -euo pipefail
+          channel="$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)"
+          if ! printf '%s\n' "$channel" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "rust-toolchain.toml must pin an exact release such as 1.100.1, found '$channel'"
+            exit 1
+          fi
+          if ! rustc --version | grep -q "^rustc $channel "; then
+            echo "active rustc is $(rustc --version), rust-toolchain.toml pins $channel"
+            exit 1
+          fi
+          publishable="$(cargo metadata --offline --no-deps --format-version 1 \
+            | jq -r '.packages[] | select(.publish != []) | .name')"
+          if [ -n "$publishable" ]; then
+            echo "workspace members without publish = false:"
+            echo "$publishable"
+            exit 1
+          fi
+          echo "toolchain pinned to $channel and no member is publishable"
+
+      - name: Format
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --locked --workspace
+
+      # The wasm32 checks of docs/ARCHITECTURE.md section 6.
+      - name: Check wasm32 (types, book, feed, paper)
+        run: cargo check --locked --target wasm32-unknown-unknown -p niscoa-types -p niscoa-book -p niscoa-feed -p niscoa-paper
+
+      - name: Check wasm32 (crypto)
+        run: cargo check --locked --target wasm32-unknown-unknown -p niscoa-crypto --features wasm-js
+
+      - name: Check wasm32 (wallet, ledger)
+        run: cargo check --locked --target wasm32-unknown-unknown -p niscoa-wallet -p niscoa-ledger --features niscoa-crypto/wasm-js
+
+      - name: Check wasm32 (wasm facade)
+        run: cargo check --locked --target wasm32-unknown-unknown -p niscoa-wasm
+
+  web:
+    name: Web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.14.0"
+          package-manager-cache: false
+
+      # Installs the pnpm release that the packageManager field of web/package.json names.
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: web/package.json
+
+      # Install scripts run only for the packages that web/pnpm-workspace.yaml allows.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type-check
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build

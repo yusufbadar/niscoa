@@ -26,7 +26,7 @@ mod views;
 
 pub use book::{Book, BookChange};
 pub use depth::DepthLevel;
-pub use error::BookError;
+pub use error::{BookError, CancelError};
 pub use level::LevelView;
 pub use matching::{CancelReason, MatchEvent, MatchFill, MatchingBook, NewOrder, RejectReason};
 pub use views::QueuePosition;

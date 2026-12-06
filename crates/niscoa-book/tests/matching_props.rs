@@ -5,7 +5,7 @@ mod common;
 use std::collections::HashMap;
 
 use common::runner::{Call, calls, new_order, run};
-use common::strategy::{Op, op};
+use common::strategy::op;
 use common::{all_orders, change_to_delta};
 use niscoa_book::{Book, CancelReason, MatchEvent, MatchFill, NewOrder, RejectReason};
 use niscoa_types::md::L3Order;
@@ -127,8 +127,9 @@ impl Model {
         events
     }
 
-    fn cancel(&mut self, id: OrderId, reason: CancelReason) -> Vec<MatchEvent> {
-        match self.resting.iter().position(|(o, _)| o.id == id) {
+    /// Cancels `id` when `owner` owns it.
+    fn cancel(&mut self, id: OrderId, owner: u64, reason: CancelReason) -> Vec<MatchEvent> {
+        match self.resting.iter().position(|(o, w)| o.id == id && *w == owner) {
             Some(i) => {
                 let (o, _) = self.resting.remove(i);
                 vec![MatchEvent::Cancelled {
@@ -235,10 +236,10 @@ proptest! {
         let mut next_arrival = 0usize;
         let mut book_after = Book::new();
         for ((op, id), step) in calls(&ops).into_iter().zip(&steps) {
-            let want = match (new_order(&op, id), &op) {
+            let want = match (new_order(&op, id), &step.call) {
                 (Some(order), _) => model.submit(order),
-                (None, Op::Cancel { reason, .. }) => model.cancel(id, *reason),
-                (None, Op::Submit { .. }) => unreachable!(),
+                (None, Call::Cancel { owner, reason, .. }) => model.cancel(id, *owner, *reason),
+                (None, Call::Submit(_)) => unreachable!(),
             };
             prop_assert_eq!(&step.events, &want);
             if let Call::Cancel { found, .. } = step.call {
@@ -274,13 +275,13 @@ proptest! {
 
     #[test]
     fn would_cross_matches_the_model(ops in proptest::collection::vec(op(), 0..40), side in common::strategy::side(), price in 1i64..11) {
-        let (book, _) = run(&ops);
+        let (book, steps) = run(&ops);
         let mut model = Model::default();
-        for (op, id) in calls(&ops) {
-            match (new_order(&op, id), &op) {
+        for ((op, id), step) in calls(&ops).into_iter().zip(&steps) {
+            match (new_order(&op, id), &step.call) {
                 (Some(order), _) => { model.submit(order); }
-                (None, Op::Cancel { reason, .. }) => { model.cancel(id, *reason); }
-                (None, Op::Submit { .. }) => unreachable!(),
+                (None, Call::Cancel { owner, reason, .. }) => { model.cancel(id, *owner, *reason); }
+                (None, Call::Submit(_)) => unreachable!(),
             }
         }
         prop_assert_eq!(book.would_cross(side, Price::from_raw(price)), model.next_maker(side, price).is_some());

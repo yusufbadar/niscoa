@@ -10,6 +10,11 @@ use crate::wire::{self, TokenError};
 /// More orders than any book length the venue offers. A frame or mirror beyond this is malformed.
 const MAX_ORDERS: usize = 10_000;
 
+/// The longest price or amount token a book entry may carry, in bytes. The venue writes a float in
+/// its shortest form, at most about 24 bytes. A longer token is malformed, so the mirror never keeps
+/// more than this per order and the checksum string stays small.
+pub(crate) const MAX_TOKEN_BYTES: usize = 64;
+
 /// What one book frame meant.
 pub(crate) enum BookUpdate {
     Snapshot(Vec<L3Order>),
@@ -86,12 +91,12 @@ impl BookStream {
         }
     }
 
-    /// Compares a `cs` value with the mirror. `None` when there is no book yet or the token is not a
-    /// 32-bit integer.
+    /// Compares a `cs` value with the mirror. `None` when there is no book yet. A token that is not a
+    /// 32-bit integer cannot match, so it is a mismatch.
     pub(crate) fn on_checksum(&mut self, token: &RawValue) -> Option<bool> {
         let mirror = self.mirror.as_ref()?;
-        let expected = i32::try_from(wire::int(token)?).ok()?;
-        let matched = mirror.checksum() == expected;
+        let expected = wire::int(token).and_then(|v| i32::try_from(v).ok());
+        let matched = expected == Some(mirror.checksum());
         if matched {
             self.verified = true;
         }
@@ -123,6 +128,9 @@ fn parse_entry(raw: &RawValue) -> Result<Entry<'_>, TokenError> {
         return Err(TokenError::Malformed);
     };
     let id = OrderId(wire::uint(id).ok_or(TokenError::Malformed)?);
+    if wire::number_text(price).len() > MAX_TOKEN_BYTES || wire::number_text(amount).len() > MAX_TOKEN_BYTES {
+        return Err(TokenError::Malformed);
+    }
     let price = wire::exact_price(price)?;
     let (negative, qty) = wire::exact_signed_qty(amount)?;
     if qty.is_zero() {
@@ -164,6 +172,22 @@ mod tests {
         assert!(matches!(book.on_data(&overflow), Err(TokenError::Malformed)));
         let mirror = book.mirror.as_ref().unwrap();
         assert_eq!(mirror.len(), MAX_ORDERS);
+        assert_eq!(mirror.checksum(), before);
+    }
+
+    #[test]
+    fn a_token_over_the_cap_leaves_the_mirror_and_its_checksum_unchanged() {
+        let mut book = BookStream::default();
+        let snapshot = raw("[[1,100,1],[2,101,-1]]".to_owned());
+        assert!(matches!(book.on_data(&snapshot), Ok(BookUpdate::Snapshot(_))));
+        let before = book.mirror.as_ref().unwrap().checksum();
+
+        let long = format!("1.{}", "0".repeat(MAX_TOKEN_BYTES - 1));
+        assert_eq!(long.len(), MAX_TOKEN_BYTES + 1);
+        let batch = raw(format!("[[1,0,1],[3,100.5,{long}]]"));
+        assert!(matches!(book.on_data(&batch), Err(TokenError::Malformed)));
+        let mirror = book.mirror.as_ref().unwrap();
+        assert_eq!(mirror.len(), 2);
         assert_eq!(mirror.checksum(), before);
     }
 }

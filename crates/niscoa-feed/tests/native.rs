@@ -232,3 +232,76 @@ async fn a_refused_subscription_is_an_error() {
         "{result:?}"
     );
 }
+
+#[tokio::test]
+async fn plain_ws_to_a_host_that_is_not_loopback_is_refused() {
+    // 0.0.0.0 is not a loopback address. The refusal comes before any connection attempt.
+    let (tx, _rx) = mpsc::channel(8);
+    let result = run_with_url(
+        "ws://0.0.0.0:9",
+        config(),
+        vec![sub("BTC-USD", "tBTCUSD", Channel::Book)],
+        tx,
+    )
+    .await;
+    let Err(NativeError::Connect(message)) = result else {
+        panic!("{result:?}")
+    };
+    assert!(message.contains("loopback"), "{message}");
+}
+
+#[tokio::test]
+async fn a_message_longer_than_the_cap_ends_the_connection() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("ws://{}", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move {
+        let mut first = serve_book(&listener, 17).await;
+        // A batch padded with JSON whitespace to one byte over the cap.
+        let mut frame = "[17,[[5,97,0.5]],5,1796509870500".to_owned();
+        frame.push_str(&" ".repeat(niscoa_feed::MAX_FRAME_BYTES - frame.len()));
+        frame.push(']');
+        assert_eq!(frame.len(), niscoa_feed::MAX_FRAME_BYTES + 1);
+        // The client may already be gone when the write ends.
+        let _ = first.send(Message::text(frame)).await;
+        let mut second = serve_book(&listener, 23).await;
+        while let Some(Ok(_)) = second.next().await {}
+    });
+    let (tx, mut rx) = mpsc::channel(64);
+    let runner = tokio::spawn(async move {
+        run_with_url(&url, config(), vec![sub("BTC-USD", "tBTCUSD", Channel::Book)], tx).await
+    });
+
+    let mut states = Vec::new();
+    let mut snapshots = 0;
+    while snapshots < 2 || states.last() != Some(&FeedState::Live) {
+        match recv(&mut rx).await {
+            MarketEvent::BookSnapshot { .. } => snapshots += 1,
+            MarketEvent::BookBatch { deltas, .. } => {
+                assert!(deltas.len() == 1, "{deltas:?}");
+            }
+            MarketEvent::Status { state, .. } => states.push(state),
+            other => panic!("{other:?}"),
+        }
+    }
+    assert_eq!(
+        states,
+        [
+            FeedState::Connecting,
+            FeedState::Subscribing,
+            FeedState::Live,
+            FeedState::Connecting,
+            FeedState::Subscribing,
+            FeedState::Live
+        ]
+    );
+    drop(rx);
+    let result = timeout(Duration::from_secs(5), runner)
+        .await
+        .expect("runner stops")
+        .unwrap();
+    assert!(result.is_ok(), "{result:?}");
+    timeout(Duration::from_secs(5), server)
+        .await
+        .expect("server stops")
+        .unwrap();
+}

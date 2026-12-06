@@ -115,6 +115,8 @@ pub mod strategy {
         },
         Cancel {
             pick: Index,
+            /// The owner the caller claims. `None` claims the order's true owner.
+            owner: Option<u64>,
             reason: CancelReason,
         },
     }
@@ -151,7 +153,12 @@ pub mod strategy {
                 tif,
                 post_only,
             });
-        let cancel = (any::<Index>(), reason()).prop_map(|(pick, reason)| Op::Cancel { pick, reason });
+        let claimed = prop_oneof![3 => Just(None), 1 => (0u64..3).prop_map(Some)];
+        let cancel = (any::<Index>(), claimed, reason()).prop_map(|(pick, owner, reason)| Op::Cancel {
+            pick,
+            owner,
+            reason,
+        });
         prop_oneof![5 => submit, 1 => cancel]
     }
 }
@@ -167,6 +174,7 @@ pub mod runner {
         Submit(NewOrder),
         Cancel {
             id: OrderId,
+            owner: u64,
             reason: CancelReason,
             found: bool,
         },
@@ -242,10 +250,14 @@ pub mod runner {
                     book.submit(order, &mut events, &mut changes);
                     Call::Submit(order)
                 }
-                (Op::Cancel { reason, .. }, None) => {
-                    let found = book.cancel(id, *reason, &mut events, &mut changes);
+                (Op::Cancel { owner, reason, .. }, None) => {
+                    let owner = owner.or_else(|| book.owner(id)).unwrap_or(0);
+                    let found = book
+                        .cancel_owned(id, owner, *reason, &mut events, &mut changes)
+                        .is_ok();
                     Call::Cancel {
                         id,
+                        owner,
                         reason: *reason,
                         found,
                     }

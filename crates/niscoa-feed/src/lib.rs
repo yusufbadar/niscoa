@@ -33,3 +33,12 @@ pub const CONF_FLAGS: u32 = 537_100_288;
 
 /// The most subscriptions one session holds.
 pub const MAX_SUBSCRIPTIONS: usize = 25;
+
+/// The longest text frame the session reads, in bytes: 2 MiB.
+///
+/// The largest frame the session accepts is a raw-book snapshot of 10 000 orders (the most one book
+/// holds). With 20-digit ids and price and amount tokens at the 64-byte cap, that is about 1.5 MiB.
+/// A real venue frame is tens of KiB: 250 orders per side of short tokens. `on_text` drops a longer
+/// frame unread, as it drops any frame it cannot parse, and the native runner refuses the message
+/// at the socket. A transport SHOULD refuse a longer message before copying it.
+pub const MAX_FRAME_BYTES: usize = 2 << 20;

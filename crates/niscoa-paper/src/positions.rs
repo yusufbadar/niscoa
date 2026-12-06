@@ -3,7 +3,7 @@
 use niscoa_types::{Amount, MarketId, Notional, Price, Qty, Rounding, SCALE, notional};
 use serde::{Deserialize, Serialize};
 
-use crate::money::{add_or_max, mul_div_ceil, to_notional};
+use crate::money::{add_or_max, mul_div_ceil, pnl_in_range, to_notional};
 
 /// The holding of one market. A market stays listed after its quantity returns to zero.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -65,7 +65,8 @@ impl Position {
     /// Removes a sell fill and returns its realised P&L, `(price - avg_cost) * qty / 10^8` rounded
     /// toward negative infinity minus `fee`, and the new basis: the old one scaled to the quantity
     /// left, rounded up. The average cost does not change. `None` when the position is smaller than
-    /// `qty` or on overflow; the position is then unchanged.
+    /// `qty`, on overflow, or when the position's realised P&L would reach `i128::MIN`; the position
+    /// is then unchanged.
     pub(crate) fn sell(
         &mut self,
         basis: u128,
@@ -80,7 +81,10 @@ impl Position {
         } else {
             mul_div_ceil(basis, u128::from(new_qty.raw()), u128::from(self.qty.raw()))?
         };
-        self.realized_pnl = self.realized_pnl.checked_add(realized)?;
+        self.realized_pnl = self
+            .realized_pnl
+            .checked_add(realized)
+            .filter(|total| pnl_in_range(*total))?;
         self.qty = new_qty;
         if new_qty.is_zero() {
             self.avg_cost = Price::ZERO;

@@ -1,4 +1,6 @@
 [toolchain]
-channel = "stable"
+# An exact release, not a moving channel, so every build and CI run uses the same compiler.
+# Raise it on purpose, in its own change, after reading the release notes.
+channel = "1.100.1"
 targets = ["wasm32-unknown-unknown"]
 components = ["rustfmt", "clippy"]

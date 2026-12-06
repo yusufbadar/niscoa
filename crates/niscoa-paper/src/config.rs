@@ -1,12 +1,16 @@
 //! Account settings and the per-market settings the venue dictates.
 
 use niscoa_types::{Amount, AssetId, MarketId, Qty, SCALE};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, de};
+
+use crate::money::MAX_MONEY;
 
 /// The settings of a paper account.
 ///
 /// The fees are in basis points of the quote amount of a fill. They are settings, not a venue's fee
-/// schedule. JSON: `{"quote":"USD","startingCash":"100000","makerFeeBps":10,"takerFeeBps":20}`.
+/// schedule. A rate is at most [`MAX_FEE_BPS`](Self::MAX_FEE_BPS), so a fee is never more than the
+/// quote amount of its fill. Reading a larger rate is an error.
+/// JSON: `{"quote":"USD","startingCash":"100000","makerFeeBps":10,"takerFeeBps":20}`.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PaperConfig {
@@ -15,9 +19,43 @@ pub struct PaperConfig {
     /// Cash at creation, in the quote asset.
     pub starting_cash: Amount,
     /// Fee of a fill that rested, in basis points.
+    #[serde(deserialize_with = "fee_bps")]
     pub maker_fee_bps: u32,
     /// Fee of a fill that took liquidity, in basis points.
+    #[serde(deserialize_with = "fee_bps")]
     pub taker_fee_bps: u32,
+}
+
+impl PaperConfig {
+    /// The largest fee rate: 10 000 bps, the whole quote amount of a fill.
+    pub const MAX_FEE_BPS: u32 = 10_000;
+
+    /// Whether the rates and the starting cash are in range.
+    pub(crate) fn in_range(&self) -> bool {
+        self.maker_fee_bps <= Self::MAX_FEE_BPS
+            && self.taker_fee_bps <= Self::MAX_FEE_BPS
+            && self.starting_cash <= MAX_MONEY
+    }
+
+    /// The configuration with each rate held at `MAX_FEE_BPS` and the starting cash at the most an
+    /// account holds.
+    pub(crate) fn bounded(self) -> Self {
+        Self {
+            maker_fee_bps: self.maker_fee_bps.min(Self::MAX_FEE_BPS),
+            taker_fee_bps: self.taker_fee_bps.min(Self::MAX_FEE_BPS),
+            starting_cash: self.starting_cash.min(MAX_MONEY),
+            ..self
+        }
+    }
+}
+
+/// A fee rate, refused above [`PaperConfig::MAX_FEE_BPS`].
+fn fee_bps<'de, D: Deserializer<'de>>(deserializer: D) -> Result<u32, D::Error> {
+    let bps = u32::deserialize(deserializer)?;
+    if bps > PaperConfig::MAX_FEE_BPS {
+        return Err(de::Error::custom("fee rate above 10000 bps"));
+    }
+    Ok(bps)
 }
 
 /// Starting cash of the default configuration: 100 000 whole units.

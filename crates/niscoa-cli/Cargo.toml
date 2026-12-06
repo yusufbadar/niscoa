@@ -7,6 +7,8 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
+# Not for crates.io. This makes an accidental `cargo publish` fail.
+publish = false
 
 [lints]
 workspace = true

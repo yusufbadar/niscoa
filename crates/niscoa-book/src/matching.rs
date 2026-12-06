@@ -8,6 +8,7 @@ use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
 
 use crate::book::{Book, BookChange};
+use crate::error::CancelError;
 
 /// An order handed to the matching engine.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -277,23 +278,34 @@ impl MatchingBook {
         }
     }
 
-    /// Cancels a resting order. Returns `false`, and emits nothing, for an id that is not resting.
+    /// Cancels a resting order of `owner`. Nothing is emitted or changed on an error.
     ///
     /// `reason` is `Requested` (PROTOCOL 10.9), `OrderExpired`, `GrantExpired` or `GrantRevoked`
-    /// (PROTOCOL 10.10). `IocRemainder` and `SelfTrade` come only from `submit`.
-    pub fn cancel(
+    /// (PROTOCOL 10.10).
+    ///
+    /// # Errors
+    ///
+    /// [`CancelError::ReasonNotAllowed`] for `IocRemainder` or `SelfTrade`, which only `submit` gives;
+    /// this is checked first. [`CancelError::NotFound`] when no order with `id` rests for `owner`:
+    /// the id is unknown, another owner's, or an order of `owner` that already filled or was
+    /// cancelled. The book cannot tell these apart, so the node answers PROTOCOL 10.9 steps 8
+    /// (`order_not_found`) and 9 (`order_not_open`) from its own order record before calling this.
+    pub fn cancel_owned(
         &mut self,
         id: OrderId,
+        owner: u64,
         reason: CancelReason,
         events: &mut Vec<MatchEvent>,
         changes: &mut Vec<BookChange>,
-    ) -> bool {
-        debug_assert!(
-            !matches!(reason, CancelReason::IocRemainder | CancelReason::SelfTrade),
-            "cancel reason only submit may give: {reason:?}"
-        );
+    ) -> Result<(), CancelError> {
+        if matches!(reason, CancelReason::IocRemainder | CancelReason::SelfTrade) {
+            return Err(CancelError::ReasonNotAllowed);
+        }
+        if self.owner(id) != Some(owner) {
+            return Err(CancelError::NotFound);
+        }
         let Some(order) = self.book.remove(id) else {
-            return false;
+            return Err(CancelError::NotFound);
         };
         self.forget(id);
         events.push(MatchEvent::Cancelled {
@@ -302,7 +314,7 @@ impl MatchingBook {
             reason,
         });
         changes.push(BookChange::Removed(order));
-        true
+        Ok(())
     }
 
     fn forget(&mut self, id: OrderId) {
@@ -322,7 +334,7 @@ impl MatchingBook {
 mod tests {
     use niscoa_types::{OrderId, Price, Qty, Side, Tif};
 
-    use super::{CancelReason, MatchingBook, NewOrder};
+    use super::{CancelError, CancelReason, MatchingBook, NewOrder};
 
     fn order(id: u64, owner: u64, side: Side) -> NewOrder {
         NewOrder {
@@ -348,37 +360,18 @@ mod tests {
         book.submit(order(2, 8, Side::Bid), &mut events, &mut changes);
     }
 
-    fn cancel_resting_with(reason: CancelReason) {
+    // An owner record without a resting order means the two maps drifted apart. The cancel finds
+    // nothing and emits nothing.
+    #[test]
+    fn cancel_owned_of_an_owner_record_without_an_order_is_not_found() {
         let mut book = MatchingBook::new();
+        book.owners.insert(OrderId(1), 7);
+        book.by_owner.entry(7).or_default().insert(OrderId(1));
         let (mut events, mut changes) = (Vec::new(), Vec::new());
-        book.submit(order(1, 7, Side::Ask), &mut events, &mut changes);
-        book.cancel(OrderId(1), reason, &mut events, &mut changes);
-    }
-
-    // `IocRemainder` and `SelfTrade` describe what `submit` did, so a caller of `cancel` never has them.
-    #[cfg(debug_assertions)]
-    #[test]
-    #[should_panic(expected = "cancel reason only submit may give")]
-    fn cancel_with_self_trade_is_caught_in_debug_builds() {
-        cancel_resting_with(CancelReason::SelfTrade);
-    }
-
-    #[cfg(debug_assertions)]
-    #[test]
-    #[should_panic(expected = "cancel reason only submit may give")]
-    fn cancel_with_ioc_remainder_is_caught_in_debug_builds() {
-        cancel_resting_with(CancelReason::IocRemainder);
-    }
-
-    #[test]
-    fn cancel_accepts_every_caller_reason() {
-        for reason in [
-            CancelReason::Requested,
-            CancelReason::OrderExpired,
-            CancelReason::GrantExpired,
-            CancelReason::GrantRevoked,
-        ] {
-            cancel_resting_with(reason);
-        }
+        assert_eq!(
+            book.cancel_owned(OrderId(1), 7, CancelReason::Requested, &mut events, &mut changes),
+            Err(CancelError::NotFound)
+        );
+        assert!(events.is_empty() && changes.is_empty());
     }
 }

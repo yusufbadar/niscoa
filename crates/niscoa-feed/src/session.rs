@@ -8,13 +8,13 @@ use niscoa_types::md::{BookMeta, FeedState, MarketEvent};
 use niscoa_types::{MarketId, Timeframe};
 use serde_json::value::RawValue;
 
-use crate::MAX_SUBSCRIPTIONS;
 use crate::book::{BookStream, BookUpdate};
 use crate::candles::{CandleStream, CandleUpdate};
 use crate::config::{Channel, FeedError, Output, SessionConfig, Subscription, is_valid_symbol};
 use crate::ticker::parse_ticker;
 use crate::trades::TradeStream;
 use crate::wire::{self, Body, DataFrame, Event, Frame, TokenError};
+use crate::{MAX_FRAME_BYTES, MAX_SUBSCRIPTIONS};
 
 /// The backoff returns to its minimum after this long with every book `Live`.
 const STABLE_MS: u64 = 60_000;
@@ -129,6 +129,10 @@ struct Stream {
     market: MarketId,
     wire: Wire,
     data: Data,
+    /// Book resubscribes in a row, of any cause, with no matching checksum between them.
+    resyncs: u32,
+    /// After a resync in a row: no subscribe frame before this time.
+    hold_until_ms: Option<u64>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -151,6 +155,11 @@ struct MarketEntry {
 /// One Bitfinex connection: handshake, subscriptions and one raw-book mirror per book channel.
 ///
 /// See `docs/ARCHITECTURE.md` section 3.6 for the protocol rules it follows.
+///
+/// Every call takes the caller's time in milliseconds, which must not decrease: a monotonic clock
+/// anchored to the wall clock, as the native runner uses, or `performance.timeOrigin +
+/// performance.now()` in a browser. If it does step back, the ping and stall checks pause until it
+/// catches up, and a resubscribe held after repeated resyncs waits at most `backoff_max_ms`.
 pub struct BitfinexSession {
     config: SessionConfig,
     book_len: u16,
@@ -257,6 +266,8 @@ impl BitfinexSession {
                         market: market.clone(),
                         wire: Wire::Idle,
                         data,
+                        resyncs: 0,
+                        hold_until_ms: None,
                     },
                 );
                 self.request_subscribe(&key, now_ms, out);
@@ -350,7 +361,14 @@ impl BitfinexSession {
             return;
         }
         self.last_recv_ms = now_ms;
-        match wire::parse_frame(frame) {
+        // A frame over the cap is dropped unread, like any frame that does not parse. A data frame
+        // among them leaves a hole in the sequence numbers, which the next frame reveals.
+        let frame = if frame.len() > MAX_FRAME_BYTES {
+            None
+        } else {
+            wire::parse_frame(frame)
+        };
+        match frame {
             Some(Frame::Event(event)) => self.on_event(event, now_ms, out),
             Some(Frame::Data(data)) => self.on_data(&data, now_ms, out),
             None => {}
@@ -384,10 +402,13 @@ impl BitfinexSession {
                     self.set_state(&market, FeedState::Stale, Some("stalled"), out);
                 }
                 self.request_reconnect();
-            } else if now_ms.saturating_sub(self.last_send_ms) >= self.config.ping_ms {
-                let cid = self.next_cid;
-                self.next_cid = self.next_cid.saturating_add(1);
-                self.send(wire::ping_frame(cid), now_ms, out);
+            } else {
+                self.subscribe_due(now_ms, out);
+                if now_ms.saturating_sub(self.last_send_ms) >= self.config.ping_ms {
+                    let cid = self.next_cid;
+                    self.next_cid = self.next_cid.saturating_add(1);
+                    self.send(wire::ping_frame(cid), now_ms, out);
+                }
             }
         }
         self.update_stability(now_ms);
@@ -462,6 +483,8 @@ impl BitfinexSession {
 
     fn on_event(&mut self, event: Event, now_ms: u64, out: &mut Output) {
         match event {
+            // Before the handshake is done nothing from the venue is acted on but the handshake.
+            Event::Info { code: Some(_), .. } if self.phase != Phase::Ready => {}
             Event::Info { code: Some(code), .. } => match code {
                 INFO_RECONNECT => self.request_reconnect(),
                 INFO_MAINTENANCE_START => {
@@ -549,6 +572,7 @@ impl BitfinexSession {
     fn resubscribe_all(&mut self, now_ms: u64, out: &mut Output) {
         let keys: Vec<Key> = self.streams.keys().cloned().collect();
         for key in &keys {
+            self.count_book_resync(key, now_ms);
             self.resubscribe(key, now_ms, out);
         }
         for market in self.active_markets() {
@@ -568,6 +592,14 @@ impl BitfinexSession {
         if stream.wire != Wire::Idle {
             return;
         }
+        if stream
+            .hold_until_ms
+            .is_some_and(|until| !hold_over(until, now_ms, self.backoff_max_ms))
+        {
+            // on_tick sends it when the time comes.
+            return;
+        }
+        stream.hold_until_ms = None;
         stream.wire = Wire::Requested;
         let frame = match key.kind {
             Kind::Book => wire::book_subscribe_frame(&key.symbol, self.book_len),
@@ -629,6 +661,13 @@ impl BitfinexSession {
         let Some(key) = self.find_requested(channel, symbol, candle_key) else {
             return;
         };
+        if self.chan_id_in_use(chan_id) {
+            // The venue gives each channel of a connection its own id. A reply that reuses one
+            // would take over another stream's frames, so it is refused and the connection, which
+            // can no longer be trusted to route, is replaced.
+            self.request_reconnect();
+            return;
+        }
         let wanted = self.wanted(&key);
         let Some(stream) = self.streams.get_mut(&key) else {
             return;
@@ -682,6 +721,7 @@ impl BitfinexSession {
                 Some(REASON_VENUE_UNSUBSCRIBED),
                 out,
             );
+            self.count_book_resync(key, now_ms);
         } else if !self.has_book(&market) {
             self.markets.entry(market.clone()).or_default().got_data = false;
             self.set_state(
@@ -767,12 +807,21 @@ impl BitfinexSession {
         if self.suspect {
             return;
         }
-        if let Some(seq) = frame.seq {
-            if self.last_seq.is_some_and(|last| last.checked_add(1) != Some(seq)) {
+        match frame.seq {
+            Some(seq) => {
+                if self.last_seq.is_some_and(|last| last.checked_add(1) != Some(seq)) {
+                    self.on_sequence_gap(out);
+                    return;
+                }
+                self.last_seq = Some(seq);
+            }
+            // With SEQ_ALL every frame after the handshake carries a number. A missing or unreadable
+            // one could hide a lost frame.
+            None if self.phase == Phase::Ready => {
                 self.on_sequence_gap(out);
                 return;
             }
-            self.last_seq = Some(seq);
+            None => {}
         }
         if self.phase != Phase::Ready || self.maintenance {
             return;
@@ -854,20 +903,69 @@ impl BitfinexSession {
         let Some(Stream {
             market,
             data: Data::Book(book),
+            resyncs,
             ..
         }) = self.streams.get_mut(key)
         else {
             return;
         };
-        if book.on_checksum(token) == Some(false) {
-            let market = market.clone();
-            self.resync_book(key, &market, REASON_CHECKSUM, now_ms, out);
+        match book.on_checksum(token) {
+            Some(true) => *resyncs = 0,
+            Some(false) => {
+                let market = market.clone();
+                self.resync_book(key, &market, REASON_CHECKSUM, now_ms, out);
+            }
+            None => {}
         }
     }
 
+    /// Resubscribes a book after a checksum mismatch or a malformed update.
     fn resync_book(&mut self, key: &Key, market: &MarketId, reason: &str, now_ms: u64, out: &mut Output) {
         self.set_state(market, FeedState::Resyncing, Some(reason), out);
+        self.count_book_resync(key, now_ms);
         self.resubscribe(key, now_ms, out);
+    }
+
+    /// Counts one more book resubscribe in a row, whatever caused it: a checksum mismatch, a
+    /// malformed update, the venue ending the channel, or info 20061. The first in a row goes out at
+    /// once. Each later one waits for a delay that starts at `backoff_min_ms` and doubles up to
+    /// `backoff_max_ms`, so a book is never resubscribed at the venue's round-trip speed. A matching
+    /// checksum ends the run. Other channels carry no checksum and are not held.
+    fn count_book_resync(&mut self, key: &Key, now_ms: u64) {
+        let (min, max) = (self.backoff_min_ms, self.backoff_max_ms);
+        if let Some(stream) = self.streams.get_mut(key) {
+            stream.resyncs = stream.resyncs.saturating_add(1);
+            stream.hold_until_ms =
+                resync_delay_ms(stream.resyncs, min, max).map(|d| now_ms.saturating_add(d));
+        }
+    }
+
+    /// Sends the subscribe frames whose hold has ended.
+    fn subscribe_due(&mut self, now_ms: u64, out: &mut Output) {
+        let due: Vec<Key> = self
+            .streams
+            .iter()
+            .filter(|(_, s)| {
+                s.wire == Wire::Idle
+                    && s.hold_until_ms
+                        .is_some_and(|until| hold_over(until, now_ms, self.backoff_max_ms))
+            })
+            .map(|(k, _)| k.clone())
+            .collect();
+        for key in &due {
+            if self.wanted(key) {
+                self.request_subscribe(key, now_ms, out);
+            }
+        }
+    }
+
+    /// Whether a channel id belongs to a stream of this connection, routed or being unsubscribed.
+    fn chan_id_in_use(&self, chan_id: u64) -> bool {
+        self.routes.contains_key(&chan_id)
+            || self
+                .streams
+                .values()
+                .any(|s| matches!(s.wire, Wire::Active(id) | Wire::Unsubscribing(id) if id == chan_id))
     }
 
     fn on_trades_data(&mut self, key: &Key, body: &RawValue, now_ms: u64, out: &mut Output) {
@@ -1061,4 +1159,19 @@ impl BitfinexSession {
         tfs.sort();
         tfs
     }
+}
+
+/// Whether a hold that ends at `until_ms` is over at `now_ms`. A hold is never longer than
+/// `max_ms`, so one that ends later than `now_ms + max_ms` is over too: the caller's clock stepped
+/// back, and the hold would otherwise grow by the size of the step.
+fn hold_over(until_ms: u64, now_ms: u64, max_ms: u64) -> bool {
+    now_ms >= until_ms || until_ms > now_ms.saturating_add(max_ms)
+}
+
+/// The wait before the `resyncs`-th book resync in a row: none for the first, then `min_ms`
+/// doubling up to `max_ms`.
+fn resync_delay_ms(resyncs: u32, min_ms: u64, max_ms: u64) -> Option<u64> {
+    let doublings = resyncs.checked_sub(2)?;
+    let factor = 1_u64.checked_shl(doublings.min(63)).unwrap_or(u64::MAX);
+    Some(min_ms.saturating_mul(factor).min(max_ms))
 }

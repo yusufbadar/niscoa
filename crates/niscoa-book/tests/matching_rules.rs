@@ -3,7 +3,9 @@
 mod common;
 
 use common::{ask, bid};
-use niscoa_book::{BookChange, CancelReason, MatchEvent, MatchFill, MatchingBook, NewOrder, RejectReason};
+use niscoa_book::{
+    BookChange, CancelError, CancelReason, MatchEvent, MatchFill, MatchingBook, NewOrder, RejectReason,
+};
 use niscoa_types::{OrderId, Price, Qty, Side, Tif};
 
 fn new(id: u64, owner: u64, side: Side, price: i64, qty: u64, tif: Tif) -> NewOrder {
@@ -286,13 +288,24 @@ fn would_cross_compares_with_the_opposite_best() {
     assert!(!book.would_cross(Side::Ask, Price::from_raw(91)));
 }
 
-#[test]
-fn cancel_removes_a_resting_order() {
-    let mut book = MatchingBook::new();
-    submit(&mut book, new(1, 4, Side::Bid, 100, 5, Tif::Gtc));
+fn cancel_owned(
+    book: &mut MatchingBook,
+    id: u64,
+    owner: u64,
+    reason: CancelReason,
+) -> (Result<(), CancelError>, Vec<MatchEvent>, Vec<BookChange>) {
     let mut events = Vec::new();
     let mut changes = Vec::new();
-    assert!(book.cancel(OrderId(1), CancelReason::GrantExpired, &mut events, &mut changes));
+    let result = book.cancel_owned(OrderId(id), owner, reason, &mut events, &mut changes);
+    (result, events, changes)
+}
+
+#[test]
+fn cancel_owned_removes_a_resting_order_of_its_owner() {
+    let mut book = MatchingBook::new();
+    submit(&mut book, new(1, 4, Side::Bid, 100, 5, Tif::Gtc));
+    let (result, events, changes) = cancel_owned(&mut book, 1, 4, CancelReason::GrantExpired);
+    assert_eq!(result, Ok(()));
     assert_eq!(events, vec![cancelled(1, 5, CancelReason::GrantExpired)]);
     assert_eq!(changes, vec![BookChange::Removed(bid(1, 100, 5))]);
     assert_eq!(book.owner(OrderId(1)), None);
@@ -300,13 +313,62 @@ fn cancel_removes_a_resting_order() {
 }
 
 #[test]
-fn cancel_of_an_unknown_id_is_false() {
+fn cancel_owned_of_an_unknown_id_is_not_found() {
     let mut book = MatchingBook::new();
-    let mut events = Vec::new();
-    let mut changes = Vec::new();
-    assert!(!book.cancel(OrderId(1), CancelReason::Requested, &mut events, &mut changes));
+    let (result, events, changes) = cancel_owned(&mut book, 1, 4, CancelReason::Requested);
+    assert_eq!(result, Err(CancelError::NotFound));
     assert!(events.is_empty());
     assert!(changes.is_empty());
+}
+
+// PROTOCOL 10.9 step 8: another owner's order is `order_not_found`, the answer an unknown id gets, so
+// a caller learns nothing about orders that are not its own.
+#[test]
+fn cancel_owned_refuses_an_order_of_another_owner() {
+    let mut book = MatchingBook::new();
+    submit(&mut book, new(1, 4, Side::Bid, 100, 5, Tif::Gtc));
+    let before = book.state_hash();
+    let (result, events, changes) = cancel_owned(&mut book, 1, 5, CancelReason::Requested);
+    assert_eq!(result, Err(CancelError::NotFound));
+    assert!(events.is_empty());
+    assert!(changes.is_empty());
+    assert_eq!(book.state_hash(), before);
+    assert_eq!(book.owner(OrderId(1)), Some(4));
+    assert_eq!(book.remaining(OrderId(1)), Some(Qty::from_raw(5)));
+}
+
+// The check holds in every build, release included.
+#[test]
+fn cancel_owned_refuses_the_reasons_only_submit_gives() {
+    for reason in [CancelReason::IocRemainder, CancelReason::SelfTrade] {
+        let mut book = MatchingBook::new();
+        submit(&mut book, new(1, 4, Side::Bid, 100, 5, Tif::Gtc));
+        let before = book.state_hash();
+        let (result, events, changes) = cancel_owned(&mut book, 1, 4, reason);
+        assert_eq!(result, Err(CancelError::ReasonNotAllowed), "{reason:?}");
+        assert!(events.is_empty());
+        assert!(changes.is_empty());
+        assert_eq!(book.state_hash(), before);
+        // The reason is checked first, so an unknown id gets the same answer.
+        let (result, _, _) = cancel_owned(&mut book, 2, 4, reason);
+        assert_eq!(result, Err(CancelError::ReasonNotAllowed));
+    }
+}
+
+#[test]
+fn cancel_owned_accepts_every_caller_reason() {
+    for reason in [
+        CancelReason::Requested,
+        CancelReason::OrderExpired,
+        CancelReason::GrantExpired,
+        CancelReason::GrantRevoked,
+    ] {
+        let mut book = MatchingBook::new();
+        submit(&mut book, new(1, 4, Side::Ask, 100, 5, Tif::Gtc));
+        let (result, events, _) = cancel_owned(&mut book, 1, 4, reason);
+        assert_eq!(result, Ok(()), "{reason:?}");
+        assert_eq!(events, vec![cancelled(1, 5, reason)]);
+    }
 }
 
 #[test]
