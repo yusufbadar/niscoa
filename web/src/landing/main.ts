@@ -78,8 +78,9 @@ if (chartRoot) {
       if (import.meta.env.DEV) Object.assign(window, { __candles: chart });
     });
   };
-  // Load the chart's code a screen ahead. It opens its Bitfinex socket only
-  // while the chart itself is on screen and the tab is visible.
+  // Load the chart's code a screen and a half ahead. The chart opens its
+  // Bitfinex socket a screen ahead and draws only near the screen, while the
+  // tab is visible.
   if (typeof IntersectionObserver === 'function') {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -87,7 +88,7 @@ if (chartRoot) {
         observer.disconnect();
         start();
       },
-      { rootMargin: '100% 0px' },
+      { rootMargin: '150% 0px' },
     );
     observer.observe(chartRoot);
   } else {

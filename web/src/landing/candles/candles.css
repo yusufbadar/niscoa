@@ -18,6 +18,8 @@
   position: relative;
   min-width: 0;
   overflow: hidden;
+  /* Its size comes from the grid row, so a redraw never lays out the page. */
+  contain: strict;
 }
 
 .candle-chart__canvas {
@@ -32,6 +34,7 @@
 
 .candle-chart__line {
   display: grid;
+  contain: layout paint;
   margin: 0;
   min-width: 0;
   line-height: var(--candle-line-height);

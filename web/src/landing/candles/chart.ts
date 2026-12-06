@@ -1,20 +1,27 @@
 /**
  * Live candlestick chart for the landing page. Canvas 2D, no dependencies.
  *
- * Data: while the chart is on screen and the tab is visible, the visitor's
- * own browser opens a WebSocket to Bitfinex and subscribes to one minute
- * candles. The socket closes when the chart leaves the screen or the tab is
- * hidden, and reconnects with backoff. If no snapshot arrives in time, or the
- * socket fails, a fixed sample series plays instead and the caption says so.
+ * Data: while the chart is within a screen of the viewport and the tab is
+ * visible, the visitor's own browser opens a WebSocket to Bitfinex and
+ * subscribes to one minute candles. Connecting a screen early means the
+ * candles are usually there when the chart scrolls in. The socket closes when
+ * the chart moves further away or the tab is hidden, and reconnects with
+ * backoff. If no snapshot arrives in time, or the socket fails, a fixed
+ * sample series plays instead and the caption says so.
  *
  * Reconnects: each failed socket doubles the delay, from 1 s up to 30 s, with
  * jitter. Only a socket that stayed up for a minute after its snapshot resets
  * it. Coming back on screen never skips a pending delay, and at most 8 sockets
  * open in any minute whatever the venue or the visitor does.
  *
- * Motion: the history draws in from left to right, the last candle moves with
- * each update, the chart slides one step when a candle closes, and a thin line
- * follows the last price. Under reduced motion everything appears at once.
+ * Drawing: the empty grid shows at once, then the first candles fade in over
+ * it. After that the last candle moves with each update, the chart slides one
+ * step when a candle closes, and a thin line follows the last price. Under
+ * reduced motion everything appears at once. A draw happens only when the
+ * data, the size, the colours or the pointer change, or while one of those
+ * moves is still settling, and at most once per animation frame. Nothing is
+ * drawn while the chart is off screen or the tab is hidden, and nothing runs
+ * on scroll.
  */
 import {
   applyUpdate,
@@ -78,10 +85,14 @@ const CONNECT_WINDOW_MS = 60_000;
 const MAX_CONNECTS_PER_WINDOW = 8; // Bitfinex allows 20 a minute per IP
 const SAMPLE_HISTORY = 240;
 const SAMPLE_TICK_MS = 900;
-const MAX_CATCH_UP = 30; // candles a returning chart slides through before it draws in again
+const MAX_CATCH_UP = 30; // candles a returning chart slides through before it fades in again
 
-const DRAW_IN_MS = 1_300;
-const DRAW_IN_TAIL = 5; // columns over which one candle grows
+const REVEAL_MS = 420; // the first candles fade in over the empty grid
+const FONT_WAIT_MS = 600; // the first candles wait this long at most for the axis font
+const SETTLE_PX = 0.5; // an easing value this close to its target, in device pixels, snaps to it
+// Connect a screen ahead. Draw from a quarter screen ahead, so the first frame is on the canvas when it scrolls in.
+const NEAR_MARGIN = '100% 0px';
+const DRAW_MARGIN = '25% 0px';
 const SLIDE_MS = 520;
 const THEME_MS = 450;
 const FOLLOW_TAU_MS = 140; // last candle easing
@@ -163,7 +174,8 @@ export function createCandleChart(root: HTMLElement, options: CandleChartOptions
   let themeStart = -Infinity;
 
   // Animation
-  let drawInStart = -Infinity;
+  let revealPending = false; // fresh candles wait for their first draw to start the fade
+  let revealStart = -Infinity;
   let slideFrom = 0; // columns
   let slideStart = -Infinity;
   let shown: Candle | undefined; // displayed values of the last candle
@@ -171,19 +183,28 @@ export function createCandleChart(root: HTMLElement, options: CandleChartOptions
   let lastFrame = 0;
   let frame = 0;
 
-  // Size, in device pixels
+  // Size, in device pixels. A new size waits for the next draw, so the
+  // canvas is never cleared without being drawn again in the same frame.
   let width = 0;
   let height = 0;
   let dpr = 1;
   let cssWidth = 0;
+  let pendingSize: { width: number; height: number; dpr: number; cssWidth: number } | undefined;
 
   // Hover
   let hoverX: number | undefined; // CSS pixels within the canvas
   let hoverHideTimer = 0;
+  let reading = false;
 
-  // Visibility
-  let intersecting = false;
+  // Visibility: near keeps the socket, onScreen allows drawing.
+  let near = false;
+  let onScreen = false;
   let wanted = false;
+  let drawable = false;
+  let dirty = false; // something changed while drawing was not allowed
+
+  // The axis font. The first candles wait for it, so the price gutter does not change width under them.
+  let fontReady = false;
 
   // Socket
   let socket: WebSocket | undefined;
@@ -239,7 +260,9 @@ export function createCandleChart(root: HTMLElement, options: CandleChartOptions
     shown = last ? { ...last } : undefined;
     shownRange = undefined;
     slideStart = -Infinity;
-    drawInStart = reducedMotion ? -Infinity : now;
+    // The fade starts at the first draw, so it plays on screen even when the data came first.
+    revealPending = true;
+    revealStart = -Infinity;
     requestFrame();
   }
 
@@ -506,31 +529,48 @@ export function createCandleChart(root: HTMLElement, options: CandleChartOptions
 
   // --- Visibility ------------------------------------------------------------
   function updateWanted() {
-    const next = !destroyed && intersecting && document.visibilityState === 'visible';
-    if (next === wanted) return;
-    wanted = next;
-    root.dataset.active = String(next);
-    if (next) {
-      // No backoff reset here: connect() waits out any pending delay.
-      connect();
-      startSample();
-      requestFrame();
-    } else {
-      disconnect();
-      stopSample();
+    const visible = document.visibilityState === 'visible';
+    const nextWanted = !destroyed && near && visible;
+    if (nextWanted !== wanted) {
+      wanted = nextWanted;
+      root.dataset.active = String(nextWanted);
+      if (nextWanted) {
+        // No backoff reset here: connect() waits out any pending delay.
+        connect();
+        startSample();
+      } else {
+        disconnect();
+        stopSample();
+      }
+    }
+    const nextDrawable = !destroyed && onScreen && visible;
+    if (nextDrawable === drawable) return;
+    drawable = nextDrawable;
+    if (drawable) {
+      if (dirty || pendingSize) requestFrame();
+    } else if (frame) {
       cancelAnimationFrame(frame);
       frame = 0;
+      dirty = true;
     }
   }
 
-  const observer = new IntersectionObserver(
+  const nearObserver = new IntersectionObserver(
     (entries) => {
-      for (const entry of entries) intersecting = entry.isIntersecting;
+      for (const entry of entries) near = entry.isIntersecting;
       updateWanted();
     },
-    { rootMargin: '0px' },
+    { rootMargin: NEAR_MARGIN },
   );
-  observer.observe(root);
+  nearObserver.observe(root);
+  const screenObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) onScreen = entry.isIntersecting;
+      updateWanted();
+    },
+    { rootMargin: DRAW_MARGIN },
+  );
+  screenObserver.observe(root);
 
   const onVisibility = () => updateWanted();
   document.addEventListener('visibilitychange', onVisibility);
@@ -549,14 +589,16 @@ export function createCandleChart(root: HTMLElement, options: CandleChartOptions
     const ratio = Math.min(3, window.devicePixelRatio || 1);
     const box = entry.devicePixelContentBoxSize?.[0];
     const css = entry.contentBoxSize?.[0];
-    cssWidth = css ? css.inlineSize : entry.contentRect.width;
+    const nextCssWidth = css ? css.inlineSize : entry.contentRect.width;
     const cssHeight = css ? css.blockSize : entry.contentRect.height;
-    width = box ? box.inlineSize : Math.round(cssWidth * ratio);
-    height = box ? box.blockSize : Math.round(cssHeight * ratio);
-    dpr = cssWidth > 0 ? width / cssWidth : ratio;
-    canvas.width = Math.max(1, width);
-    canvas.height = Math.max(1, height);
-    if (draw(performance.now()) && wanted) requestFrame();
+    const nextWidth = box ? box.inlineSize : Math.round(nextCssWidth * ratio);
+    const nextHeight = box ? box.blockSize : Math.round(cssHeight * ratio);
+    const next = { width: nextWidth, height: nextHeight, dpr: nextCssWidth > 0 ? nextWidth / nextCssWidth : ratio, cssWidth: nextCssWidth };
+    const current = pendingSize ?? { width, height, dpr, cssWidth };
+    if (next.width === current.width && next.height === current.height && next.cssWidth === current.cssWidth) return;
+    // Applied by the next draw: setting the canvas size clears it.
+    pendingSize = next;
+    requestFrame();
   });
   try {
     resizer.observe(plot, { box: 'device-pixel-content-box' });
@@ -564,8 +606,30 @@ export function createCandleChart(root: HTMLElement, options: CandleChartOptions
     resizer.observe(plot);
   }
 
-  // The canvas only uses JetBrains Mono once the face is loaded. Ask for it and redraw.
-  document.fonts?.load(`11px ${MONO}`).then(() => requestFrame(), () => undefined);
+  // The canvas only uses JetBrains Mono once the face is loaded. Ask for it
+  // now, a screen ahead. The first candles wait for it, or for FONT_WAIT_MS.
+  const onFont = () => {
+    if (fontReady || destroyed) return;
+    fontReady = true;
+    clearTimeout(fontTimer);
+    warmText();
+    requestFrame();
+  };
+  // The first text a canvas measures with a face costs several milliseconds.
+  // Pay it in idle time now, not in the first frame on screen.
+  function warmText() {
+    if (!context) return;
+    const run = () => {
+      if (destroyed) return;
+      context.font = `400 11px ${MONO}`;
+      context.measureText('0123456789,.:');
+    };
+    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(run, { timeout: 1_000 });
+    else window.setTimeout(run, 0);
+  }
+  const fontTimer = window.setTimeout(onFont, FONT_WAIT_MS);
+  if (document.fonts) document.fonts.load(`11px ${MONO}`).then(onFont, onFont);
+  else onFont();
 
   // --- Hover ----------------------------------------------------------------
   const onPointer = (event: PointerEvent) => {
@@ -598,30 +662,66 @@ export function createCandleChart(root: HTMLElement, options: CandleChartOptions
     return slideFrom * (1 - easeOutCubic(t));
   }
 
+  /**
+   * Asks for one draw in the next animation frame. Any number of calls before
+   * it runs share it. While the chart cannot be seen it only notes the change.
+   */
   function requestFrame() {
     if (frame || destroyed) return;
+    if (!drawable) {
+      dirty = true;
+      return;
+    }
     frame = requestAnimationFrame((now) => {
       frame = 0;
-      if (draw(now) && wanted) requestFrame();
+      dirty = false;
+      if (draw(now)) requestFrame();
     });
   }
 
   /**
    * Moves `value` towards `target` with time constant `tau`. A jump of more
-   * than a million times `scale` snaps: easing it would take minutes.
+   * than a million times `scale` snaps: easing it would take minutes. Within
+   * `settle` of the target it snaps too, so the loop stops once the move can
+   * no longer be seen.
    */
-  function follow(value: number, target: number, dt: number, tau: number, scale = Math.abs(target)): number {
+  function follow(value: number, target: number, dt: number, tau: number, scale = Math.abs(target), settle = 0): number {
     if (reducedMotion || tau <= 0) return target;
     if (!Number.isFinite(value) || Math.abs(target - value) > scale * 1e6) return target;
     const k = 1 - Math.exp(-dt / tau);
     const next = value + (target - value) * k;
-    return Math.abs(target - next) < Math.abs(target) * 1e-7 ? target : next;
+    const left = Math.abs(target - next);
+    return left <= settle || left < Math.abs(target) * 1e-7 ? target : next;
   }
 
   // --- Drawing ---------------------------------------------------------------
+  function setReading(next: boolean) {
+    if (next === reading) return;
+    reading = next;
+    line.classList.toggle('is-reading', next);
+  }
+
+  /** Grid lines spread evenly over the plot, for the frame before the first candles. */
+  function drawEmptyGrid(ctx: CanvasRenderingContext2D, right: number, top: number, bottom: number, alpha: number) {
+    if (alpha <= 0) return;
+    const lines = Math.max(3, Math.min(5, Math.floor((bottom - top) / dpr / 64)));
+    const thickness = Math.max(1, Math.floor(dpr));
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = cssColour(colours.grid);
+    for (let i = 0; i <= lines; i++) ctx.fillRect(0, Math.round(top + ((bottom - top) * i) / lines), right, thickness);
+    ctx.globalAlpha = 1;
+  }
+
   /** Draws one frame. Returns true while something is still moving. */
   function draw(now: number): boolean {
-    if (!context || width === 0 || height === 0) return false;
+    if (!context) return false;
+    if (pendingSize) {
+      ({ width, height, dpr, cssWidth } = pendingSize);
+      pendingSize = undefined;
+      canvas.width = Math.max(1, width);
+      canvas.height = Math.max(1, height);
+    }
+    if (width === 0 || height === 0) return false;
     const dt = lastFrame ? Math.min(64, now - lastFrame) : 16;
     lastFrame = now;
     let moving = false;
@@ -641,53 +741,65 @@ export function createCandleChart(root: HTMLElement, options: CandleChartOptions
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, width, height);
 
+    // Geometry, device pixels.
+    const px = (css: number) => Math.round(css * dpr);
+    const fontSize = px(cssWidth < 480 ? 10 : 11);
+    ctx.font = `400 ${fontSize}px ${MONO}`;
+    ctx.textBaseline = 'middle';
+    const timeBand = px(22);
+    const top = px(10);
+    const plotLeft = 0;
+    const plotBottom = height - timeBand;
+    const plotHeight = Math.max(1, plotBottom - top);
+
     const last = series[series.length - 1];
-    if (!last || !shown) {
-      readout.textContent = '';
-      line.classList.remove('is-reading');
+    // Before the first candles, and while the axis font loads: the empty grid alone.
+    if (!last || !shown || (revealPending && !fontReady)) {
+      // The price gutter's width without measuring text: six mono digits are about 3.6 em.
+      const right = width - (Math.ceil(3.6 * fontSize) + px(16));
+      drawEmptyGrid(ctx, right, top, plotBottom, 1);
+      setReading(false);
       return moving;
     }
+    if (revealPending) {
+      revealPending = false;
+      revealStart = reducedMotion ? -Infinity : now;
+    }
+    const revealT = clamp01((now - revealStart) / REVEAL_MS);
+    const revealing = revealT < 1 && !reducedMotion;
+    if (revealing) moving = true;
+    const alpha = revealing ? easeOutCubic(revealT) : 1;
 
-    // Last candle follows the data.
+    // Last candle follows the data, until it is within SETTLE_PX of it.
+    const pricePerPx =
+      shownRange && isFiniteRange(shownRange) ? (shownRange.max - shownRange.min) / plotHeight : Number.NaN;
+    const settle = Number.isFinite(pricePerPx) && pricePerPx > 0 ? SETTLE_PX * pricePerPx : 0;
     if (shown.t !== last.t) shown = { ...last };
     const before = shown;
     shown = {
       t: last.t,
       o: last.o,
       v: last.v,
-      c: follow(before.c, last.c, dt, FOLLOW_TAU_MS),
-      h: follow(before.h, last.h, dt, FOLLOW_TAU_MS),
-      l: follow(before.l, last.l, dt, FOLLOW_TAU_MS),
+      c: follow(before.c, last.c, dt, FOLLOW_TAU_MS, Math.abs(last.c), settle),
+      h: follow(before.h, last.h, dt, FOLLOW_TAU_MS, Math.abs(last.h), settle),
+      l: follow(before.l, last.l, dt, FOLLOW_TAU_MS, Math.abs(last.l), settle),
     };
     shown.h = Math.max(shown.h, shown.o, shown.c);
     shown.l = Math.min(shown.l, shown.o, shown.c);
     if (shown.c !== last.c || shown.h !== last.h || shown.l !== last.l) moving = true;
 
-    // Geometry, device pixels.
-    const px = (css: number) => Math.round(css * dpr);
-    const fontSize = px(cssWidth < 480 ? 10 : 11);
-    ctx.font = `400 ${fontSize}px ${MONO}`;
-    ctx.textBaseline = 'middle';
-
     const decimals = priceDecimals(last.c);
     const sampleLabel = formatPrice(Math.max(last.h, shownRange?.max ?? 0) * 1.02, decimals);
     const gutter = Math.ceil(ctx.measureText(sampleLabel).width) + px(16);
-    const timeBand = px(22);
-    const top = px(10);
-    const plotLeft = 0;
     const plotRight = width - gutter;
-    const plotBottom = height - timeBand;
-    const plotHeight = Math.max(1, plotBottom - top);
+
+    // The empty grid fades out under the first candles.
+    if (revealing) drawEmptyGrid(ctx, plotRight, top, plotBottom, 1 - alpha);
 
     const columns = layoutColumns(plotRight / dpr, dpr);
     const { spacing, body, wick } = columns;
     const rightPadColumns = 3;
     const visible = Math.max(1, columns.count - rightPadColumns + 1);
-
-    // Draw-in progress
-    const drawInT = clamp01((now - drawInStart) / DRAW_IN_MS);
-    const drawingIn = drawInT < 1 && !reducedMotion;
-    if (drawingIn) moving = true;
 
     const slide = currentSlide(now);
     if (slide !== 0) moving = true;
@@ -711,19 +823,23 @@ export function createCandleChart(root: HTMLElement, options: CandleChartOptions
     const step = snapped.step;
     const padded = { min: snapped.min, max: snapped.max };
     // A range that is not finite is taken as is and never eased, so it cannot keep the loop running.
-    if (!shownRange || drawingIn || !isFiniteRange(shownRange) || !isFiniteRange(padded)) {
+    if (!shownRange || revealing || !isFiniteRange(shownRange) || !isFiniteRange(padded)) {
       shownRange = padded;
     } else {
       // The span is the scale here: a range edge can be zero.
       const span = padded.max - padded.min;
+      const rangeSettle = (SETTLE_PX * span) / plotHeight;
       shownRange = {
-        min: follow(shownRange.min, padded.min, dt, RANGE_TAU_MS, span),
-        max: follow(shownRange.max, padded.max, dt, RANGE_TAU_MS, span),
+        min: follow(shownRange.min, padded.min, dt, RANGE_TAU_MS, span, rangeSettle),
+        max: follow(shownRange.max, padded.max, dt, RANGE_TAU_MS, span, rangeSettle),
       };
       if (shownRange.min !== padded.min || shownRange.max !== padded.max) moving = true;
     }
     const range = shownRange;
     const y = (price: number) => priceToY(price, range, top, plotHeight);
+
+    // Everything from here fades in together with the first candles.
+    ctx.globalAlpha = alpha;
 
     // Grid and price labels. The lines at the top and the bottom of the plot
     // are labelled too: the top margin and the time band leave room.
@@ -751,9 +867,6 @@ export function createCandleChart(root: HTMLElement, options: CandleChartOptions
     ctx.clip();
 
     const firstOnScreen = from;
-    const revealColumns = n - firstOnScreen + DRAW_IN_TAIL;
-    const reveal = drawingIn ? easeOutCubic(drawInT) * revealColumns : Infinity;
-
     const upFill = cssColour(colours.up);
     const downFill = cssColour(colours.down);
     const wickFill = cssColour(colours.wick);
@@ -763,31 +876,14 @@ export function createCandleChart(root: HTMLElement, options: CandleChartOptions
       const cx = centre(i);
       const wickLeft = cx - Math.floor(wick / 2);
       if (wickLeft + wick + half < plotLeft || wickLeft - half > plotRight) continue;
-      let candle = display(i);
-      let alpha = 1;
-      if (drawingIn) {
-        const grow = clamp01((reveal - (i - firstOnScreen)) / DRAW_IN_TAIL);
-        if (grow <= 0) continue;
-        const e = easeOutCubic(grow);
-        const c = candle.o + (candle.c - candle.o) * e;
-        const top = Math.max(candle.o, candle.c);
-        const bottom = Math.min(candle.o, candle.c);
-        candle = {
-          ...candle,
-          c,
-          h: Math.max(candle.o, c) + (candle.h - top) * e,
-          l: Math.min(candle.o, c) - (bottom - candle.l) * e,
-        };
-        alpha = e;
-      }
+      const candle = display(i);
       const up = candle.c >= candle.o;
       const yHigh = Math.round(y(candle.h));
       const yLow = Math.round(y(candle.l));
-      let bodyTop = Math.round(y(Math.max(candle.o, candle.c)));
+      const bodyTop = Math.round(y(Math.max(candle.o, candle.c)));
       let bodyBottom = Math.round(y(Math.min(candle.o, candle.c)));
       if (bodyBottom - bodyTop < wick) bodyBottom = bodyTop + wick;
 
-      ctx.globalAlpha = alpha;
       // Wick: above and below the body only, so a pale body keeps its edge.
       ctx.fillStyle = wickFill;
       if (bodyTop > yHigh) ctx.fillRect(wickLeft, yHigh, wick, bodyTop - yHigh);
@@ -797,12 +893,11 @@ export function createCandleChart(root: HTMLElement, options: CandleChartOptions
       ctx.fillStyle = up ? upFill : downFill;
       ctx.fillRect(wickLeft - half, bodyTop, body, bodyBottom - bodyTop);
     }
-    ctx.globalAlpha = 1;
     ctx.restore();
 
     // Hover column.
     let hovered: Candle | undefined;
-    if (hoverX !== undefined && !drawingIn) {
+    if (hoverX !== undefined && !revealing) {
       const hx = hoverX * dpr;
       const index = Math.round((hx - baseX) / spacing) + n - 1;
       if (index >= firstOnScreen && index < n && hx <= plotRight) {
@@ -814,9 +909,7 @@ export function createCandleChart(root: HTMLElement, options: CandleChartOptions
     }
 
     // Last price line and plate.
-    const lastAlpha = drawingIn ? clamp01((reveal - (n - 1 - firstOnScreen)) / DRAW_IN_TAIL) : 1;
-    if (lastAlpha > 0 && lastY >= top && lastY <= plotBottom) {
-      ctx.globalAlpha = lastAlpha;
+    if (lastY >= top && lastY <= plotBottom) {
       ctx.fillStyle = cssColour(colours.text, 0.45);
       const dash = px(2);
       const gap = px(3);
@@ -829,35 +922,32 @@ export function createCandleChart(root: HTMLElement, options: CandleChartOptions
       ctx.fillRect(plotRight, plateTop, width - plotRight, plateHeight);
       ctx.fillStyle = GROUND;
       ctx.fillText(label, plotRight + px(8), lastY + px(0.5));
-      ctx.globalAlpha = 1;
     }
 
     // Time labels under the plot.
     const times: number[] = [];
     for (let i = firstOnScreen; i < n; i++) times.push((series[i] as Candle).t);
-    const minColumns = Math.ceil((px(cssWidth < 480 ? 64 : 84)) / spacing);
+    const minColumns = Math.ceil(px(cssWidth < 480 ? 64 : 84) / spacing);
     const timeIndexes = timeTickIndexes(times, intervalMs, minColumns);
     ctx.textAlign = 'center';
     ctx.fillStyle = cssColour(colours.text);
     const timeY = plotBottom + Math.round(timeBand / 2) + px(1);
     for (const offset of timeIndexes) {
       const i = firstOnScreen + offset;
-      if (drawingIn && i - firstOnScreen > reveal) continue;
       const cx = centre(i);
       const label = formatTime((series[i] as Candle).t);
       const half = ctx.measureText(label).width / 2;
       if (cx - half < plotLeft || cx + half > plotRight) continue;
       ctx.fillText(label, cx, timeY);
     }
+    ctx.globalAlpha = 1;
 
     // Readout line.
     if (hovered) {
       const d = priceDecimals(hovered.c);
       readout.textContent = `${formatTime(hovered.t)}  O ${formatPrice(hovered.o, d)}  H ${formatPrice(hovered.h, d)}  L ${formatPrice(hovered.l, d)}  C ${formatPrice(hovered.c, d)}`;
-      line.classList.add('is-reading');
-    } else {
-      line.classList.remove('is-reading');
     }
+    setReading(hovered !== undefined);
 
     return moving;
   }
@@ -878,13 +968,16 @@ export function createCandleChart(root: HTMLElement, options: CandleChartOptions
       if (destroyed) return;
       destroyed = true;
       wanted = false;
+      drawable = false;
       disconnect();
       stopSample();
       clearTimeout(hoverHideTimer);
       cancelAnimationFrame(frame);
       frame = 0;
-      observer.disconnect();
+      nearObserver.disconnect();
+      screenObserver.disconnect();
       resizer.disconnect();
+      clearTimeout(fontTimer);
       document.removeEventListener('visibilitychange', onVisibility);
       media?.removeEventListener('change', onMotion);
       canvas.removeEventListener('pointermove', onPointer);

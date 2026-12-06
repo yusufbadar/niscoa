@@ -39,6 +39,7 @@ vi.mock('./feed', async (importOriginal) => {
 });
 
 import { type CandleChartHandle, createCandleChart } from './chart';
+import { DEFAULT_THEME } from './themes';
 
 const ENDPOINT = 'wss://api-pub.bitfinex.com/ws/2';
 const KEY = 'trade:1m:tBTCUSD';
@@ -113,7 +114,7 @@ function fakeElement() {
     width: 0,
     height: 0,
     childNodes: [] as unknown[],
-    classList: { contains: () => false, add() {}, remove() {} },
+    classList: { contains: () => false, add() {}, remove() {}, toggle() {} },
     setAttribute() {},
     append() {},
     replaceChildren() {},
@@ -136,7 +137,13 @@ const doc = {
   },
 };
 
-let intersect: (entries: { isIntersecting: boolean }[]) => void = () => undefined;
+type IntersectCallback = (entries: { isIntersecting: boolean }[]) => void;
+/** Every IntersectionObserver the chart made, with its options. */
+let observers: { callback: IntersectCallback; rootMargin: string }[] = [];
+/** Moves the chart into or out of every observer's area at once. */
+const intersect: IntersectCallback = (entries) => {
+  for (const observer of observers) observer.callback(entries);
+};
 let resize: (entries: unknown[]) => void = () => undefined;
 let chart: CandleChartHandle | undefined;
 
@@ -194,14 +201,15 @@ beforeEach(() => {
   spy.context = null;
   doc.visibilityState = 'visible';
   doc.listeners.clear();
+  observers = [];
   vi.stubGlobal('window', globalThis);
   vi.stubGlobal('document', doc);
   vi.stubGlobal('WebSocket', FakeSocket);
   vi.stubGlobal(
     'IntersectionObserver',
     class {
-      constructor(callback: typeof intersect) {
-        intersect = callback;
+      constructor(callback: IntersectCallback, options?: { rootMargin?: string }) {
+        observers.push({ callback, rootMargin: options?.rootMargin ?? '0px' });
       }
       observe() {}
       disconnect() {}
@@ -429,11 +437,13 @@ describe('visitor clock skew', () => {
   }
 });
 
-describe('drawing with huge prices', () => {
+describe('drawing', () => {
   let queue = new Map<number, (now: number) => void>();
+  let draws = 0;
 
   function stubContext() {
     const noop = () => undefined;
+    draws = 0;
     return {
       font: '',
       textBaseline: '',
@@ -441,7 +451,9 @@ describe('drawing with huge prices', () => {
       fillStyle: '',
       globalAlpha: 1,
       setTransform: noop,
-      clearRect: noop,
+      clearRect: () => {
+        draws += 1;
+      },
       fillRect: noop,
       fillText: noop,
       save: noop,
@@ -490,6 +502,103 @@ describe('drawing with huge prices', () => {
     frames(ms - 1_000);
     return frames(1_000);
   };
+
+  /** Moves the chart into or out of the observers with this margin only. */
+  function intersectMargin(margin: string, isIntersecting: boolean) {
+    const matching = observers.filter((observer) => observer.rootMargin === margin);
+    expect(matching.length).toBe(1);
+    for (const observer of matching) observer.callback([{ isIntersecting }]);
+  }
+
+  describe('batching and visibility', () => {
+    it('draws once per animation frame however many updates arrive', () => {
+      const ws = mountDrawing();
+      goLive(ws, spaced(240, 1));
+      expect(framesAtEnd(5_000)).toBe(0);
+      for (let i = 0; i < 50; i++) ws.receive([7, wire(flat(NOW, 100 + (i % 2) * 0.001))]);
+      expect(queue.size).toBe(1);
+      const before = draws;
+      const due = [...queue.values()];
+      queue.clear();
+      for (const callback of due) callback(performance.now());
+      expect(draws - before).toBe(1);
+    });
+
+    it('stops drawing soon after an update once the move is under half a pixel', () => {
+      const ws = mountDrawing();
+      // A price range that the update stays inside, so only the last candle moves.
+      const history = spaced(240, 1).map((c) => ({ ...c, h: 101, l: 99 }));
+      goLive(ws, history);
+      expect(framesAtEnd(5_000)).toBe(0);
+      ws.receive([7, wire({ t: NOW, o: 100, h: 101, l: 99, c: 100.3, v: 1 })]);
+      // A move of about 30 px eased with a 140 ms time constant settles to half a
+      // pixel in about 0.6 s. Easing to a relative 1e-7 took over 1.4 s.
+      expect(frames(2_000)).toBeLessThan(50);
+      expect(framesAtEnd(5_000)).toBe(0);
+    });
+
+    it('draws nothing while off screen and draws once when it comes back', () => {
+      const ws = mountDrawing();
+      goLive(ws, spaced(240, 1));
+      expect(framesAtEnd(5_000)).toBe(0);
+      intersectMargin('25% 0px', false);
+      const before = draws;
+      for (let i = 0; i < 20; i++) {
+        ws.receive([7, wire(flat(NOW, 100 + i))]);
+        frames(100);
+      }
+      resize([{ contentRect: { width: 500, height: 280 } }]);
+      chart?.setTheme({ ...DEFAULT_THEME, up: '#ffffff' });
+      frames(1_000);
+      expect(queue.size).toBe(0);
+      expect(draws).toBe(before);
+      // Still near: the socket stays open meanwhile.
+      expect(ws.readyState).toBe(FakeSocket.OPEN);
+      intersectMargin('25% 0px', true);
+      expect(queue.size).toBe(1);
+      frames(16);
+      expect(draws).toBe(before + 1);
+    });
+
+    it('draws nothing while the tab is hidden', () => {
+      const ws = mountDrawing();
+      goLive(ws, spaced(240, 1));
+      expect(framesAtEnd(5_000)).toBe(0);
+      setVisible(false);
+      const before = draws;
+      chart?.setTheme({ ...DEFAULT_THEME, up: '#ffffff' });
+      frames(1_000);
+      expect(draws).toBe(before);
+      setVisible(true);
+      frames(16);
+      expect(draws).toBe(before + 1);
+    });
+
+    it('ignores a resize to the same size and applies a new one at the next draw', () => {
+      mountDrawing();
+      frames(100);
+      const before = draws;
+      resize([{ contentRect: { width: 600, height: 300 } }]);
+      expect(queue.size).toBe(0);
+      resize([{ contentRect: { width: 640, height: 300 } }]);
+      resize([{ contentRect: { width: 660, height: 300 } }]);
+      expect(queue.size).toBe(1);
+      frames(16);
+      expect(draws).toBe(before + 1);
+    });
+
+    it('connects a screen ahead, before the chart is on screen', () => {
+      spy.context = stubContext();
+      chart = createCandleChart(fakeElement() as unknown as HTMLElement);
+      intersectMargin('100% 0px', true);
+      expect(FakeSocket.all.length).toBe(1);
+      goLive(latest(), spaced(240, 1));
+      expect(chart.state).toBe('live');
+      expect(draws).toBe(0);
+      intersectMargin('100% 0px', false);
+      expect(latest().readyState).toBeGreaterThanOrEqual(FakeSocket.CLOSING);
+    });
+  });
 
   it('settles after an update at 1.7e308 and honest updates after it', () => {
     const ws = mountDrawing();
