@@ -1,0 +1,35 @@
+# Dependency update proposals for the Rust workspace and the CI workflow.
+#
+# Rules for this file:
+# - A release is never proposed in its first week (cooldown), so a hijacked or broken release has
+#   time to be found and pulled before it reaches a pull request here.
+# - Few pull requests are open at once, so each one gets read.
+# - Nothing merges on its own. Every update is a pull request that a person reviews, and CI runs on it
+#   with a read-only token and no secrets.
+# - Actions stay pinned to full commit SHAs with the tag in a comment, as .github/workflows/ci.yml
+#   says. Dependabot updates both.
+# - The Rust release pinned in rust-toolchain.toml is not covered. It is raised by hand, in its own
+#   change (docs/ARCHITECTURE.md, section 6).
+
+version: 2
+
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "ci"
+
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps"

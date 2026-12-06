@@ -74,10 +74,13 @@ Not in v1 (P2). PROTOCOL 12 states the consequence of each.
 ```
 Cargo.toml              workspace: resolver 3, edition 2024, rust-version 1.95, shared dependency versions, lints
 Cargo.lock
-rust-toolchain.toml     stable toolchain, target wasm32-unknown-unknown, rustfmt, clippy
+rust-toolchain.toml     pins Rust 1.100.1 exactly, target wasm32-unknown-unknown, rustfmt, clippy
 rustfmt.toml            edition 2024, max_width 110
 LICENSE                 Apache License 2.0
 README.md
+.github/
+  workflows/ci.yml      continuous integration: the Rust and Web jobs of section 6
+  dependabot.yml        weekly update proposals for the crates and the CI actions
 crates/
   niscoa-types/         fixed-point numbers, ids, shared enums, market-data types (module md)
   niscoa-crypto/        suite S1, canonical encoding (NCE), every protocol object, typed signing, keystore
@@ -126,6 +129,7 @@ Workspace rules
 - `niscoa-types`, `niscoa-ledger`, `niscoa-book` and `niscoa-paper` carry `#![deny(clippy::float_arithmetic)]`. `niscoa-crypto`, `niscoa-wallet` and `niscoa-feed` MUST NOT use floating-point types either.
 - Hash maps MUST NOT be iterated on any path that produces output, a hash or an event. Ordered maps or explicit sorting are used there.
 - Licence: Apache-2.0 for every crate and for `web/`.
+- Every crate sets `publish = false`, so an accidental `cargo publish` fails. CI checks this (section 6).
 
 ## 3. Crate contracts
 
@@ -1003,6 +1007,7 @@ pub struct MatchFill { pub maker_order: OrderId, pub taker_order: OrderId, pub m
                        pub taker_side: Side, pub price: Price, pub qty: Qty, pub maker_remaining: Qty, pub taker_remaining: Qty }
 pub enum CancelReason { Requested, IocRemainder, SelfTrade, OrderExpired, GrantExpired, GrantRevoked }
 pub enum RejectReason { ZeroQty, InvalidPrice, UnsupportedTif, PostOnlyNeedsGtc, PostOnlyWouldCross, DuplicateId }
+pub enum CancelError { NotFound, ReasonNotAllowed }
 pub enum MatchEvent {
     Rejected { id: OrderId, reason: RejectReason },
     Fill(MatchFill),
@@ -1019,7 +1024,8 @@ impl MatchingBook {
     pub fn orders_of(&self, owner: u64) -> Vec<OrderId>;                    // ascending order id
     pub fn would_cross(&self, side: Side, price: Price) -> bool;            // step 19 of PROTOCOL 10.6
     pub fn submit(&mut self, order: NewOrder, events: &mut Vec<MatchEvent>, changes: &mut Vec<BookChange>);
-    pub fn cancel(&mut self, id: OrderId, reason: CancelReason, events: &mut Vec<MatchEvent>, changes: &mut Vec<BookChange>) -> bool;
+    pub fn cancel_owned(&mut self, id: OrderId, owner: u64, reason: CancelReason, events: &mut Vec<MatchEvent>,
+                        changes: &mut Vec<BookChange>) -> Result<(), CancelError>;
     pub fn state_hash(&self) -> u64;                                        // Book::state_hash continued with each resting order's owner
 }
 ```
@@ -1035,7 +1041,10 @@ Behaviour of matching (PROTOCOL 10.7)
 - The matching engine never refuses an order that passed PROTOCOL 10.6. If it does, the node has a fault and MUST stop (PROTOCOL 10.7).
 - `owner` is an opaque number chosen by the caller. The node maps each account to one number.
 - Events are appended in the order things happen: for each match one `Fill`, then exactly one final event for the incoming order (`Rested`, `Cancelled`, or nothing when it filled completely). `changes` receives the book changes in the same order. The same sequence of calls always gives the same events, changes and `MatchingBook::state_hash`.
-- `cancel` returns `false` for an unknown id. `reason` is passed through to the event. `cancel` takes `Requested` (PROTOCOL 10.9), `OrderExpired`, `GrantExpired` or `GrantRevoked` (PROTOCOL 10.10). A `RecoveryRotate` cancels with `GrantRevoked`. `IocRemainder` and `SelfTrade` come only from `submit`.
+- `cancel_owned` cancels a resting order of `owner` and passes `reason` through to the event. It takes `Requested` (PROTOCOL 10.9), `OrderExpired`, `GrantExpired` or `GrantRevoked` (PROTOCOL 10.10). A `RecoveryRotate` cancels every order of `orders_of(owner)` with `GrantRevoked`.
+- `IocRemainder` and `SelfTrade` come only from `submit`. `cancel_owned` refuses them with `ReasonNotAllowed` in every build, before it looks at the id.
+- `cancel_owned` returns `NotFound` when no order with `id` rests for `owner`: the id is unknown, another owner's, or an order of `owner` that already filled or was cancelled. Another owner's order gets the same answer as an unknown id. A refused cancel emits nothing and changes nothing.
+- The book keeps resting orders only, so `NotFound` cannot tell PROTOCOL 10.9 step 8 (`order_not_found`) from step 9 (`order_not_open`). The node answers both steps from its own order record before it calls `cancel_owned` (section 3.8).
 - `MatchingBook::state_hash` is the `Book` hash continued with the owner of each resting order, in the same price and queue order. Two books with equal orders but different owners can match differently, so the owners are part of the hash. It is a test aid like `Book::state_hash`.
 
 Required tests
@@ -1045,7 +1054,7 @@ Required tests
 | Property | Random sequences of deltas against a naive `Vec` model: same orders, same queue order, same level totals, same `depth`. `apply_batch` equals applying the deltas one by one. Add then remove restores `state_hash`. A snapshot of a book's orders loaded into a new book gives the same `state_hash`. |
 | Property, matching | The book is never crossed after `submit`. Filled plus rested plus cancelled quantity equals submitted quantity. No fill is worse than the taker's limit. No fill has equal maker and taker owner. Fills respect price, then time. A post-only order never appears as taker. |
 | Determinism | The same input sequence run twice gives identical events, changes, `Book::state_hash` and `MatchingBook::state_hash`. |
-| Unit | Every row of the `Set` and `Remove` rules above. Grouped depth on both sides. `top_by_price_then_id` against a hand-built book in which queue order and id order differ. |
+| Unit | Every row of the `Set` and `Remove` rules above. Grouped depth on both sides. `top_by_price_then_id` against a hand-built book in which queue order and id order differ. `cancel_owned` with each caller reason. `ReasonNotAllowed` for `IocRemainder` and `SelfTrade`, also for an unknown id. `NotFound` for an unknown id and for another owner's order. A refused cancel leaves the events, the changes and `state_hash` as they were. |
 
 Benchmarks with `criterion` MAY be added under `benches/`. They are not required.
 
@@ -1068,6 +1077,7 @@ Public API
 pub const BITFINEX_WS_URL: &str = "wss://api-pub.bitfinex.com/ws/2";
 pub const CONF_FLAGS: u32 = 537_100_288;         // TIMESTAMP 32768 + SEQ_ALL 65536 + OB_CHECKSUM 131072 + BULK_UPDATES 536870912
 pub const MAX_SUBSCRIPTIONS: usize = 25;
+pub const MAX_FRAME_BYTES: usize = 2 << 20;      // 2 MiB: on_text drops a longer frame unread (rule 5)
 
 pub struct SessionConfig {
     pub book_len: u16,           // 1, 25, 100 or 250 orders per side; default 250
@@ -1103,29 +1113,34 @@ pub mod native {
     // Runs one connection with tokio-tungstenite and rustls until the sink closes. Reconnects as the session asks.
     pub async fn run(config: SessionConfig, subscriptions: Vec<Subscription>,
                      sink: tokio::sync::mpsc::Sender<MarketEvent>) -> Result<(), NativeError>;
+    // The same against another URL, such as a local test server. Rules under "Features and targets".
+    pub async fn run_with_url(url: &str, config: SessionConfig, subscriptions: Vec<Subscription>,
+                              sink: tokio::sync::mpsc::Sender<MarketEvent>) -> Result<(), NativeError>;
     pub enum NativeError { Connect(String), Subscribe(FeedError) }
 }
 ```
+
+Time. Every call takes the caller's `now_ms`, which MUST NOT decrease from one call to the next. Use a monotonic clock anchored to the wall clock, as the native runner does, or `performance.timeOrigin + performance.now()` in a browser (section 5.6). If the time does step back, the ping and stall checks of rule 12 pause until it catches up, and a book resubscribe held by rule 10 waits at most `backoff_max_ms` from the current time.
 
 Protocol rules
 
 1. Handshake. After `on_open` the session waits for the `info` event with `version` 2 and `platform.status` 1. It then sends `{"event":"conf","flags":537100288}`, waits for the `conf` reply with status `OK`, and then sends the pending subscribe frames.
 2. Subscribe frames. Book: `{"event":"subscribe","channel":"book","symbol":"<symbol>","prec":"R0","len":"<book_len>"}`. Trades and ticker: `{"event":"subscribe","channel":"trades" or "ticker","symbol":"<symbol>"}`. Candles: `{"event":"subscribe","channel":"candles","key":"trade:<tf>:<symbol>"}` with `<tf>` from `Timeframe::bitfinex_key`.
 3. Limit. One session holds at most 25 subscriptions. `subscribe` beyond that returns `SubscriptionLimit` and sends nothing.
-4. Routing. Frames are routed by the `chanId` of the `subscribed` reply. A frame for an unknown `chanId` is ignored. An `error` event is matched to its request by the echoed channel, symbol and key.
-5. Frame shape. If element 1 of a data frame is a string it is `hb`, `cs`, `te` or `tu`. Otherwise it is data. The sequence number and the timestamp are read relative to that element. Array lengths are never assumed; extra trailing fields are ignored.
+4. Routing. Frames are routed by the `chanId` of the `subscribed` reply. A frame for an unknown `chanId` is ignored. An `error` event is matched to its request by the echoed channel, symbol and key. A `subscribed` reply whose `chanId` is already in use on the connection, by a routed channel or by one being unsubscribed, is refused and `reconnect_delay_ms` returns `Some`. Such a reply would take over another stream's frames, so the connection can no longer be trusted to route.
+5. Frame shape. `on_text` drops a frame longer than `MAX_FRAME_BYTES` unread, as it drops any frame it cannot parse. A dropped data frame leaves a hole in the sequence numbers, which the next frame shows (rule 11). A transport SHOULD refuse a longer message before it copies it. If element 1 of a data frame is a string it is `hb`, `cs`, `te` or `tu`. Otherwise it is data. The sequence number and the timestamp are read relative to that element. Array lengths are never assumed. Extra trailing fields are ignored.
 6. Numbers. Frames are parsed with raw JSON tokens. Prices use `Price::parse`. Book and trade amounts use `Qty::parse_signed`. Volumes use `Amount::parse_rounded` with `Rounding::HalfEven`. Basis points come from the relative change token through `parse_fixed_rounded` at scale 4. A time token (the `MTS` of a trade or a candle, and the frame timestamp) is valid when it is written in digits only and its value is at most 2^53 - 1 (`niscoa_types::wire::MAX_SAFE_INTEGER`). A larger time has no JSON form (section 3.1). Any other time token is malformed: a trade or a candle that carries one is dropped, and a frame timestamp that is one becomes `None` in `BookMeta.venue_time_ms`. The rest of that frame is handled as usual.
-7. Unrepresentable tokens. If a book or trade price or amount does not parse exactly, the market is unsupported: the session unsubscribes its channels and emits `Status` with state `Closed` and reason `unsupported_precision`.
+7. Unrepresentable tokens. If a book or trade price or amount does not parse exactly, the market is unsupported: the session unsubscribes its channels and emits `Status` with state `Closed` and reason `unsupported_precision`. A book price or amount token longer than 64 bytes (`MAX_TOKEN_BYTES` inside the crate) is not read. It is malformed: the book goes to `Resyncing` with reason `malformed_frame` and is resubscribed (rule 10). The venue writes at most about 24 bytes, so the mirror keeps at most 64 bytes per token and the checksum string stays small.
 8. Raw book. An entry is `[ORDER_ID, PRICE, AMOUNT]`. A positive amount is a bid and a negative amount an ask. Price 0 is a removal; the sign of the amount gives the side. The first array of entries after `subscribed` is the snapshot. Every later frame is a batch and becomes one `BookBatch`, even when it holds one entry. Snapshot orders keep the venue's order: bids by descending price, asks by ascending price, equal prices by ascending id.
 9. Mirror. For each book channel the session keeps a mirror: order id to side, price and the amount token as received. The mirror exists for the checksum only.
-10. Checksum. On every `cs` frame the session computes `raw_book_checksum` over the best 25 bids and best 25 asks of the mirror (price priority, then ascending id; the string interleaves bid id, bid amount, ask id, ask amount, joined by `:`, skipping a missing side). The next `BookBatch` carries `meta.verified = Some(true)` after a match. On a mismatch the session emits `Status` `Resyncing` with reason `checksum_mismatch`, unsubscribes and resubscribes that book, and discards the mirror. The new snapshot is followed by `Status` `Live`.
-11. Sequence. With `SEQ_ALL` one counter runs across all channels of a connection, heartbeats and checksums included. A gap makes the whole connection suspect: every book goes to `Resyncing` with reason `sequence_gap` and `reconnect_delay_ms` returns `Some`.
+10. Checksum. On every `cs` frame the session computes `raw_book_checksum` over the best 25 bids and best 25 asks of the mirror, in price priority and then by ascending id. The string interleaves bid id, bid amount, ask id, ask amount, joined by `:`, and skips a missing side. The next `BookBatch` carries `meta.verified = Some(true)` after a match. A `cs` value that is not a 32-bit integer cannot match, so it is a mismatch. On a mismatch the session emits `Status` `Resyncing` with reason `checksum_mismatch`, unsubscribes and resubscribes that book, and discards the mirror. The new snapshot is followed by `Status` `Live`. Resubscribe backoff: a book resubscribe counts toward the backoff when one of these caused it: a checksum mismatch, a malformed entry (rule 7), the venue ending the channel (an `unsubscribed` event, or an `error` event with its `chanId` and no channel), or info code 20061. The first resubscribe in a row goes out at once. Each later one waits `backoff_min_ms`, doubling up to `backoff_max_ms`, and `on_tick` sends it when the wait is over. A matching checksum ends the run. The count and a wait in progress last across a reconnect. The subscribe after a reconnect (rule 14) does not count, but a wait in progress still holds it. A wait never ends later than `backoff_max_ms` after the current time, even when the clock steps back. Trades, ticker and candle channels carry no checksum and are never held.
+11. Sequence. With `SEQ_ALL` one counter runs across all channels of a connection, heartbeats and checksums included. After the handshake every data frame carries a number. A frame whose number is missing or unreadable could hide a lost frame, so it is a gap too. A gap makes the whole connection suspect: every book goes to `Resyncing` with reason `sequence_gap` and `reconnect_delay_ms` returns `Some`.
 12. Liveness. When nothing was sent for `ping_ms` the session sends `{"event":"ping","cid":<n>}`. When no frame arrived for `stall_ms` every market goes to `Stale` and `reconnect_delay_ms` returns `Some`.
-13. Info codes. 20051: reconnect. 20060: every market goes to `Stale` and no data event is emitted until 20061. 20061: unsubscribe and resubscribe everything.
-14. Reconnect. The delay starts at `backoff_min_ms`, doubles after each failed attempt and is capped at `backoff_max_ms`. It returns to the minimum after 60 000 ms in which every book was `Live`. The delay has no random part; the caller MAY add one. After `on_open` the session subscribes everything again, and every stream starts again with its snapshot.
-15. Trades. Only `te` frames produce `Trade`. `tu` frames are ignored. Trades are deduplicated by id against the snapshot and against each other. The venue's snapshot is newest first; `TradeSnapshot` is oldest first. A positive amount means the taker bought: `taker_side` is `Side::Bid`.
-16. Ticker. The eleven fields are `[BID, BID_SIZE, ASK, ASK_SIZE, DAILY_CHANGE, DAILY_CHANGE_RELATIVE, LAST_PRICE, VOLUME, HIGH, LOW, FIRST_TRADE_MTS]`. They map to `Ticker`. A field that does not parse becomes `None`; a volume that does not parse becomes zero.
-17. Candles. A candle is `[MTS, OPEN, CLOSE, HIGH, LOW, VOLUME]`. The snapshot holds about 240 candles, newest first; `CandleSnapshot` is oldest first. An update re-sends the current candle and sometimes the one before it; each becomes a `Candle` event that replaces the candle with the same `open_time_ms`.
+13. Info codes. They act only after the handshake is complete. Before that they are ignored. 20051: reconnect. 20060: every market goes to `Stale` and no data event is emitted until 20061. 20061: unsubscribe and resubscribe everything, books with the backoff of rule 10.
+14. Reconnect. The delay starts at `backoff_min_ms`, doubles after each failed attempt and is capped at `backoff_max_ms`. It returns to the minimum after 60 000 ms in which every book was `Live`. The delay has no random part. The caller MAY add one, and the native runner does. After `on_open` the session subscribes everything again, and every stream starts again with its snapshot.
+15. Trades. Only `te` frames produce `Trade`. `tu` frames are ignored. Trades are deduplicated by id against the snapshot and against each other. The venue's snapshot is newest first. `TradeSnapshot` is oldest first. A positive amount means the taker bought: `taker_side` is `Side::Bid`. A snapshot of more than 1024 entries is ignored: no event, no change of state, and the stream goes on waiting for its snapshot. An element of a snapshot that is not an array is skipped.
+16. Ticker. The eleven fields are `[BID, BID_SIZE, ASK, ASK_SIZE, DAILY_CHANGE, DAILY_CHANGE_RELATIVE, LAST_PRICE, VOLUME, HIGH, LOW, FIRST_TRADE_MTS]`. They map to `Ticker`. A field that does not parse becomes `None`. A volume that does not parse becomes zero.
+17. Candles. A candle is `[MTS, OPEN, CLOSE, HIGH, LOW, VOLUME]`. The snapshot holds about 240 candles, newest first. `CandleSnapshot` is oldest first. An update re-sends the current candle and sometimes the one before it. Each becomes a `Candle` event that replaces the candle with the same `open_time_ms`. A snapshot of more than 1024 candles, or an update of more than 16, is ignored: no event, no change of state, and a stream that waits for its snapshot goes on waiting. An element that is not an array is skipped.
 18. Four-hour candles. `Timeframe::H4` has no Bitfinex key. The session subscribes `1h` and aggregates four candles into one whose `open_time_ms` is a multiple of 14 400 000. A leading bucket that is not complete in the snapshot is dropped. The session emits `H4` events only.
 19. A market without a book channel is `Subscribing` until its first data arrives and `Live` after that. It is never `Resyncing`.
 20. Status reasons. `Status.reason` is a short `snake_case` code for people: a log line or a tooltip. Programs act on the state, never on the reason. The session uses these codes and no others. Every other `Status` it emits has reason `None`.
@@ -1136,11 +1151,11 @@ Protocol rules
 | `reconnecting` | `Connecting` | `on_open` without an `on_close` since the previous `on_open`: the streams of the old socket end (rule 14) |
 | `unsupported_precision` | `Closed` | rule 7 |
 | `checksum_mismatch` | `Resyncing` | rule 10 |
-| `malformed_frame` | `Resyncing` | a book entry that does not parse; the book is resubscribed |
+| `malformed_frame` | `Resyncing` | a book entry that does not parse, or a book token over 64 bytes (rule 7). The book is resubscribed (rule 10). |
 | `sequence_gap` | `Resyncing` for a market with a book, `Stale` otherwise | rule 11 |
 | `stalled` | `Stale` | rule 12 |
 | `maintenance` | `Stale` | info code 20060 (rule 13) |
-| `venue_unsubscribed` | `Resyncing` for a book, `Subscribing` for a market without one | the venue ended a channel; the session subscribes it again |
+| `venue_unsubscribed` | `Resyncing` for a book, `Subscribing` for a market without one | the venue ended a channel. The session subscribes it again, a book with the backoff of rule 10. |
 | `unsubscribed` | `Closed` | the caller removed the last subscription of the market |
 | `subscribe_failed`, or `subscribe_failed` and the venue's error code after one space | `Closed` | the venue refused a subscription and the market has no other |
 
@@ -1152,11 +1167,18 @@ Required tests
 | Unit | Handshake order. Each subscribe frame. The 25-subscription limit. Snapshot, batch, removal, price move. Exponent-form tokens such as `7e-8`. An unrepresentable token closes the market. A trade or a candle whose time is 2^53 is dropped and one at 2^53 - 1 is kept; a frame timestamp of 2^53 gives `venue_time_ms` `None`. `te` and `tu` handling and deduplication. Ticker and candle mapping. H4 aggregation and the dropped partial bucket. Each info code. |
 | State machine | Checksum match and mismatch with resubscribe. Sequence gap. Stall. Backoff sequence and its reset. A heartbeat for a `chanId` that arrives before its `subscribed` reply. Extra trailing fields. |
 | Property | Random text never panics `on_text`. For a generated order flow, applying the emitted events to a `niscoa_book::Book` (a dev-dependency of the test only) gives a `top_by_price_then_id` equal to the mirror's best 25 per side. |
+| Hardening | In `crates/niscoa-feed/tests/hardening.rs`. A frame of `MAX_FRAME_BYTES` is read and one byte more is dropped, and the widest snapshot the session accepts fits under the cap. A book token of 64 bytes is kept as written and one of 65 is `malformed_frame`. A missing or unreadable sequence number is a gap. An unreadable `cs` is a mismatch. A `subscribed` reply with a `chanId` in use is refused. The resubscribe backoff of rule 10 for each cause, its reset, a wait across a reconnect and under a clock that steps back, and no wait for trades, ticker or candles. Info codes before the handshake. Candle and trade frames over their caps. |
+| Native | In `crates/niscoa-feed/tests/native.rs`, against a local socket: a session runs and reconnects, failed reconnects wait longer each time, a refused `ws://` URL, and a message longer than `MAX_FRAME_BYTES` ends the connection. |
 
 Features and targets
 
 - Default build: native and wasm32, no I/O.
 - Feature `native` (not default): module `native`, with `tokio`, `tokio-tungstenite` and `rustls`. Only `niscoa-cli` enables it. `niscoa-node` and `niscoa-wasm` MUST NOT.
+- `run` connects to `BITFINEX_WS_URL`. `run_with_url` refuses a `ws://` URL unless its host is a loopback IP address written as an address, such as `127.0.0.1` or `[::1]`. A name such as `localhost` is never trusted to resolve to one. Every other host needs `wss://`.
+- The socket refuses a message or a frame longer than `MAX_FRAME_BYTES` before it buffers it whole. The connection then ends and the runner reconnects.
+- The runner adds a random part of 0 to 25% to each reconnect delay of the session (rule 14), so that many clients cut off together do not reconnect in step.
+- The runner gives the session a clock that moves with a monotonic clock. It starts at the wall clock, and at each connect it moves forward to the wall clock if that is ahead. It never goes back, and a step of the wall clock can neither fake a stall nor hide one.
+- A connect times out after 15 s. A socket write or close times out after 10 s, so a peer that stops reading cannot hold the runner.
 
 ### 3.7 niscoa-paper
 
@@ -1169,6 +1191,9 @@ Public API
 ```rust
 pub struct PaperConfig { pub quote: AssetId, pub starting_cash: Amount, pub maker_fee_bps: u32, pub taker_fee_bps: u32 }
 // Defaults: quote USD, starting_cash 100 000, maker 10 bps, taker 20 bps. They are settings, not a venue's fee schedule.
+impl PaperConfig {
+    pub const MAX_FEE_BPS: u32 = 10_000;       // the whole quote amount of a fill. Reading a larger rate is an error.
+}
 
 pub struct PaperMarket { pub market: MarketId, pub min_qty: Qty, pub price_sig_digits: u32, pub book_len: u32 }
 pub struct PaperOrderRequest { pub market: MarketId, pub side: Side, pub kind: OrderKind, pub qty: Qty, pub tif: Tif, pub post_only: bool }
@@ -1203,7 +1228,7 @@ pub enum PaperError { UnsupportedVersion, Inconsistent }
 
 pub struct PaperAccount { /* state of one account */ }
 impl PaperAccount {
-    pub fn new(config: PaperConfig, now_ms: u64) -> Self;
+    pub fn new(config: PaperConfig, now_ms: u64) -> Self;     // holds out-of-range settings at their bound (account rules)
     pub fn set_market(&mut self, market: PaperMarket);
     pub fn place(&mut self, request: PaperOrderRequest, book: &Book, state: FeedState, now_ms: u64, out: &mut Vec<PaperEvent>) -> Result<OrderId, PaperReject>;
     pub fn cancel(&mut self, id: OrderId, now_ms: u64, out: &mut Vec<PaperEvent>) -> Result<(), PaperReject>;
@@ -1233,6 +1258,8 @@ Account rules
 - An account has one quote asset, `USD` in v1. `place` returns `QuoteNotSupported` for a market with another quote. Such markets are view-only.
 - Positions are long only. A sell larger than the position minus the quantity of open sells is `InsufficientPosition`.
 - A buy reserves `n = ceil(price * qty / 10^8)` plus `ceil(n * bps / 10 000)` from cash, where `bps` is the larger of the maker and the taker rate, so that any mix of maker and taker fills stays inside the reservation. A limit buy reserves at its rounded limit price. A market buy reserves its whole quantity at the worst price it would take from the visible book, even when the book cannot fill all of it, and nothing when it would take nothing. A reservation above cash minus the reservations of open buys is `InsufficientCash`. Each buy fill pays out of the reservation, and the rest of it is released when the order ends.
+- Fee rates are at most 10 000 bps (`PaperConfig::MAX_FEE_BPS`), so a fee is never more than the quote amount of its fill. Reading a larger rate from JSON is an error. `new` takes a larger rate as 10 000 and a starting cash above `i128::MAX` raw units as `i128::MAX` raw units, the ranges that `restore` accepts. It does not tell the caller.
+- A sum of money stops at `i128::MAX` raw units instead of overflowing, so every amount is also a `Notional`.
 - Arithmetic is exact on integers. `product = price raw * qty raw` is the exact quote value in units of 10^-16. Rounding is as follows.
 
 | Amount | Rule |
@@ -1247,12 +1274,14 @@ Account rules
 | unrealised P&L | `(mark - avg_cost) * qty / 10^8` rounded toward negative infinity. None without a mark. |
 | marked value of a position | `mark * qty / 10^8` rounded down. A position whose market has no mark is valued at its `avg_cost`. |
 
+- A fill whose arithmetic would overflow does not apply. Cash, the position, the order and the statistics do not change, and no `Filled` event is emitted. A buy fill does not apply when its new `avg_cost`, buy fees included, would pass the largest price, `i64::MAX` raw units (about 92 billion), or when the position's quantity would pass the largest quantity, `u64::MAX` raw units (about 184 billion units). The quantity case can happen with real Bitfinex prices. On a pair priced near 0.00001 USD the largest quantity costs about 1.8 million USD, so a large starting cash can reach it. A taking order still uses up the visible liquidity of fill rule 2 for a fill that does not apply. A market or `Ioc` remainder is then cancelled with its usual reason (fill rule 1), and a `Gtc` order keeps the quantity unfilled.
 - Equity is cash plus the marked value of every position. `new` adds a first point to the equity curve at `now_ms` with the starting cash. A point is then added on every fill and once every 60 000 ms in `on_time`. `max_drawdown` is the largest fall of equity from an earlier peak, over the points of the equity curve.
 - The account sees a market's book and trades only. A market that is subscribed with a ticker alone (priority 3 of section 3.9) keeps the mark of the last book or trade the account saw there, and a position restored from a snapshot has no mark until its market delivers a book or a trade. Such a position is valued at its `avg_cost` meanwhile.
 - A position stays listed after its quantity returns to 0.
 - A closing fill is a sell fill. It is winning when its realised P&L is positive.
 - Paper order ids count up from 1 within the account. They are never reused, across restore included. The counter stops below 2^53 - 1: when it has reached that value, `place` returns `UnknownOrder`, so the largest id given out is 2^53 - 2.
-- Every `now_ms` above 2^53 - 1 is taken as 2^53 - 1, so that the snapshot stays valid JSON.
+- Every `now_ms` above 2^53 - 1 is taken as 2^53 - 1, and every count stops at 2^53 - 1: `orders_placed`, `fills`, `closing_fills`, `winning_fills`, `journal_dropped` and `equity_curve_dropped`. So the snapshot stays valid JSON. Once `journal_dropped` has stopped, the first kept entry has a seq of `journal_dropped + 1` or later.
+- Journal `seq` starts at 1 and rises by one with each entry, up to 2^63 - 1 (`MAX_SEQ` inside the crate). Past it the account still emits every event but journals none, so no seq is written twice and every snapshot stays one that `restore` accepts. An account needs about 2^63 entries to get there, so only a crafted snapshot comes near it.
 - Limit prices follow the venue's precision. A limit price that is not positive is `InvalidPrice`. A positive limit price with more than `price_sig_digits` significant digits is then rounded to that many digits toward the passive side, down for a buy and up for a sell. `price_sig_digits` 0 leaves prices as they are. A sell price whose rounding would pass the largest price is `InvalidPrice`. `PaperOrder.price` holds the rounded price. A quantity of zero or below `min_qty` is `BelowMinQty`.
 - `place` checks in this order and returns the first failure: `UnknownMarket`, `QuoteNotSupported`, `UnsupportedTif`, `PostOnlyNeedsGtc`, `InvalidPrice`, `BelowMinQty`, `MarketNotLive`, `PostOnlyWouldCross`, then `InsufficientPosition` for a sell or `InsufficientCash` for a buy, then `UnknownOrder` when the id counter has stopped. `MarketNotLive` covers a market order, a post-only order and a limit order that would take, while the market's state is not `Live`, and any order in a `Closed` market.
 - After `UnknownMarket` and before its other checks, `place` records `state` as `on_state` does and, in a `Live` market, joins the deferred orders of that market (fill rule 10). It can therefore emit events for other orders even when it refuses. A refused order emits nothing of its own and uses no id.
@@ -1275,7 +1304,20 @@ Fill model. These rules are normative. "Our order" is a resting paper order at p
 
 What the model does not know: the venue's true time priority inside a level (snapshot order is by order id), hidden orders, and anything outside the window. Fills are estimates. Every paper fill is labelled as simulated in the interface (section 5.4).
 
-`PaperSnapshot` is versioned JSON (`version: 1`). It is the persistence format in the browser and the export and import format. The journal holds at most 10 000 entries and the equity curve at most 10 000 points; the oldest are dropped first and the snapshot counts what was dropped. The snapshot holds no drawdown peak. After a restore the peak is the highest point of the kept equity curve, so a fall from an older, dropped peak no longer counts in `max_drawdown`. Market settings, books, queues and credits are not part of the snapshot. After a restore the caller sets the markets again, and each starts `Connecting`.
+`PaperSnapshot` is versioned JSON (`version: 1`). It is the persistence format in the browser and the export and import format. The journal holds at most 10 000 entries and the equity curve at most 10 000 points. The oldest are dropped first and the snapshot counts what was dropped. The snapshot holds no drawdown peak. After a restore the peak is the highest point of the kept equity curve, so a fall from an older, dropped peak no longer counts in `max_drawdown`. Market settings, books, queues and credits are not part of the snapshot. After a restore the caller sets the markets again, and each starts `Connecting`.
+
+Reading a snapshot. A journal or an equity curve of more than 10 000 items is refused while it is read: the reader stops at the item after the 10 000th. `restore` returns `UnsupportedVersion` for a version other than 1. It returns `Inconsistent` for a snapshot the account could not have written. These are the checks.
+
+| Part | Refused when |
+|---|---|
+| ranges | a fee rate above 10 000 bps. A starting cash, cash, `volume_quote`, `max_drawdown` or equity point above `i128::MAX` raw units. A realised P&L, of the statistics or of a position, equal to `i128::MIN`. A count, or a time in an order, a journal entry, an event or an equity point, above 2^53 - 1. |
+| statistics | `fees_paid` above `volume_quote`. `orders_placed` at or above `next_order_id`. `closing_fills` above `fills`, or `winning_fills` above `closing_fills`. |
+| ids | `next_order_id` 0 or above 2^53 - 1. An order with id 0. An order or a journal event whose order id is not below `next_order_id`. |
+| positions | not in market order, in another quote asset, a negative `avg_cost`, an `avg_cost` other than 0 at quantity 0, or `fees` above `fees_paid`. |
+| orders | not in ascending id order, not open, nothing remaining, `filled` plus `remaining` not equal to the requested quantity, or another quote asset. |
+| journal | a first seq other than `journal_dropped + 1`, except a first seq above 2^53 - 1 once `journal_dropped` has stopped at 2^53 - 1. A seq that does not rise by one. A last seq above 2^63 - 1. |
+
+Accepted residual. `positions` and `orders` are read with no limit on their count, and `restore` emits one `Cancelled` event into `out` for each open order. A crafted file therefore costs memory and time in proportion to its size, for the user who imports it and nobody else. A real limit needs caps on open orders and on markets per account, which would add a `PaperReject` variant. Until then the web app MUST cap the size of an imported file before it parses it (section 5.9). This residual stays open until the web app ships that cap.
 
 Required tests
 
@@ -1284,6 +1326,7 @@ Required tests
 | Replay | A synthetic tape of `MarketEvent`s with scripted orders, run twice: identical events and `state_hash`. Tapes are synthetic; no recorded venue data is committed. |
 | Unit | Each fill rule. Rule 6 then 7 and rule 7 then 6 for one venue fill advance the queue once. A pure cancel ahead followed 600 ms later by a trade fills as if no credit existed. Window entry and exit. Reuse of consumed liquidity is refused. Fees, average cost, realised P&L and drawdown against hand-computed values. Limit prices round toward the passive side. Restore cancels open orders. |
 | Property | `ahead` increases only by rule 6 `Increased` or by window entry. Cumulative fill never exceeds order quantity. With no trades and no crossing there is no fill. Outside rule 8, maker fills at one price never exceed trade volume at that price. Cash and reserved cash never go negative. The engine never changes the book's `state_hash`. Snapshot then restore then snapshot is stable apart from the cancelled orders. |
+| Bounds | In `crates/niscoa-paper/tests/audit_run1.rs`. Counts restored at 2^53 - 1 still encode after more events. A journal near the top of `u64` never leads to a snapshot that `restore` refuses, and the journal stops at 2^63 - 1 without repeating a seq. A fee rate above 10 000 bps is refused on read, `new` holds rates and starting cash at their bounds, and at 10 000 bps a sell fee takes the proceeds and no more. Each refusal of the ranges and statistics rows above, with no event emitted. A journal or an equity curve over 10 000 items is refused while it is read. A buy fill that cannot apply creates no position. |
 
 Features and targets: native and wasm32. No features.
 
@@ -1323,7 +1366,7 @@ Sequencer rules
 1. Transactions. `POST /v1/txs` decodes the JSON, refuses payload tags 32 and 33 with `sender_not_allowed`, and calls `Ledger::admit`. The node rule passed to `admit` is the `TradingWithdraw` check of PROTOCOL 10.8 (`reserved_by_orders`). The reply says `pending`. It is not final (PROTOCOL 8.9, step 11).
 2. Blocks. The loop seals no later than `block_interval_ms` after the pending time was fixed, and at once on `BlockFull`. Sealing is: `Ledger::seal`, append the block to the block log and flush it to disk, `Ledger::commit`, store the new height as `meta.head_height`, then publish. Nothing about the block is visible to a client before the flush returned. If the append fails the node stops. A seal inside a command, on `BlockFull` while that command's `Settle` transactions are admitted, first commits the `node.redb` changes of that command so far, `last_order_id` included (PROTOCOL 10.11).
 3. Rotation. When an admitted transaction has the effect `KeysRotated`, the loop revokes every grant of that account at once (PROTOCOL 10.10).
-4. Sessions. Open, revoke, order evaluation and cancel follow PROTOCOL 10.2 to 10.10 step by step, with the reasons given there. Spend arithmetic comes from `niscoa_wallet::{spend, spend_asset, check_order_shape}`.
+4. Sessions. Open, revoke, order evaluation and cancel follow PROTOCOL 10.2 to 10.10 step by step, with the reasons given there. Spend arithmetic comes from `niscoa_wallet::{spend, spend_asset, check_order_shape}`. A cancel checks PROTOCOL 10.9 steps 8 and 9 against the node's own order record and only then calls `MatchingBook::cancel_owned` with the account's owner number (section 3.5).
 5. Orders. An accepted order gets the next `order_id` and goes to the market's `MatchingBook`. For an order that produced fills the loop builds `Settle` transactions with `niscoa_wallet::sign_sequencer_payload`, at most `MAX_FILLS` fills each, in match order, and admits them before it handles the next command. If one is refused, or if `submit` rejects an accepted order, the node has a fault and stops (PROTOCOL 10.7).
 6. Reservations are derived from the open orders after every change. They are never stored.
 7. Expiry and timers. Before the loop handles any command at `now_ms`, it cancels every order and ends every grant whose `expires_at_ms` is at most `now_ms` (PROTOCOL 10.10). Due items are handled in ascending order of time, then of order id or grant id. The loop also wakes at least every 50 ms for a timer pass: it applies the same expiry, deletes the `node.redb` rows that are due, seals a due block and steps the bot. When the expiry or the deletions of a timer pass changed anything, the loop commits those `node.redb` changes in one transaction and then publishes a new view.
@@ -1509,7 +1552,7 @@ Types of the wallet group. `KeystoreFile`, `NetworkInfo`, `AccountRecord`, `Sess
 | `LinkDraft` | `scheme`, `legacyId`, `origin`, `nonce`, `issuedAtMs`, `expiresAtMs`, `statement` |
 | `DemoLink` | `tx: SignedTx`, `legacyId`, `statement`, `label` (the fixed demo label) |
 
-Terminal group. `Terminal` is a class. The page creates one `Terminal` per venue, so a Paper market and a Devnet market with the same name never meet.
+Terminal group. `Terminal` is a class. The page creates one `Terminal` per venue, so a Paper market and a Devnet market with the same name never meet. The `nowMs` that the page passes to one `Terminal` MUST NOT decrease from one call to the next (section 3.6, "Time"). The page takes it from `performance.timeOrigin + performance.now()`, rounded down to a whole number (section 5.6).
 
 | Export | Arguments | Returns | Notes |
 |---|---|---|---|
@@ -1518,10 +1561,10 @@ Terminal group. `Terminal` is a class. The page creates one `Terminal` per venue
 | `terminal.setActive` | `market: string, timeframe: Timeframe, nowMs: number` | `TerminalOutput` | paper: adjusts subscriptions within the budget. A market that `setMarkets` did not list is `invalid_request`. |
 | `terminal.setWatchlist` | `markets: string[], nowMs: number` | `TerminalOutput` | paper: ticker subscriptions for visible rows |
 | `terminal.onOpen` | `nowMs: number` | `TerminalOutput` | paper: the Bitfinex socket opened |
-| `terminal.onFrame` | `text: string, nowMs: number` | `TerminalOutput` | paper: one text frame from Bitfinex |
+| `terminal.onFrame` | `text: string, nowMs: number` | `TerminalOutput` | paper: one text frame from Bitfinex. The page drops a frame whose `text.length` is above `MAX_FRAME_BYTES` before it calls this (section 5.6). |
 | `terminal.onClose` | `nowMs: number` | `TerminalOutput` | paper: the socket closed |
 | `terminal.ingest` | `event: MarketEvent, nowMs: number` | `TerminalOutput` | devnet: one event from the node WebSocket |
-| `terminal.tick` | `nowMs: number` | `TerminalOutput` | timers; call every 250 ms |
+| `terminal.tick` | `nowMs: number` | `TerminalOutput` | timers. Call every 250 ms. `nowMs` never below the last one given. |
 | `terminal.reconnectDelayMs` | | `number \| null` | paper: when not null, reconnect after that delay |
 | `terminal.setOwnOrders` | `market: string, orders: OwnOrder[]` | nothing | devnet: marks the user's orders in the book view |
 | `terminal.placePaper` | `request: PaperOrderRequest, nowMs: number` | `PaperPlaceResult` | paper only |
@@ -1834,6 +1877,8 @@ Both
 ```
 
 - The page owns both sockets. The wasm engine does no I/O.
+- The browser WebSocket has no limit on message size. So the driver drops a Bitfinex frame whose `text.length` is above `MAX_FRAME_BYTES` (2 097 152, section 3.6) before it calls `onFrame`, and the frame is never copied into wasm. `text.length` counts UTF-16 units, which is never more than the frame's UTF-8 bytes, so this check drops nothing the session would read. The session's own check of rule 5 catches the rest.
+- The `now` of every terminal call is `Math.floor(performance.timeOrigin + performance.now())`, a whole number that never decreases. `Date.now()` can step back with the system clock. The session needs a time that does not (section 3.6, "Time").
 - Frames are processed as they arrive, also while the tab is hidden, so paper orders keep filling.
 - Rendering runs at most once per animation frame. It calls `view` with the versions of the previous frame and redraws only the panes that came back.
 - The book ladder, the depth view and the tape are drawn on canvas. The chart is lightweight-charts, fed from the `candles` pane; its attribution stays visible. Low-rate parts are DOM.
@@ -1939,7 +1984,7 @@ Rules
 - Never stored in the browser: the phrase, the entropy outside the keystore, any account, recovery or session key, the password, a read token.
 - Storage access is guarded. When the browser refuses storage the app keeps working in memory and says that nothing will be kept.
 - On start the paper `Terminal` restores the stored `PaperSnapshot`. Open paper orders of the last visit are cancelled by the restore rule of section 3.7.
-- Paper export writes the `PaperSnapshot` JSON to a file. Import validates the version and restores it.
+- Paper export writes the `PaperSnapshot` JSON to a file. Import MUST refuse a file larger than 16 MiB before it parses it. It then validates the version and restores it. A full journal and equity curve with every value at its longest take about 9 MB as compact JSON. The cap bounds the cost of the positions and orders that a snapshot reads with no count limit (section 3.7, accepted residual).
 
 ### 5.10 Content-Security-Policy
 
@@ -1980,20 +2025,35 @@ These settings are in `web/vite.config.ts` and `web/src/app/routes.tsx`. The app
 
 ## 6. Build, test and run
 
-Requirements: the Rust toolchain of `rust-toolchain.toml` (stable, with the `wasm32-unknown-unknown` target), Node 22.22 or newer, pnpm 12, `wasm-pack` for the wasm package, and the `wasm-bindgen` command-line tool at the version of `wasm-bindgen` in `Cargo.lock`, 0.2.130: `cargo install wasm-bindgen-cli --version 0.2.130 --locked`.
+Requirements: Rust 1.100.1 with the `wasm32-unknown-unknown` target, rustfmt and clippy. `rust-toolchain.toml` pins them and rustup installs them. Also Node 22.22 or newer, pnpm 12, `wasm-pack` for the wasm package, and the `wasm-bindgen` command-line tool at the version of `wasm-bindgen` in `Cargo.lock`, 0.2.130: `cargo install wasm-bindgen-cli --version 0.2.130 --locked`.
+
+The toolchain is an exact release, not a moving channel, so every build and every CI run uses the same compiler. It is raised on purpose, in its own change, after reading the release notes. The workspace's `rust-version` of 1.95 stays at or below it.
 
 Rust, from the repository root
 
 ```
-cargo build --workspace
-cargo test --workspace
-cargo clippy --workspace --all-targets
-cargo fmt --all -- --check
-cargo check --target wasm32-unknown-unknown -p niscoa-types -p niscoa-book -p niscoa-feed -p niscoa-paper
-cargo check --target wasm32-unknown-unknown -p niscoa-crypto --features wasm-js
-cargo check --target wasm32-unknown-unknown -p niscoa-wallet -p niscoa-ledger --features niscoa-crypto/wasm-js
-cargo check --target wasm32-unknown-unknown -p niscoa-wasm
+cargo build --locked --workspace
+cargo test --locked --workspace
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo fmt --all --check
+cargo check --locked --target wasm32-unknown-unknown -p niscoa-types -p niscoa-book -p niscoa-feed -p niscoa-paper
+cargo check --locked --target wasm32-unknown-unknown -p niscoa-crypto --features wasm-js
+cargo check --locked --target wasm32-unknown-unknown -p niscoa-wallet -p niscoa-ledger --features niscoa-crypto/wasm-js
+cargo check --locked --target wasm32-unknown-unknown -p niscoa-wasm
 ```
+
+`--locked` makes a command fail when `Cargo.lock` would have to change, so a build never picks up a dependency version nobody reviewed.
+
+Continuous integration. `.github/workflows/ci.yml` runs two jobs on every push and pull request, on `ubuntu-24.04`.
+
+| Job | Steps |
+|---|---|
+| Rust | Installs the toolchain that `rust-toolchain.toml` names. Fails unless that file pins an exact release, the active `rustc` is that release, and every workspace member has `publish = false`. Then the Rust commands above except `cargo build`. |
+| Web | Node 26.14.0 and the pnpm release that `web/package.json` names. `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm test`, `pnpm build`. |
+
+- Every action is pinned to a full commit SHA, with its release tag in a comment.
+- The token can only read the repository. No step uses a secret. Nothing is cached between runs, so no run can plant files that a later run trusts.
+- `.github/dependabot.yml` proposes updates of the crates and of the actions once a week, never a release in its first week. Each one is a pull request that a person reviews. It does not raise the toolchain pin, which stays a manual change (above). It does not cover the web app's npm packages yet.
 
 Web, from `web/`
 

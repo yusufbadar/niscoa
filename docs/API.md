@@ -4046,7 +4046,7 @@ interface PaperSnapshot {
 
 Everything in a paper account is simulated. An interface MUST label every paper order, fill, position and profit figure as simulated.
 
-`PaperConfig`: the settings of a paper account. The fees are in hundredths of a percent of the quote amount of a fill. They are settings, not the fee schedule of a venue. The defaults are quote `USD`, starting cash 100 000, maker 10, taker 20.
+`PaperConfig`: the settings of a paper account. The fees are in hundredths of a percent of the quote amount of a fill. They are settings, not the fee schedule of a venue. The defaults are quote `USD`, starting cash 100 000, maker 10, taker 20. `makerFeeBps` and `takerFeeBps` are at most 10 000, the whole quote amount of a fill, and a larger value is refused when it is read. A new account takes a `startingCash` above `i128::MAX` raw units as `i128::MAX` raw units, and `restorePaper` refuses a snapshot with such a value (ARCHITECTURE 3.7).
 
 Example `PaperConfig`:
 ```json
@@ -4209,7 +4209,7 @@ Example `Position`:
 { "market": "BTC-USD", "qty": "0.01", "avgCost": "43825.782", "realizedPnl": "0", "fees": "0.43782" }
 ```
 
-`PaperStats`: totals of the account. A closing fill is a sell fill. It is winning when its realised profit, which is after all fees, is positive. `maxDrawdown` is the largest fall of equity from an earlier peak, over the points of the equity curve. A new account's curve starts with one point at its creation time with the starting cash (ARCHITECTURE 3.7). In the example the drawdown is the fall from that first point, `"100000"`, to the point of the example `EquityPoint`, `"99999.56218"`.
+`PaperStats`: totals of the account. A closing fill is a sell fill. It is winning when its realised profit, which is after all fees, is positive. `maxDrawdown` is the largest fall of equity from an earlier peak, over the points of the equity curve. A new account's curve starts with one point at its creation time with the starting cash (ARCHITECTURE 3.7). Every count stops at 2^53 - 1. `volumeQuote` and `feesPaid` stop at `i128::MAX` raw units. In the example the drawdown is the fall from that first point, `"100000"`, to the point of the example `EquityPoint`, `"99999.56218"`, with a mark of 43782.
 
 Example `PaperStats`:
 ```json
@@ -4232,14 +4232,14 @@ Example `EquityPoint`:
 { "timeMs": 1796472130000, "equity": "99999.56218" }
 ```
 
-`JournalEntry`: one event of the account with its time. `seq` starts at 1 and rises by one with each entry.
+`JournalEntry`: one event of the account with its time. `seq` starts at 1 and rises by one with each entry, up to 2^63 - 1. `restorePaper` refuses a higher one. Past it the account still returns every event but journals none, so no `seq` appears twice.
 
 Example `JournalEntry`:
 ```json
 { "seq": "5", "timeMs": 1796472300000, "event": { "type": "estimated_changed", "orderId": "3", "estimated": true } }
 ```
 
-`PaperSnapshot`: the whole paper account. It is the format the browser stores and the format of export and import.
+`PaperSnapshot`: the whole paper account. It is the format the browser stores and the format of export and import. `restorePaper` refuses with `invalid_request` a snapshot that the account could not have written, for example `feesPaid` above `volumeQuote`, a position's `fees` above `feesPaid`, `ordersPlaced` at or above `nextOrderId`, `closingFills` above `fills`, or `winningFills` above `closingFills`. ARCHITECTURE 3.7 lists every check.
 
 | Field | Meaning |
 |---|---|
@@ -4249,10 +4249,10 @@ Example `JournalEntry`:
 | `positions` | In the order of `market`. |
 | `orders` | The open orders, by ascending `id`. A restore cancels them with the reason `restored`. |
 | `nextOrderId` | The id the next order gets. |
-| `journal` | The last entries, oldest first; at most 10 000. |
-| `journalDropped` | How many older entries were dropped. |
-| `equityCurve` | The last points, oldest first; at most 10 000. |
-| `equityCurveDropped` | How many older points were dropped. |
+| `journal` | The last entries, oldest first. At most 10 000: a longer list is refused while it is read. |
+| `journalDropped` | How many older entries were dropped. It stops at 2^53 - 1. From then on the first entry of `journal` has a seq of `journalDropped + 1` or later. |
+| `equityCurve` | The last points, oldest first. At most 10 000: a longer list is refused while it is read. |
+| `equityCurveDropped` | How many older points were dropped. It stops at 2^53 - 1. |
 | `stats` | The totals. The snapshot holds no drawdown peak. After a restore `maxDrawdown` measures new falls from the highest point of the kept `equityCurve` and of later points only (ARCHITECTURE 3.7). |
 
 Example `PaperSnapshot`:
@@ -4609,7 +4609,7 @@ The page creates one `Terminal` for each venue. A paper market and a devnet mark
 | `setActive` | both | Sets the market and timeframe that `view` shows. Paper: the market has to be in the list of `setMarkets`, and another market is `invalid_request`. The result holds the frames that change the Bitfinex subscriptions. Devnet: the result is empty; the page changes its own subscriptions on the node (section 4). |
 | `setWatchlist` | both | Sets the markets of the watchlist pane. Paper: subscribes their tickers while the subscription budget has room. Devnet: the result is empty. |
 | `onOpen` | paper | The Bitfinex socket opened. |
-| `onFrame` | paper | One text frame from the Bitfinex socket. Text that is not a known frame is ignored and never an error. A trade or a candle whose time is above 2^53 - 1 is dropped, and a frame timestamp above it is read as `null` in `BookMeta.venueTimeMs` (ARCHITECTURE 3.6, rule 6). |
+| `onFrame` | paper | One text frame from the Bitfinex socket. The page drops a frame whose `text.length` is above 2 097 152 before it calls `onFrame` (ARCHITECTURE 5.6). Text that is not a known frame is ignored and never an error. A trade or a candle whose time is above 2^53 - 1 is dropped, and a frame timestamp above it is read as `null` in `BookMeta.venueTimeMs` (ARCHITECTURE 3.6, rule 6). |
 | `onClose` | paper | The Bitfinex socket closed or failed. |
 | `reconnectDelayMs` | both | Paper: a number means that the page closes the socket and opens a new one after that many milliseconds; `null` means no action. Devnet: always `null`. |
 | `ingest` | devnet | One `MarketEvent` from the node. The page MAY pass a market frame of section 4.4 as it is; the key `seq` is ignored. |
@@ -4625,6 +4625,7 @@ The page creates one `Terminal` for each venue. A paper market and a devnet mark
 Rules
 
 - An export called on the venue it does not serve throws `invalid_request`.
+- The `nowMs` that the page passes to one `Terminal` MUST NOT decrease from one call to the next. The page takes it from `performance.timeOrigin + performance.now()`, rounded down (ARCHITECTURE 3.6 and 5.6).
 - After every call that returns a `TerminalOutput` the page writes `send` to the Bitfinex socket in order, handles `events`, and reads `reconnectDelayMs()`.
 - The paper `Terminal` holds one Bitfinex connection with at most 25 subscriptions (ARCHITECTURE 3.9). `placePaper` in a market whose subscriptions would not fit is refused with `subscription_limit`.
 - `placePaper` reports the first refusal in this order: `unknown_market`, then `subscription_limit`, then the checks of the paper account in the order of ARCHITECTURE 3.7: `quote_not_supported`, `unsupported_tif`, `post_only_needs_gtc`, `invalid_price`, `below_min_qty`, `market_not_live`, `post_only_would_cross`, `insufficient_position` for a sell or `insufficient_cash` for a buy, and `unknown_order`. A request that breaks both the subscription limit and a check of the paper account gets `subscription_limit`.
@@ -4671,12 +4672,12 @@ Paper refusals (`PaperRefusal`). `placePaper` returns them in `PaperPlaceResult.
 | `quote_not_supported` | The quote asset of the market is not the quote asset of the account. |
 | `unsupported_tif` | The time in force is `fok`. |
 | `post_only_needs_gtc` | A post-only order with a time in force other than `gtc`. |
-| `post_only_would_cross` | A post-only order would take liquidity. |
-| `below_min_qty` | The quantity is below the market's `minQty`. |
-| `invalid_price` | The limit price is not above zero. |
+| `post_only_would_cross` | A post-only order whose price is at or beyond the best visible price of the other side, even when paper orders already took that liquidity (ARCHITECTURE 3.7, fill rule 3). |
+| `below_min_qty` | The quantity is zero or below the market's `minQty`. |
+| `invalid_price` | The limit price is not above zero, or it is a sell price whose rounding to the venue's precision would pass the largest price (ARCHITECTURE 3.7). |
 | `insufficient_cash` | Cash minus reservations does not cover the order and its fee. |
 | `insufficient_position` | A sell above the position minus the quantity of open sells. |
-| `market_not_live` | A market order, a post-only order, or a limit order that would take liquidity, while the market's `FeedState` is not `live`. Any order while it is `closed`. A limit order that would not take is accepted while the market is not `live` and waits for a usable book (ARCHITECTURE 3.7, fill rule 10). |
+| `market_not_live` | A market order, a post-only order, or a limit order that would take liquidity, while the market's `FeedState` is not `live`. Any order while it is `closed`. A `gtc` limit order that would not take is accepted while the market is not `live` and waits for a usable book. An `ioc` one is cancelled with `ioc_remainder` (ARCHITECTURE 3.7, fill rule 10). |
 | `unknown_order` | `cancelPaper`: no paper order has this id. `placePaper`: the order id counter has reached 2^53 - 1, so the account takes no further order. |
 | `order_not_open` | `cancelPaper`: the order is already filled or cancelled. |
 | `subscription_limit` | The order needs Bitfinex subscriptions beyond the limit of 25. It is checked after `unknown_market` and before every other check (section 5.6). |

@@ -1,6 +1,7 @@
 //! Regression tests for the security audit, run 1: frame and token caps, fail-closed gaps,
 //! chanId reuse, checksum resync backoff, info codes before the handshake, per-frame count caps,
-//! a resync hold under a clock that steps back, and backoff on every kind of book resubscribe.
+//! a resync hold under a clock that steps back, backoff for each cause of a book resubscribe, and
+//! no backoff on any other channel.
 
 mod common;
 
@@ -461,7 +462,7 @@ fn a_resync_hold_never_outlasts_backoff_max_when_the_clock_steps_back() {
     assert_eq!(subscribes, vec![book_frame("tBTCUSD")]);
 }
 
-// ---- fix round 2: every book resubscribe counts toward the resync backoff ----------------------
+// ---- fix round 2: each cause of a book resubscribe counts toward the resync backoff -------------
 
 const MAINTENANCE_END: &str = r#"{"event":"info","code":20061,"msg":"Maintenance ended"}"#;
 
@@ -492,6 +493,34 @@ fn a_book_the_venue_keeps_unsubscribing_is_resubscribed_with_backoff() {
 
     // A matching checksum ends the run.
     v.cs(24, good_checksum());
+    assert_eq!(v.unsubscribed(24).send, vec![book_frame("tBTCUSD")]);
+}
+
+#[test]
+fn a_book_that_keeps_sending_malformed_entries_is_resubscribed_with_backoff() {
+    let mut v = live_book(17, SNAPSHOT);
+    let malformed = r#"[["x",43781,1]]"#;
+    let unsub = |chan: u64| vec![format!(r#"{{"event":"unsubscribe","chanId":{chan}}}"#)];
+
+    // The first malformed entry resubscribes at once.
+    let out = v.data(17, malformed);
+    assert_eq!(statuses(&out), resyncing("malformed_frame"));
+    assert_eq!(out.send, unsub(17));
+    assert_eq!(v.unsubscribed(17).send, vec![book_frame("tBTCUSD")]);
+    resubscribed(&mut v, 23);
+
+    // The second in a row waits backoff_min_ms (1 000).
+    let out = v.data(23, malformed);
+    assert_eq!(statuses(&out), resyncing("malformed_frame"));
+    assert_eq!(out.send, unsub(23));
+    assert!(v.unsubscribed(23).send.is_empty());
+    assert!(v.tick(999).send.is_empty());
+    assert_eq!(v.tick(1).send, vec![book_frame("tBTCUSD")]);
+    resubscribed(&mut v, 24);
+
+    // A matching checksum ends the run.
+    v.cs(24, good_checksum());
+    assert_eq!(v.data(24, malformed).send, unsub(24));
     assert_eq!(v.unsubscribed(24).send, vec![book_frame("tBTCUSD")]);
 }
 

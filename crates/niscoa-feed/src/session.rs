@@ -932,6 +932,9 @@ impl BitfinexSession {
     /// `backoff_max_ms`, so a book is never resubscribed at the venue's round-trip speed. A matching
     /// checksum ends the run. Other channels carry no checksum and are not held.
     fn count_book_resync(&mut self, key: &Key, now_ms: u64) {
+        if key.kind != Kind::Book {
+            return;
+        }
         let (min, max) = (self.backoff_min_ms, self.backoff_max_ms);
         if let Some(stream) = self.streams.get_mut(key) {
             stream.resyncs = stream.resyncs.saturating_add(1);
