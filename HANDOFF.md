@@ -30,7 +30,7 @@ These may have finished or stopped. Check `git status` before anything else.
 
 ## Next, in order
 
-1. **Put niscoa.com live.** Cloudflare Pages from this repo. Build command `cd web && pnpm install --frozen-lockfile && pnpm build`, output `web/dist`, env `NODE_VERSION=26.14.0` and `PNPM_VERSION=12.25.1`. Then DNSSEC, SPF `v=spf1 -all` and DMARC reject records.
+1. **Put niscoa.com live.** Owner decision 2026-12-06: deploy once, when the product is done, together with the node VM. Until then only keep the domain safe at the registrar. When it is time: Cloudflare Pages from this repo. Build command `cd web && pnpm install --frozen-lockfile && pnpm build`, output `web/dist`, env `NODE_VERSION=26.14.0` and `PNPM_VERSION=12.25.1`. Then DNSSEC, SPF `v=spf1 -all` and DMARC reject records.
 2. **Branch protection on `main`** (owner action on GitHub). Until it is set, CI blocks nothing.
 3. **Docs pass 3.** The crypto rulings' doc patch list plus the leftover doc notes. Open decision: does the node's clock maximum survive a restart (persist it, or narrow the text in PROTOCOL 10 and ARCHITECTURE 3.8)?
 4. **`niscoa-wallet` and `niscoa-ledger`.** Highest care. Review at maximum effort.
