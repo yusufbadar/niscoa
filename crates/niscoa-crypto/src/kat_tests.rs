@@ -22,7 +22,10 @@ use common::{FixedEntropy, counting, data_json, hex, hex_of, kat_messages, rfc80
 
 use crate::composite::message_representative;
 use crate::ctx::{AccountCtx, LABEL_ACCOUNT, LABEL_SESSION, RECOVER_CTX, SessionCtx};
-use crate::keys::{AccountPublicKey, AccountSignature, RecoveryPublicKey, RecoverySignature};
+use crate::keys::{
+    AccountPublicKey, AccountSignature, RecoveryPublicKey, RecoverySignature, SessionPublicKey,
+    SessionSignature,
+};
 use crate::{
     AccountSecret, MlDsaSet, RecoverySecret, SessionSecret, composite_verify, recovery, recovery_commit,
 };
@@ -239,6 +242,63 @@ fn typed_account(pk: &[u8], ctx: &[u8], msg: &[u8], sig: &[u8], label: &[u8]) ->
     }
 }
 
+/// The session twin of [`typed_account`].
+fn typed_session(pk: &[u8], ctx: &[u8], msg: &[u8], sig: &[u8], label: &[u8]) -> Value {
+    let (Ok(pk), Ok(sig)) = (
+        SessionPublicKey::from_bytes(pk),
+        SessionSignature::from_bytes(sig),
+    ) else {
+        return json!("InvalidLength");
+    };
+    if label != LABEL_SESSION {
+        return json!("not applicable: the typed path has no label parameter");
+    }
+    match SessionCtx::from_bytes(ctx) {
+        Some(row) => json!(pk.verify(row, msg, &sig)),
+        None => json!("not applicable: ctx is not a session row"),
+    }
+}
+
+/// A pure Ed25519 signature over `message` with `R` the identity (`01 00..00`) and `S = k a mod L`,
+/// where `a` is the secret scalar of `ed_seed` (RFC 8032 section 5.1.5) and
+/// `k = SHA-512(R || A || message) mod L`. Then `[S]B = [k]A = R + [k]A`, so RFC 8032 section 5.1.7
+/// accepts it. PROTOCOL 3.3 refuses it, because `R` does not have order L.
+fn identity_r_ed25519(ed_seed: &[u8; 32], public_key: &[u8], message: &[u8]) -> [u8; 64] {
+    use curve25519_dalek::edwards::{CompressedEdwardsY, EdwardsPoint};
+    use curve25519_dalek::scalar::Scalar;
+    let h = crate::sha512(&[ed_seed]);
+    let mut clamped: [u8; 32] = h[..32].try_into().unwrap();
+    clamped[0] &= 248;
+    clamped[31] &= 127;
+    clamped[31] |= 64;
+    let a = Scalar::from_bytes_mod_order(clamped);
+    let point_a = EdwardsPoint::mul_base(&a);
+    assert_eq!(point_a.compress().as_bytes()[..], public_key[..]);
+    let mut r = [0u8; 32];
+    r[0] = 1;
+    assert_eq!(
+        CompressedEdwardsY(r).decompress_rfc8032(),
+        Some(EdwardsPoint::default()),
+        "RFC 8032 decodes R as the identity"
+    );
+    let k = Scalar::from_bytes_mod_order_wide(&crate::sha512(&[&r, public_key, message]));
+    let s = k * a;
+    assert_eq!(
+        EdwardsPoint::mul_base(&s),
+        k * point_a,
+        "[S]B = R + [k]A with R the identity"
+    );
+    let mut sig = [0u8; 64];
+    sig[..32].copy_from_slice(&r);
+    sig[32..].copy_from_slice(s.as_bytes());
+    assert!(!crate::ed25519_verify_strict(
+        public_key.try_into().unwrap(),
+        message,
+        &sig
+    ));
+    sig
+}
+
 fn composite_reject() -> Value {
     let kat = account_kat_parts();
     // A second account key and its own signature over the same message and ctx.
@@ -253,6 +313,64 @@ fn composite_reject() -> Value {
         )
         .unwrap();
     let sig2 = sig2.as_bytes();
+    // Valid signatures by the KAT key under labels that are not one of the four listed pairs.
+    let xi: [u8; 32] = kat.xi.as_slice().try_into().unwrap();
+    let resign = |label: &[u8], ctx: &[u8]| {
+        crate::composite::testing::sign_raw(
+            MlDsaSet::MlDsa87,
+            &xi,
+            &kat.ed_seed,
+            label,
+            ctx,
+            &kat.message,
+            &mut FixedEntropy::new(&counting(0x40, 32)),
+        )
+        .unwrap()
+    };
+    let outside = resign(b"NISCOA-V1-MLDSA87-Ed25519-SHA513", b"niscoa/tx/v1");
+    let rfc65 = resign(b"COMPSIG-MLDSA65-Ed25519-SHA512", b"");
+    for (label, ctx, sig) in [
+        (
+            &b"NISCOA-V1-MLDSA87-Ed25519-SHA513"[..],
+            &b"niscoa/tx/v1"[..],
+            &outside,
+        ),
+        (b"COMPSIG-MLDSA65-Ed25519-SHA512", b"", &rfc65),
+    ] {
+        let valid = crate::composite::testing::verify_raw(
+            MlDsaSet::MlDsa87,
+            label,
+            ctx,
+            &kat.public_key,
+            &kat.message,
+            sig,
+        );
+        assert!(valid, "valid under its own label and ctx");
+    }
+    // The Ed25519 half of the KAT key with R the identity, over the KAT M'.
+    let identity_r = identity_r_ed25519(&kat.ed_seed, &kat.public_key[2592..], &kat.m_prime);
+    // A valid signature by the session key of composite/session-kat over the same message, under the
+    // session label and an account row.
+    let session = session_kat_parts();
+    let session_xi: [u8; 32] = session.xi.as_slice().try_into().unwrap();
+    let session_sig = crate::composite::testing::sign_raw(
+        MlDsaSet::MlDsa65,
+        &session_xi,
+        &session.ed_seed,
+        LABEL_SESSION,
+        b"niscoa/tx/v1",
+        &kat.message,
+        &mut FixedEntropy::new(&counting(0x40, 32)),
+    )
+    .unwrap();
+    assert!(crate::composite::testing::verify_raw(
+        MlDsaSet::MlDsa65,
+        LABEL_SESSION,
+        b"niscoa/tx/v1",
+        &session.public_key,
+        &kat.message,
+        &session_sig
+    ));
     let label = String::from_utf8(LABEL_ACCOUNT.to_vec()).unwrap();
     let base = json!({});
     let specs = vec![
@@ -355,6 +473,27 @@ fn composite_reject() -> Value {
             base.clone(),
             json!({"replace_from": {"index": 0, "hex": hex(&sig2[..4627])}}),
         ),
+        (
+            "label outside the list: a valid signature under NISCOA-V1-MLDSA87-Ed25519-SHA513",
+            "NISCOA-V1-MLDSA87-Ed25519-SHA513".to_string(),
+            "niscoa/tx/v1",
+            base.clone(),
+            json!({"replace_from": {"index": 0, "hex": hex(&outside)}}),
+        ),
+        (
+            "RFC label with another set: a valid ML-DSA-87 signature under COMPSIG-MLDSA65-Ed25519-SHA512",
+            "COMPSIG-MLDSA65-Ed25519-SHA512".to_string(),
+            "",
+            base.clone(),
+            json!({"replace_from": {"index": 0, "hex": hex(&rfc65)}}),
+        ),
+        (
+            "Ed25519 half with R the identity and S = k a mod L over M': RFC 8032 accepts it",
+            label.clone(),
+            "niscoa/tx/v1",
+            base.clone(),
+            json!({"replace_from": {"index": 4627, "hex": hex(&identity_r)}}),
+        ),
     ];
     let mut cases = Vec::new();
     for (case, label, ctx, pk_op, sig_op) in specs {
@@ -374,6 +513,41 @@ fn composite_reject() -> Value {
         cases.push(json!({
             "case": case,
             "set": "MlDsa87",
+            "label": label,
+            "ctx": ctx,
+            "public_key": pk_op,
+            "signature": sig_op,
+            "composite_verify": ok,
+            "typed_verify": typed,
+        }));
+    }
+    // The session pair of the closed list: the session label with ML-DSA-65 and a ctx that is not a
+    // session row. The key and signature replace the base bytes in full.
+    {
+        let case = "session label with a ctx outside the session rows: a valid ML-DSA-65 signature under \
+                    niscoa/tx/v1";
+        let label = String::from_utf8(LABEL_SESSION.to_vec()).unwrap();
+        let ctx = "niscoa/tx/v1";
+        let pk_op =
+            json!({"truncate_to": 1984, "replace_from": {"index": 0, "hex": hex(&session.public_key)}});
+        let sig_op = json!({"truncate_to": 3373, "replace_from": {"index": 0, "hex": hex(&session_sig)}});
+        let pk = mutate(&kat.public_key, &pk_op);
+        let sig = mutate(&kat.signature, &sig_op);
+        assert_eq!((&pk, &sig), (&session.public_key, &session_sig));
+        let ok = composite_verify(
+            MlDsaSet::MlDsa65,
+            label.as_bytes(),
+            ctx.as_bytes(),
+            &pk,
+            &kat.message,
+            &sig,
+        );
+        assert!(!ok, "{case}");
+        let typed = typed_session(&pk, ctx.as_bytes(), &kat.message, &sig, label.as_bytes());
+        assert_ne!(typed, json!(true), "{case}");
+        cases.push(json!({
+            "case": case,
+            "set": "MlDsa65",
             "label": label,
             "ctx": ctx,
             "public_key": pk_op,
@@ -408,15 +582,30 @@ fn composite_reject() -> Value {
         "created": CREATED,
         "base": "composite/account-kat case 0: public_key, message and signature. public_key and signature below \
                  are changes to those bytes: truncate_to, append (hex), xor (index, mask) and replace_from \
-                 (index, hex) apply in that order. An empty object means unchanged.",
+                 (index, hex) apply in that order. An empty object means unchanged. set is the MlDsaSet that \
+                 composite_verify is called with.",
         "second_key": {
             "xi": "seed of ACVP ML-DSA-keyGen-FIPS204 tgId 3 tcId 52",
             "ed_seed": "SECRET KEY of RFC 8032 section 7.1 TEST 2",
             "rnd": "the bytes 80 to 9f",
             "public_key": hex(other.public_key().as_bytes()),
         },
+        "valid_signatures": "The three cases whose signature is replaced in full (replace_from index 0) carry a \
+                 valid signature under their own label and ctx, rnd the bytes 40 to 5f. Two are 4691 bytes by \
+                 the base key. One is 3373 bytes by the key of composite/session-kat case 0, set MlDsa65, with \
+                 the public key replaced by that key's 1984 bytes. composite_verify refuses them because the \
+                 (label, set) pair, or for the session label the ctx, is not one of the four of PROTOCOL 3.2.",
+        "identity_r": "The case with R the identity replaces the Ed25519 half by R = 01 00..00 and S = k a mod L, \
+                 with a the secret scalar of RFC 8032 section 7.1 TEST 1 (section 5.1.5) and \
+                 k = SHA-512(R || A || M') mod L over the M' of the base. [S]B = [k]A holds, so RFC 8032 \
+                 section 5.1.7 accepts that half. PROTOCOL 3.3 refuses it because R does not have order L.",
         "cross_checked_with": [
             "fips204 0.5.0 and OpenSSL 4.1.1 reject every tampered or swapped ML-DSA half",
+            "fips204 0.5.0 and OpenSSL 4.1.1 accept the ML-DSA half of each valid_signatures case under its own \
+             label and ctx, and a Python transcription of RFC 8032 accepts its Ed25519 half \
+             (tests/differential.rs, tests/crosscheck/primitives.py)",
+            "Python transcription of RFC 8032 (tests/crosscheck/primitives.py): the cofactorless equation holds \
+             for the identity_r half over the base M', and the order L check on R refuses it",
         ],
         "cases": cases,
     })
@@ -436,8 +625,9 @@ fn write_composite_reject() {
 #[test]
 fn mixed_halves_verify_under_the_mixed_key() {
     // M' does not bind the public key (RFC 10073), so the ML-DSA half of key 1 and the Ed25519 half
-    // of key 2 over one M' form a valid signature under ml_pk1 || ed_pk2. That key has another
-    // address. Reported as a note, not a failure.
+    // of key 2 over one M' form a valid signature under ml_pk1 || ed_pk2. Ruling 25 and PROTOCOL 3.5:
+    // this is expected and harmless. The mixed key has another address, and every signed structure
+    // names its signer, so the signature never counts for key 1 or key 2.
     let kat = account_kat_parts();
     let other = AccountSecret::from_seed(&seed64(&[9; 32], &[8; 32]));
     let sig2 = other

@@ -19,8 +19,6 @@ niscoa-crypto = { workspace = true }
 niscoa-wallet = { workspace = true }
 
 hex = { workspace = true }
-# Framing of the append-only block log. Signed and hashed bytes use the canonical encoding instead.
-postcard = { workspace = true }
 serde = { workspace = true }
 thiserror = { workspace = true }
 

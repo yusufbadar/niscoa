@@ -1436,8 +1436,8 @@
         "MixedOrderPublicKey"
       ],
       "id": "wycheproof tcId 160",
-      "ours": "accept",
-      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has mixed order (PROTOCOL 3.3, order L)",
       "upstream": "acceptable"
     },
     {
@@ -1445,8 +1445,8 @@
         "MixedOrderPublicKey"
       ],
       "id": "wycheproof tcId 161",
-      "ours": "accept",
-      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has mixed order (PROTOCOL 3.3, order L)",
       "upstream": "acceptable"
     },
     {
@@ -1454,8 +1454,8 @@
         "MixedOrderPublicKey"
       ],
       "id": "wycheproof tcId 162",
-      "ours": "accept",
-      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has mixed order (PROTOCOL 3.3, order L)",
       "upstream": "acceptable"
     },
     {
@@ -1463,8 +1463,8 @@
         "MixedOrderPublicKey"
       ],
       "id": "wycheproof tcId 163",
-      "ours": "accept",
-      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has mixed order (PROTOCOL 3.3, order L)",
       "upstream": "acceptable"
     },
     {
@@ -1472,8 +1472,8 @@
         "MixedOrderPublicKey"
       ],
       "id": "wycheproof tcId 164",
-      "ours": "accept",
-      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has mixed order (PROTOCOL 3.3, order L)",
       "upstream": "acceptable"
     },
     {
@@ -1481,8 +1481,8 @@
         "MixedOrderPublicKey"
       ],
       "id": "wycheproof tcId 165",
-      "ours": "accept",
-      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has mixed order (PROTOCOL 3.3, order L)",
       "upstream": "acceptable"
     },
     {
@@ -1490,8 +1490,8 @@
         "MixedOrderPublicKey"
       ],
       "id": "wycheproof tcId 166",
-      "ours": "accept",
-      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has mixed order (PROTOCOL 3.3, order L)",
       "upstream": "acceptable"
     },
     {
@@ -1499,8 +1499,8 @@
         "MixedOrderPublicKey"
       ],
       "id": "wycheproof tcId 167",
-      "ours": "accept",
-      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has mixed order (PROTOCOL 3.3, order L)",
       "upstream": "acceptable"
     },
     {
@@ -1508,8 +1508,8 @@
         "MixedOrderPublicKey"
       ],
       "id": "wycheproof tcId 168",
-      "ours": "accept",
-      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has mixed order (PROTOCOL 3.3, order L)",
       "upstream": "acceptable"
     },
     {
@@ -1517,8 +1517,8 @@
         "MixedOrderPublicKey"
       ],
       "id": "wycheproof tcId 169",
-      "ours": "accept",
-      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has mixed order (PROTOCOL 3.3, order L)",
       "upstream": "acceptable"
     },
     {
@@ -1526,8 +1526,8 @@
         "MixedOrderPublicKey"
       ],
       "id": "wycheproof tcId 170",
-      "ours": "accept",
-      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has mixed order (PROTOCOL 3.3, order L)",
       "upstream": "acceptable"
     },
     {
@@ -1535,8 +1535,8 @@
         "MixedOrderPublicKey"
       ],
       "id": "wycheproof tcId 171",
-      "ours": "accept",
-      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has mixed order (PROTOCOL 3.3, order L)",
       "upstream": "acceptable"
     },
     {
@@ -1544,8 +1544,8 @@
         "MixedOrderPublicKey"
       ],
       "id": "wycheproof tcId 172",
-      "ours": "accept",
-      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has mixed order (PROTOCOL 3.3, order L)",
       "upstream": "acceptable"
     },
     {
@@ -1553,8 +1553,8 @@
         "MixedOrderPublicKey"
       ],
       "id": "wycheproof tcId 173",
-      "ours": "accept",
-      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has mixed order (PROTOCOL 3.3, order L)",
       "upstream": "acceptable"
     },
     {
@@ -1562,8 +1562,8 @@
         "MixedOrderPublicKey"
       ],
       "id": "wycheproof tcId 174",
-      "ours": "accept",
-      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has mixed order (PROTOCOL 3.3, order L)",
       "upstream": "acceptable"
     },
     {
@@ -1571,8 +1571,8 @@
         "MixedOrderPublicKey"
       ],
       "id": "wycheproof tcId 175",
-      "ours": "accept",
-      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has mixed order (PROTOCOL 3.3, order L)",
       "upstream": "acceptable"
     },
     {
@@ -1580,8 +1580,8 @@
         "MixedOrderPublicKey"
       ],
       "id": "wycheproof tcId 176",
-      "ours": "accept",
-      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has mixed order (PROTOCOL 3.3, order L)",
       "upstream": "acceptable"
     },
     {
@@ -1589,8 +1589,8 @@
         "MixedOrderPublicKey"
       ],
       "id": "wycheproof tcId 177",
-      "ours": "accept",
-      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has mixed order (PROTOCOL 3.3, order L)",
       "upstream": "acceptable"
     },
     {
@@ -1598,8 +1598,8 @@
         "MixedOrderPublicKey"
       ],
       "id": "wycheproof tcId 178",
-      "ours": "accept",
-      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has mixed order (PROTOCOL 3.3, order L)",
       "upstream": "acceptable"
     },
     {
@@ -1607,8 +1607,8 @@
         "MixedOrderPublicKey"
       ],
       "id": "wycheproof tcId 179",
-      "ours": "accept",
-      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has mixed order (PROTOCOL 3.3, order L)",
       "upstream": "acceptable"
     },
     {
@@ -1616,8 +1616,8 @@
         "MixedOrderPublicKey"
       ],
       "id": "wycheproof tcId 180",
-      "ours": "accept",
-      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has mixed order (PROTOCOL 3.3, order L)",
       "upstream": "acceptable"
     },
     {
@@ -1910,8 +1910,8 @@
     },
     {
       "id": "speccheck case 3",
-      "ours": "accept",
-      "rule": null,
+      "ours": "reject",
+      "rule": "upstream accept, ours reject: A and R have mixed order (PROTOCOL 3.3, order L)",
       "upstream": "accept (Dalek strict and LibSodium rows)"
     },
     {
@@ -1963,7 +1963,10 @@
       "upstream": "reject (Dalek strict and LibSodium rows)"
     }
   ],
-  "differences": 29,
+  "cross_checked_with": [
+    "Python transcription of RFC 8032 section 5.1.3 decoding and edwards25519 arithmetic, with A and R of order L, S below L and the cofactorless equation (tests/crosscheck/primitives.py): it gives ours for every case, from the Wycheproof bytes by tcId with the key of its group and the ed25519-speccheck bytes by index"
+  ],
+  "differences": 30,
   "name": "ed25519/edge-cases",
   "note": "Bytes are in tests/data. Wrong signature lengths are rejected before any curve work, as the composite and SolanaRaw verifiers do. rule is set where our result differs from the upstream valid or invalid result, or where upstream says acceptable.",
   "protocol": "PROTOCOL 3.3 and 13",

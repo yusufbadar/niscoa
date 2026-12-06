@@ -57,15 +57,26 @@ pub(crate) fn message_representative(label: &[u8], ctx: &[u8], message: &[u8]) -
     Some(out)
 }
 
+/// The Label of RFC 10073 for ML-DSA-44 with Ed25519.
+const LABEL_RFC_MLDSA44: &[u8] = b"COMPSIG-MLDSA44-Ed25519-SHA512";
+/// The Label of RFC 10073 for ML-DSA-65 with Ed25519.
+const LABEL_RFC_MLDSA65: &[u8] = b"COMPSIG-MLDSA65-Ed25519-SHA512";
+
 /// Verifies `signature` over `message` under `public_key`, with RFC 10073 `label` and `ctx`.
 ///
-/// This is the generic combiner. It accepts an empty ctx and any label up to 255 bytes, so the
-/// RFC 10073 vectors run through it. Lengths must be exact for `set`: ML-DSA-44 1312 + 32 and
+/// It accepts four (label, set) pairs only (PROTOCOL 3.2):
+/// - the account label with ML-DSA-87 and a `ctx` that is an account row of the registry,
+/// - the session label with ML-DSA-65 and a `ctx` that is a session row of the registry,
+/// - `COMPSIG-MLDSA44-Ed25519-SHA512` with ML-DSA-44 and any `ctx` of 0 to 255 bytes,
+/// - `COMPSIG-MLDSA65-Ed25519-SHA512` with ML-DSA-65 and any `ctx` of 0 to 255 bytes.
+///
+/// Every other input returns false, even with a valid signature. RFC 10073 section 2.2 fixes one
+/// Label for each composite algorithm, so the label is never a runtime choice. The two RFC pairs
+/// exist for the RFC 10073 test vectors. Lengths must be exact for `set`: ML-DSA-44 1312 + 32 and
 /// 2420 + 64, ML-DSA-65 1952 + 32 and 3309 + 64, ML-DSA-87 2592 + 32 and 4627 + 64.
 ///
-/// With one of the two Niscoa labels it applies PROTOCOL 3.2: the set must be the one of that
-/// label (87 for the account label, 65 for the session label) and `ctx` must be a registry row
-/// of that key type. Otherwise it returns false.
+/// Ledger, node and wallet code use the typed verifiers instead. A CI check keeps this function
+/// out of those crates.
 ///
 /// Never panics. Returns false for any malformed input.
 pub fn composite_verify(
@@ -76,10 +87,14 @@ pub fn composite_verify(
     message: &[u8],
     signature: &[u8],
 ) -> bool {
-    if label == LABEL_ACCOUNT && (set != MlDsaSet::MlDsa87 || AccountCtx::from_bytes(ctx).is_none()) {
-        return false;
-    }
-    if label == LABEL_SESSION && (set != MlDsaSet::MlDsa65 || SessionCtx::from_bytes(ctx).is_none()) {
+    let listed = match set {
+        MlDsaSet::MlDsa44 => label == LABEL_RFC_MLDSA44,
+        MlDsaSet::MlDsa65 => {
+            (label == LABEL_SESSION && SessionCtx::from_bytes(ctx).is_some()) || label == LABEL_RFC_MLDSA65
+        }
+        MlDsaSet::MlDsa87 => label == LABEL_ACCOUNT && AccountCtx::from_bytes(ctx).is_some(),
+    };
+    if !listed {
         return false;
     }
     match set {
@@ -154,21 +169,24 @@ fn sign<P: MlDsaParams>(
     message: &[u8],
     rng: &mut dyn Entropy,
 ) -> Result<Vec<u8>, CryptoError> {
-    let rnd = draw::<32>(rng)?;
-    let m_prime = message_representative(label, ctx, message).ok_or(CryptoError::SelfCheckFailed)?;
-    let ml_sig = ExpandedSigningKey::<P>::from_seed(xi.into())
-        .sign_randomized(&m_prime, label, &mut OneShot::new(&rnd))
-        .map_err(|_| CryptoError::SelfCheckFailed)?
-        .encode();
-    let ed_sig = ed25519::sign::sign(ed_seed, &m_prime);
-    let mut out = Vec::with_capacity(ml_sig.len().saturating_add(ED_SIG));
-    out.extend_from_slice(&ml_sig);
-    out.extend_from_slice(&ed_sig);
-    if verify::<P>(label, ctx, public_key, message, &out) {
-        Ok(out)
-    } else {
-        Err(CryptoError::SelfCheckFailed)
-    }
+    // The account and session signers both end here. The larger size covers both.
+    crate::scrub::scrubbed::<{ crate::scrub::ACCOUNT_SIGN }, _>(|| {
+        let rnd = draw::<32>(rng)?;
+        let m_prime = message_representative(label, ctx, message).ok_or(CryptoError::SelfCheckFailed)?;
+        let ml_sig = ExpandedSigningKey::<P>::from_seed(xi.into())
+            .sign_randomized(&m_prime, label, &mut OneShot::new(&rnd))
+            .map_err(|_| CryptoError::SelfCheckFailed)?
+            .encode();
+        let ed_sig = ed25519::sign::sign(ed_seed, &m_prime);
+        let mut out = Vec::with_capacity(ml_sig.len().saturating_add(ED_SIG));
+        out.extend_from_slice(&ml_sig);
+        out.extend_from_slice(&ed_sig);
+        if verify::<P>(label, ctx, public_key, message, &out) {
+            Ok(out)
+        } else {
+            Err(CryptoError::SelfCheckFailed)
+        }
+    })
 }
 
 /// The account public key of a 64-byte composite seed.
@@ -223,7 +241,6 @@ pub(crate) fn session_sign(
     SessionSignature::from_bytes(&sig).map_err(|_| CryptoError::SelfCheckFailed)
 }
 
-#[allow(dead_code)] // called by the protocol functions of the encoding slice
 impl AccountPublicKey {
     /// Verifies an account signature under a registry row (PROTOCOL 3.3).
     pub(crate) fn verify(&self, ctx: AccountCtx, message: &[u8], signature: &AccountSignature) -> bool {
@@ -237,7 +254,6 @@ impl AccountPublicKey {
     }
 }
 
-#[allow(dead_code)] // called by the protocol functions of the encoding slice
 impl SessionPublicKey {
     /// Verifies a session signature under a registry row (PROTOCOL 3.3).
     pub(crate) fn verify(&self, ctx: SessionCtx, message: &[u8], signature: &SessionSignature) -> bool {
@@ -263,6 +279,22 @@ pub(crate) mod testing {
             MlDsaSet::MlDsa44 => public_key::<MlDsa44, 1344>(xi, ed_seed).to_vec(),
             MlDsaSet::MlDsa65 => public_key::<MlDsa65, 1984>(xi, ed_seed).to_vec(),
             MlDsaSet::MlDsa87 => public_key::<MlDsa87, 2624>(xi, ed_seed).to_vec(),
+        }
+    }
+
+    /// Verifies under any label and ctx, without the closed list of [`composite_verify`].
+    pub(crate) fn verify_raw(
+        set: MlDsaSet,
+        label: &[u8],
+        ctx: &[u8],
+        public_key: &[u8],
+        message: &[u8],
+        signature: &[u8],
+    ) -> bool {
+        match set {
+            MlDsaSet::MlDsa44 => verify::<MlDsa44>(label, ctx, public_key, message, signature),
+            MlDsaSet::MlDsa65 => verify::<MlDsa65>(label, ctx, public_key, message, signature),
+            MlDsaSet::MlDsa87 => verify::<MlDsa87>(label, ctx, public_key, message, signature),
         }
     }
 
@@ -332,16 +364,58 @@ mod tests {
     }
 
     #[test]
-    fn every_set_signs_and_verifies_with_any_label() {
-        for set in [MlDsaSet::MlDsa44, MlDsaSet::MlDsa65, MlDsaSet::MlDsa87] {
-            let xi = [1u8; 32];
-            let ed = [2u8; 32];
+    fn only_the_four_label_and_set_pairs_verify() {
+        let xi = [1u8; 32];
+        let ed = [2u8; 32];
+        let rfc44: &[u8] = b"COMPSIG-MLDSA44-Ed25519-SHA512";
+        let rfc65: &[u8] = b"COMPSIG-MLDSA65-Ed25519-SHA512";
+        let sign = |set, label: &[u8], ctx: &[u8]| {
             let pk = public_key_of(set, &xi, &ed);
-            let label = b"COMPSIG-MLDSA65-Ed25519-SHA512";
-            let sig = sign_raw(set, &xi, &ed, label, b"", b"msg", &mut Counter::new(b"t")).unwrap();
-            assert!(composite_verify(set, label, b"", &pk, b"msg", &sig));
+            let sig = sign_raw(set, &xi, &ed, label, ctx, b"msg", &mut Counter::new(b"t")).unwrap();
+            (pk, sig)
+        };
+        let long_ctx = [7u8; 255];
+        let pairs: [(&[u8], MlDsaSet, &[u8]); 5] = [
+            (LABEL_ACCOUNT, MlDsaSet::MlDsa87, AccountCtx::Tx.bytes()),
+            (LABEL_SESSION, MlDsaSet::MlDsa65, SessionCtx::Order.bytes()),
+            (rfc44, MlDsaSet::MlDsa44, b""),
+            (rfc65, MlDsaSet::MlDsa65, b""),
+            (rfc65, MlDsaSet::MlDsa65, &long_ctx),
+        ];
+        for (label, set, ctx) in pairs {
+            let (pk, sig) = sign(set, label, ctx);
+            assert!(composite_verify(set, label, ctx, &pk, b"msg", &sig));
             assert!(!composite_verify(set, label, b"x", &pk, b"msg", &sig));
-            assert!(!composite_verify(set, &label[1..], b"", &pk, b"msg", &sig));
+            assert!(!composite_verify(set, label, ctx, &pk, b"msh", &sig));
+        }
+        // A valid signature under a label outside the list.
+        let outside: [&[u8]; 3] = [
+            b"COMPSIG-MLDSA87-Ed25519-SHA512",
+            b"NISCOA-V1-MLDSA87-Ed25519-SHA513",
+            b"",
+        ];
+        for set in [MlDsaSet::MlDsa44, MlDsaSet::MlDsa65, MlDsaSet::MlDsa87] {
+            for label in outside {
+                let (pk, sig) = sign(set, label, b"");
+                assert!(!composite_verify(set, label, b"", &pk, b"msg", &sig));
+            }
+        }
+        // A valid signature under an RFC label or a Niscoa label with another set.
+        for (label, set) in [
+            (rfc44, MlDsaSet::MlDsa65),
+            (rfc44, MlDsaSet::MlDsa87),
+            (rfc65, MlDsaSet::MlDsa44),
+            (rfc65, MlDsaSet::MlDsa87),
+        ] {
+            let (pk, sig) = sign(set, label, b"");
+            assert!(!composite_verify(set, label, b"", &pk, b"msg", &sig));
+        }
+        for (label, set, ctx) in [
+            (LABEL_ACCOUNT, MlDsaSet::MlDsa65, AccountCtx::Tx.bytes()),
+            (LABEL_SESSION, MlDsaSet::MlDsa87, SessionCtx::Order.bytes()),
+        ] {
+            let (pk, sig) = sign(set, label, ctx);
+            assert!(!composite_verify(set, label, ctx, &pk, b"msg", &sig));
         }
     }
 
@@ -440,8 +514,30 @@ mod tests {
             // The check without the registry rule accepts them, so the rule is what refuses them.
             assert!(verify::<MlDsa87>(LABEL_ACCOUNT, ctx, &pk, b"m", &sig));
         }
-        // The account label with a 65 key is refused before any verification.
+        // The same for the session label: ML-DSA-65 and a session row only (PROTOCOL 3.2).
         let pk65 = public_key_of(MlDsaSet::MlDsa65, &xi, &ed);
+        for ctx in [&b""[..], b"niscoa/tx/v1", b"niscoa/other/v1"] {
+            let sig = sign_raw(
+                MlDsaSet::MlDsa65,
+                &xi,
+                &ed,
+                LABEL_SESSION,
+                ctx,
+                b"m",
+                &mut Counter::new(b"z"),
+            )
+            .unwrap();
+            assert!(!composite_verify(
+                MlDsaSet::MlDsa65,
+                LABEL_SESSION,
+                ctx,
+                &pk65,
+                b"m",
+                &sig
+            ));
+            assert!(verify::<MlDsa65>(LABEL_SESSION, ctx, &pk65, b"m", &sig));
+        }
+        // The account label with a 65 key is refused before any verification.
         let sig65 = sign_raw(
             MlDsaSet::MlDsa65,
             &xi,

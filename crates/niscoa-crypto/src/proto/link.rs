@@ -61,8 +61,9 @@ impl Canonical for LegacyScheme {
 /// | `Solana` | `solana:` then the base58 public key (Bitcoin alphabet) |
 ///
 /// FromStr is exact: it accepts the normalised text only. The other user spellings of PROTOCOL
-/// 9.2 (no prefix, upper case, EIP-55) are converted by `niscoa-wallet`, which should write the
-/// result with this type's Display so that one implementation of the normalised text exists.
+/// 9.2 (no prefix, upper case, EIP-55) are converted by `niscoa-wallet`, which builds the
+/// `LegacyId` from bytes and MUST NOT write the normalised text itself. This crate owns that text,
+/// so the ledger, the wallet and JSON never disagree on an identity.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum LegacyId {
     /// An EVM account: the 20-byte address.
@@ -115,6 +116,7 @@ impl LegacyId {
     }
 }
 
+/// The normalised text of PROTOCOL 9.2. The only writer of that text.
 impl fmt::Display for LegacyId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -141,7 +143,9 @@ impl fmt::Debug for LegacyId {
     }
 }
 
-/// The text is not the normalised text of a legacy identity.
+/// The text is not the normalised text of a legacy identity (PROTOCOL 9.2).
+///
+/// The error of the exact FromStr of [`LegacyId`]. It carries nothing and has no NCE.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 #[error("not the normalised text of a legacy identity")]
 pub struct ParseLegacyIdError;
@@ -175,6 +179,7 @@ fn parse_solana(text: &str) -> Option<LegacyId> {
     (bs58::encode(pubkey).into_string() == text).then_some(LegacyId::Solana { pubkey })
 }
 
+/// Accepts the normalised text of PROTOCOL 9.2 only, so `parse` then `to_string` gives the input.
 impl FromStr for LegacyId {
     type Err = ParseLegacyIdError;
 
@@ -192,12 +197,14 @@ impl FromStr for LegacyId {
     }
 }
 
+/// JSON is the normalised text of PROTOCOL 9.2, written by Display.
 impl Serialize for LegacyId {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         s.collect_str(self)
     }
 }
 
+/// JSON is the normalised text of PROTOCOL 9.2, read by FromStr.
 impl<'de> Deserialize<'de> for LegacyId {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         d.deserialize_str(hexfmt::StrVisitor {
@@ -224,34 +231,82 @@ impl Canonical for LegacyId {
     }
 }
 
-/// The origin grammar of PROTOCOL 9.3: `http://` or `https://`, a host of 1 to 253 bytes from
-/// `a-z`, `0-9`, `.` and `-`, then optionally `:` and a port of 1 to 5 digits without a leading
-/// zero. No path, no trailing slash, no upper case, at most 128 bytes.
+/// The origin grammar of PROTOCOL 9.3: a scheme, a host and an optional port, at most 128 bytes.
 ///
-/// A port of `0` is refused: its first digit is a zero. A port above 65535 such as `99999` passes,
-/// as the grammar is written.
+/// - The scheme is `https://` or `http://`. `http://` is allowed only when the host is
+///   `localhost` or an IPv4 address in 127.0.0.0/8, a loopback host of W3C Secure Contexts.
+/// - The host is a dotted-quad IPv4 address, four numbers from 0 to 255 without leading zeros, or
+///   a DNS name of at most 253 bytes. Its labels are 1 to 63 bytes of `a-z`, `0-9` and `-`, none
+///   starts or ends with `-`, and the last one starts with a letter.
+/// - The port is `:` and a number from 1 to 65535 without a leading zero, and not the default
+///   port of the scheme (80 for http, 443 for https).
+/// - No path, no trailing slash.
+///
+/// Every origin then has one spelling, so string equality is origin equality, as the WHATWG URL
+/// Standard serialises origins.
 pub(crate) fn is_origin(text: &str) -> bool {
     if text.len() > super::MAX_ORIGIN_BYTES {
         return false;
     }
-    let Some(rest) = text
-        .strip_prefix("https://")
-        .or_else(|| text.strip_prefix("http://"))
-    else {
+    let (secure, rest) = if let Some(rest) = text.strip_prefix("https://") {
+        (true, rest)
+    } else if let Some(rest) = text.strip_prefix("http://") {
+        (false, rest)
+    } else {
         return false;
     };
     let (host, port) = match rest.split_once(':') {
         Some((host, port)) => (host, Some(port)),
         None => (rest, None),
     };
-    let host_ok = (1..=253).contains(&host.len())
-        && host
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'.' || b == b'-');
-    let port_ok = port.is_none_or(|p| {
-        (1..=5).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_digit()) && !p.starts_with('0')
+    let ipv4 = ipv4_octets(host);
+    let host_ok = ipv4.is_some() || is_dns_name(host);
+    let loopback = host == "localhost" || matches!(ipv4, Some([127, ..]));
+    let default_port = if secure { 443 } else { 80 };
+    let port_ok = port.is_none_or(|p| port_number(p).is_some_and(|n| n != default_port));
+    host_ok && (secure || loopback) && port_ok
+}
+
+/// 1 to `max_digits` ASCII digits without a leading zero. A lone `0` is allowed.
+fn decimal(text: &str, max_digits: usize) -> Option<u32> {
+    let digits = !text.is_empty() && text.len() <= max_digits && text.bytes().all(|b| b.is_ascii_digit());
+    if !digits || (text.len() > 1 && text.starts_with('0')) {
+        return None;
+    }
+    text.parse().ok()
+}
+
+/// A dotted-quad IPv4 address: four numbers from 0 to 255 without leading zeros.
+fn ipv4_octets(host: &str) -> Option<[u8; 4]> {
+    let mut out = [0u8; 4];
+    let mut parts = host.split('.');
+    for octet in &mut out {
+        *octet = u8::try_from(decimal(parts.next()?, 3)?).ok()?;
+    }
+    parts.next().is_none().then_some(out)
+}
+
+/// A port from 1 to 65535 without a leading zero.
+fn port_number(text: &str) -> Option<u16> {
+    u16::try_from(decimal(text, 5)?).ok().filter(|n| *n != 0)
+}
+
+/// A DNS name of at most 253 bytes. Labels of 1 to 63 bytes of `a-z`, `0-9` and `-`, none starts or
+/// ends with `-`, and the last label starts with a letter.
+fn is_dns_name(host: &str) -> bool {
+    let labels_ok = host.split('.').all(|label| {
+        (1..=63).contains(&label.len())
+            && label
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+            && !label.starts_with('-')
+            && !label.ends_with('-')
     });
-    host_ok && port_ok
+    let last_ok = host
+        .rsplit('.')
+        .next()
+        .is_some_and(|last| last.starts_with(|c: char| c.is_ascii_lowercase()));
+    (1..=253).contains(&host.len()) && labels_ok && last_ok
 }
 
 /// `string(128)` that is an origin: the length first (`TooLong`), then the grammar
@@ -466,18 +521,37 @@ mod tests {
 
     #[test]
     fn origin_grammar() {
+        let label63 = format!("https://{}.example", "a".repeat(63));
+        // 8 + 59 + 1 + 60 = 128 bytes, two labels below 64 bytes.
+        let longest = format!("https://{}.{}", "a".repeat(59), "b".repeat(60));
+        assert_eq!(longest.len(), 128);
         for ok in [
-            "http://localhost:8787",
+            // The devnet defaults (ChainParams::devnet and the node configuration).
             "http://127.0.0.1:8787",
-            "https://niscoa.example",
-            "http://a",
+            "http://localhost:5173",
+            "http://localhost:8787",
+            "http://localhost",
             "http://localhost:1",
-            "http://localhost:99999",
+            "http://localhost:443",
+            "http://localhost:65535",
+            "http://127.255.255.255",
+            "https://niscoa.example",
+            "https://niscoa.example:8443",
+            "https://niscoa.example:80",
+            "https://a",
+            "https://x-1.y2.example",
+            "https://1.2.3.4",
+            "https://0.0.0.0",
+            "https://255.255.255.255:1",
+            "https://a1.b",
+            label63.as_str(),
+            longest.as_str(),
         ] {
             assert!(is_origin(ok), "{ok}");
         }
-        let long_host = format!("http://{}", "a".repeat(122));
-        assert_eq!(long_host.len(), 129);
+        let long = format!("https://{}.{}", "a".repeat(59), "b".repeat(61));
+        assert_eq!(long.len(), 129);
+        let label64 = format!("https://{}.example", "a".repeat(64));
         for bad in [
             "",
             "localhost:8787",
@@ -488,21 +562,54 @@ mod tests {
             "http://localhost:8787/",
             "http://localhost/path",
             "http://",
+            "https://",
             "http://:8787",
             "http://localhost:",
             "http://localhost:0",
             "http://localhost:08787",
             "http://localhost:123456",
+            "http://localhost:99999",
+            "http://localhost:65536",
+            "http://127.0.0.1:80443",
             "http://localhost:87a7",
             "http://localhost:8787:1",
             "http://local_host",
             "http://localhost ",
             "http://user@localhost",
-            long_host.as_str(),
+            // The default port of the scheme.
+            "http://localhost:80",
+            "http://127.0.0.1:80",
+            "https://example.com:443",
+            // http only on a loopback host.
+            "http://a",
+            "http://example.com",
+            "http://niscoa.example:8787",
+            "http://128.0.0.1",
+            "http://10.0.0.1:8787",
+            "http://localhost.example",
+            "http://localhost.",
+            // Labels.
+            "https://example..com",
+            "https://.example.com",
+            "https://example.com.",
+            "https://-a.example",
+            "https://a-.example",
+            "https://a.-b",
+            label64.as_str(),
+            // The last label starts with a letter unless the host is an IPv4 address.
+            "https://127.1",
+            "https://example.123",
+            "https://example.1a",
+            "https://1.2.3",
+            "https://1.2.3.4.5",
+            "https://256.1.1.1",
+            "https://1.2.3.04",
+            "https://01.2.3.4",
+            "https://1.2.3.4.",
+            "http://127.0.0.01:8787",
+            long.as_str(),
         ] {
             assert!(!is_origin(bad), "{bad}");
         }
-        let longest = format!("http://{}", "a".repeat(121));
-        assert!(is_origin(&longest));
     }
 }

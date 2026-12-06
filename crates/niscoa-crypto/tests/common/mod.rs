@@ -1,5 +1,6 @@
 //! Shared helpers for the integration tests: paths, hex and base64, test entropy, and the vector
-//! loader. Other slices add their own `tests/common_<slice>/mod.rs` instead of editing this file.
+//! loader. `keys` holds the text parsers and second implementations of the keys slice, `encoding`
+//! the fixtures of the encoding slice.
 #![allow(dead_code)]
 #![allow(
     clippy::unwrap_used,
@@ -24,10 +25,14 @@ pub fn data_path(rel: &str) -> PathBuf {
         .join(rel)
 }
 
+/// `tests/data/<rel>` as text.
+pub fn data_text(rel: &str) -> String {
+    std::fs::read_to_string(data_path(rel)).unwrap_or_else(|e| panic!("{rel}: {e}"))
+}
+
 /// `tests/data/<rel>` parsed as JSON.
 pub fn data_json(rel: &str) -> Value {
-    let text = std::fs::read_to_string(data_path(rel)).unwrap_or_else(|e| panic!("{rel}: {e}"));
-    serde_json::from_str(&text).unwrap_or_else(|e| panic!("{rel}: {e}"))
+    serde_json::from_str(&data_text(rel)).unwrap_or_else(|e| panic!("{rel}: {e}"))
 }
 
 /// `tests/vectors/<name with / replaced by .>.json`.
@@ -275,5 +280,7 @@ pub fn m_prime(label: &[u8], ctx: &[u8], message: &[u8]) -> Vec<u8> {
 pub const LABEL_ACCOUNT: &[u8] = b"NISCOA-V1-MLDSA87-Ed25519-SHA512";
 pub const LABEL_SESSION: &[u8] = b"NISCOA-V1-MLDSA65-Ed25519-SHA512";
 
+pub mod encoding;
 pub mod kat_messages;
+pub mod keys;
 pub mod rfc8032;

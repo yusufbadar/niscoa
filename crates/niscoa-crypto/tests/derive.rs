@@ -10,7 +10,6 @@
 )]
 
 mod common;
-mod common_keys;
 
 use hkdf::Hkdf;
 use niscoa_crypto::derive::{
@@ -20,8 +19,8 @@ use niscoa_crypto::{AccountSecret, RecoverySecret};
 use serde_json::{Value, json};
 use sha2::Sha512;
 
-use common::{DATE, check_vector, hex, write_vector};
-use common_keys::{data_json, hkdf_sha512};
+use common::keys::hkdf_sha512;
+use common::{DATE, check_vector, data_json, hex, write_vector};
 
 /// The two worked examples printed in PROTOCOL 6.1, copied from the text.
 const PROTOCOL_EXAMPLE_0_0: &str = "6e6973636f612f76312f000000002f000000002f6d6c64736138372f7869";
@@ -215,7 +214,7 @@ fn debug_of_derived_secrets_is_the_type_name() {
 }
 
 /// Wycheproof `hkdf_sha512_test.json` through the pinned `hkdf` and through the independent HKDF
-/// of `common_keys`, so the second implementation is itself checked against published data.
+/// of `common::keys`, so the second implementation is itself checked against published data.
 #[test]
 fn wycheproof_hkdf_sha512() {
     let file = data_json("wycheproof/hkdf_sha512_test.json");
@@ -274,9 +273,4 @@ fn no_reserved_label_and_no_kem() {
             "Cargo.toml declares {dep}"
         );
     }
-}
-
-#[test]
-fn upstream_copies_of_the_keys_slice_are_unchanged() {
-    common_keys::check_upstream_copies();
 }

@@ -75,24 +75,32 @@ pub fn info(account_index: u32, generation: u32, label: &str) -> Vec<u8> {
 
 /// The account secret `xi || ed_seed` at `account_generation` (PROTOCOL 6.1, 6.2).
 pub fn account_secret(seed: &[u8; 64], account_index: u32, account_generation: u32) -> AccountSecret {
-    let mut secret = Zeroizing::new([0u8; 64]);
-    account_seed_into(seed, account_index, account_generation, &mut secret);
-    AccountSecret::from_seed(&secret)
+    crate::scrub::scrubbed::<{ crate::scrub::ACCOUNT_FROM_SEED }, _>(|| {
+        let mut secret = Zeroizing::new([0u8; 64]);
+        account_seed_into(seed, account_index, account_generation, &mut secret);
+        AccountSecret::from_seed(&secret)
+    })
 }
 
 /// The recovery secret `SK.seed || SK.prf || PK.seed` at `recovery_generation` (PROTOCOL 6.1,
 /// 6.2). Computing its public key builds a full SLH-DSA top tree.
 pub fn recovery_secret(seed: &[u8; 64], account_index: u32, recovery_generation: u32) -> RecoverySecret {
-    let mut secret = Zeroizing::new([0u8; 96]);
-    recovery_seed_into(seed, account_index, recovery_generation, &mut secret);
-    RecoverySecret::from_seed(&secret)
+    crate::scrub::scrubbed::<{ crate::scrub::RECOVERY_FROM_SEED }, _>(|| {
+        let mut secret = Zeroizing::new([0u8; 96]);
+        recovery_seed_into(seed, account_index, recovery_generation, &mut secret);
+        RecoverySecret::from_seed(&secret)
+    })
 }
 
 fn account_seed_into(seed: &[u8; 64], account_index: u32, generation: u32, out: &mut [u8; 64]) {
     let prk = extract(seed);
-    let (xi, ed_seed) = out.split_at_mut(32);
-    expand(&prk, Label::MlDsa87Xi, account_index, generation, xi);
-    expand(&prk, Label::Ed25519Seed, account_index, generation, ed_seed);
+    let mut xi = Zeroizing::new([0u8; 32]);
+    let mut ed_seed = Zeroizing::new([0u8; 32]);
+    expand(&prk, Label::MlDsa87Xi, account_index, generation, &mut xi);
+    expand(&prk, Label::Ed25519Seed, account_index, generation, &mut ed_seed);
+    for (o, b) in out.iter_mut().zip(xi.iter().chain(ed_seed.iter())) {
+        *o = *b;
+    }
 }
 
 fn recovery_seed_into(seed: &[u8; 64], account_index: u32, generation: u32, out: &mut [u8; 96]) {
@@ -107,12 +115,26 @@ fn extract(seed: &[u8; 64]) -> Hkdf<Sha512> {
     hkdf
 }
 
-/// HKDF-Expand under one of the three labels, `L` = `out.len()`.
-fn expand(prk: &Hkdf<Sha512>, label: Label, account_index: u32, generation: u32, out: &mut [u8]) {
-    debug_assert_eq!(out.len(), label.len());
+/// HKDF-Expand under one of the three labels, `L` = `N`.
+///
+/// RFC 5869 section 2.3 allows `L` up to 255 * HashLen, which is 255 * 64 bytes for SHA-512, and
+/// `hkdf` refuses only a longer output. The inline const assertion makes a larger `N` a build
+/// error, so no build can reach that refusal and return a zeroed seed.
+fn expand<const N: usize>(
+    prk: &Hkdf<Sha512>,
+    label: Label,
+    account_index: u32,
+    generation: u32,
+    out: &mut [u8; N],
+) {
+    const {
+        assert!(
+            N <= 255 * 64,
+            "HKDF-SHA-512 output longer than 255 * 64 bytes (RFC 5869 section 2.3)"
+        );
+    }
+    debug_assert_eq!(N, label.len());
     let info = info(account_index, generation, label.text());
-    // `expand` refuses only an output longer than 255 * 64 bytes. Every output here is 32 or 96
-    // bytes, so it cannot fail. The debug assertion makes the test suite notice if that changes.
     let expanded = prk.expand(&info, out);
     debug_assert!(expanded.is_ok(), "HKDF-SHA-512 output too long");
 }
@@ -138,6 +160,17 @@ mod tests {
 
     fn seed() -> [u8; 64] {
         core::array::from_fn(|i| u8::try_from(i).unwrap())
+    }
+
+    #[test]
+    fn expand_takes_its_length_from_the_type() {
+        let prk = extract(&seed());
+        let mut xi = [0u8; 32];
+        expand::<32>(&prk, Label::MlDsa87Xi, 0, 0, &mut xi);
+        assert_eq!(hex::encode(xi), XI_0_0);
+        let mut rec = [0u8; 96];
+        expand::<96>(&prk, Label::SlhDsaSeed, 0, 0, &mut rec);
+        assert_eq!(hex::encode(rec), REC_0_0);
     }
 
     #[test]

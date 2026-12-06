@@ -133,7 +133,15 @@ fn reason_json_is_its_protocol_spelling() {
         assert_eq!(serde_json::to_string(&r).unwrap(), format!("\"{text}\""));
         assert_eq!(serde_json::from_str::<Reason>(&format!("\"{text}\"")).unwrap(), r);
     }
-    assert_eq!(seen.len(), 56);
+    assert_eq!(seen.len(), 57);
+    // Ruling 44: expiry_too_far follows key_unchanged, the other rotation rule.
+    let at = |r: Reason| Reason::ALL.iter().position(|x| *x == r).unwrap();
+    assert_eq!(at(Reason::ExpiryTooFar), at(Reason::KeyUnchanged) + 1);
+    assert_eq!(Reason::ExpiryTooFar.as_str(), "expiry_too_far");
+    assert_eq!(
+        serde_json::from_str::<Reason>("\"expiry_too_far\"").unwrap(),
+        Reason::ExpiryTooFar
+    );
     assert!(serde_json::from_str::<Reason>("\"Malformed\"").is_err());
     assert!(
         serde_json::from_str::<Reason>("\"not_found\"").is_err(),
@@ -143,8 +151,11 @@ fn reason_json_is_its_protocol_spelling() {
 
 // ---- tests/data ------------------------------------------------------------------------------------
 
-/// Every file in `tests/data` is listed in `sources.json` with the SHA-256 it was written with, and
-/// nothing else is there. A changed byte in an upstream copy fails here.
+/// The one integrity check of the upstream copies (ruling 46). Every file in `tests/data` is listed
+/// in `sources.json` with the SHA-256 it was written with, and nothing else is there. Every entry
+/// records the SHA-256 of the upstream file. A whole copy has that same SHA-256. A filtered copy
+/// says which upstream file it is a subset of. A file from a git repository names the commit and
+/// its URL pins it. A file from the RFC Editor, the IETF draft archive or unicode.org has no commit.
 #[test]
 fn upstream_copies_are_unchanged() {
     let sources = data_json("sources.json");
@@ -152,23 +163,56 @@ fn upstream_copies_are_unchanged() {
     let mut listed = BTreeSet::new();
     for f in sources["files"].as_array().unwrap() {
         let rel = str_of(f, "file");
-        for key in ["url", "retrieved", "upstream_sha256", "selection"] {
+        for key in ["url", "retrieved", "upstream_sha256", "selection", "sha256"] {
             assert!(f[key].as_str().is_some_and(|s| !s.is_empty()), "{rel}: {key}");
         }
-        assert!(str_of(f, "url").starts_with("https://"), "{rel}");
-        // An RFC has no commit. Everything fetched from a repository names one.
-        if str_of(f, "url").starts_with("https://www.rfc-editor.org/") {
-            assert!(f["commit"].is_null(), "{rel}");
-        } else {
+        assert!(
+            f.get("licence")
+                .is_none_or(|l| l.as_str().is_some_and(|s| !s.is_empty())),
+            "{rel}: licence"
+        );
+        let url = str_of(f, "url");
+        if url.starts_with("https://raw.githubusercontent.com/") {
             assert_eq!(str_of(f, "commit").len(), 40, "{rel}");
             assert!(
-                str_of(f, "url").contains(str_of(f, "commit")),
+                url.contains(str_of(f, "commit")),
                 "{rel}: the URL pins the commit"
             );
+        } else {
+            assert!(
+                url.starts_with("https://www.rfc-editor.org/")
+                    || url.starts_with("https://www.ietf.org/archive/id/")
+                    || url.starts_with("https://www.unicode.org/Public/"),
+                "{rel}: unexpected source {url}"
+            );
+            assert!(f["commit"].is_null(), "{rel}");
         }
+        let upstream = str_of(f, "upstream_sha256");
+        assert!(
+            upstream.len() == 64
+                && upstream
+                    .bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),
+            "{rel}: upstream_sha256"
+        );
         let bytes = std::fs::read(data_path(rel)).unwrap_or_else(|e| panic!("{rel}: {e}"));
-        assert_eq!(hex(&Sha256::digest(&bytes)), str_of(f, "sha256"), "{rel} changed");
-        listed.insert(rel.to_string());
+        let sha256 = hex(&Sha256::digest(&bytes));
+        assert_eq!(sha256, str_of(f, "sha256"), "{rel} changed");
+        let selection = str_of(f, "selection");
+        if sha256 == upstream {
+            assert!(
+                selection.starts_with("whole file, byte for byte"),
+                "{rel}: {selection}"
+            );
+        } else {
+            let subset =
+                format!("subset of upstream file {url} (sha256 {upstream}), entries copied verbatim");
+            assert!(
+                selection.starts_with(&subset),
+                "{rel}: the selection starts with {subset:?}"
+            );
+        }
+        assert!(listed.insert(rel.to_string()), "{rel} is listed twice");
     }
     let mut present = BTreeSet::new();
     collect(&data_path(""), "", &mut present);

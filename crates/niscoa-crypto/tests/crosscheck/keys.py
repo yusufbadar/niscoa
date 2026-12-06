@@ -17,10 +17,13 @@ What it checks, independently of the Rust code:
   (transcribed from draft-irtf-cfrg-xchacha-03 section 2.2, checked on its section 2.2.1 vector)
   and Node chacha20-poly1305 on the subkey and nonce 00000000 || nonce[16..24].
 - keystore/reject: every file rebuilt here from the keystore/decrypt file and the case name, and
-  every expected error given by a Python model of the reader (same check order, Node for Argon2id
-  and the AEAD, unicodedata for NFKC).
+  every expected error and API error type given by a Python model of the reader (same check
+  order, one parameter range, the password limits, Node for Argon2id and the AEAD, unicodedata
+  for NFKC).
 - keystore/password-nfkc: Node normalize("NFKC") (Unicode 18.0) and Python unicodedata (Unicode
-  13.0) give the stored bytes, and every spelling opens its file in the Python reader model.
+  13.0) give the stored bytes, and every spelling opens its file in the Python reader model. Each
+  password a writer refuses has a code point of category Cn or Co. The file written without seal
+  is rebuilt here with Node and opens in the reader model.
 """
 import hashlib
 import hmac
@@ -35,7 +38,7 @@ import unicodedata
 HERE = os.path.dirname(os.path.abspath(__file__))
 CRATE = os.path.join(HERE, "..", "..")
 VECTORS = os.path.join(HERE, "..", "vectors")
-DATA = os.path.join(HERE, "..", "data_keys")
+DATA = os.path.join(HERE, "..", "data")
 OPENSSL = sys.argv[1] if len(sys.argv) > 1 else "/opt/homebrew/bin/openssl"
 NODE = sys.argv[2] if len(sys.argv) > 2 else "/opt/homebrew/bin/node"
 
@@ -248,7 +251,16 @@ def set_u32(b, off, v):
     b[off:off + 4] = struct.pack(">I", v)
 
 
-def reader(file, password, limits, cache):
+API = {
+    "NotAKeystore": "invalid_keystore", "Unsupported": "invalid_keystore",
+    "ParamsOutOfRange": "invalid_keystore", "BadLength": "invalid_keystore",
+    "EmptyPassword": "invalid_request", "PasswordTooLong": "invalid_request",
+    "UnassignedCharacter": "invalid_request", "OutOfMemory": "out_of_memory",
+    "WrongPasswordOrDamaged": "wrong_password",
+}
+
+
+def reader(file, password, cache):
     """A Python model of the reader of PROTOCOL 6.4, in the order the Rust reader documents.
 
     Returns an error name, or the decrypted payload bytes."""
@@ -263,14 +275,15 @@ def reader(file, password, limits, cache):
     if file[10] != 1 or file[39] != 1:
         return "Unsupported"
     m_kib, t, p = u32(file, M_OFF), u32(file, T_OFF), u32(file, P_OFF)
-    m_max = 262144 if limits == "Browser" else 1048576
-    if not (19456 <= m_kib <= m_max and 2 <= t <= 16 and 1 <= p <= 4):
+    if not (65536 <= m_kib <= 262144 and 3 <= t <= 16 and 1 <= p <= 4):
         return "ParamsOutOfRange"
     if u32(file, CT_OFF) != 37 or len(file) != 121:
         return "BadLength"
     if password == "":
         return "EmptyPassword"
     pw = unicodedata.normalize("NFKC", password).encode("utf-8")
+    if len(password.encode("utf-8")) > 1024 or len(pw) > 1024:
+        return "PasswordTooLong"
     salt = bytes(file[23:39])
     key_id = (pw, salt, m_kib, t, p)
     if key_id not in cache:
@@ -310,7 +323,7 @@ def check_keystore_decrypt(cache):
           "keystore/decrypt: m_kib, t, p")
     check(f[23:39].hex() == c["salt"] and f[40:64].hex() == c["nonce"] and u32(f, CT_OFF) == 37,
           "keystore/decrypt: salt, nonce, ct_len")
-    check(len(plain) == 37 and plain.hex() == c["plaintext"], "keystore/decrypt: NCE(KeystorePayload)")
+    check(len(plain) == 37 and plain.hex() == c["plaintext"], "keystore/decrypt: the 37-byte payload")
     pw = unicodedata.normalize("NFKC", c["password"]).encode()
     check(pw.hex() == c["password_nfkc_utf8"], "keystore/decrypt: password bytes")
     salt = bytes.fromhex(c["salt"])
@@ -326,7 +339,7 @@ def check_keystore_decrypt(cache):
     again = node([{"op": "encrypt", "key": subkey.hex(), "nonce": n12.hex(), "aad": f[:68].hex(),
                    "pt": plain.hex()}])[0]
     check(again == f[68:].hex(), "keystore/decrypt: Node re-encryption gives ciphertext and tag")
-    check(reader(f, c["password"], "Native", cache) == plain, "keystore/decrypt: Python reader model")
+    check(reader(f, c["password"], cache) == plain, "keystore/decrypt: Python reader model")
     return f, k1, plain
 
 
@@ -344,33 +357,32 @@ def rebuild(kat, name, key):
         "aead 0": lambda: f.__setitem__(39, 0),
         "aead 2": lambda: f.__setitem__(39, 2),
         "aead 2 with m_kib 0": lambda: (f.__setitem__(39, 2), set_u32(f, M_OFF, 0)),
-        "m_kib 19455": lambda: set_u32(f, M_OFF, 19455),
+        "m_kib 65535": lambda: set_u32(f, M_OFF, 65535),
         "m_kib 0": lambda: set_u32(f, M_OFF, 0),
-        "m_kib 1048577": lambda: set_u32(f, M_OFF, 1048577),
+        "m_kib 262145": lambda: set_u32(f, M_OFF, 262145),
+        "m_kib 1048576": lambda: set_u32(f, M_OFF, 1048576),
         "m_kib u32::MAX": lambda: set_u32(f, M_OFF, 0xFFFFFFFF),
-        "m_kib 1048576 is in range natively": lambda: (set_u32(f, M_OFF, 1048576), set_u32(f, CT_OFF, 36)),
-        "m_kib 262145 in a browser": lambda: set_u32(f, M_OFF, 262145),
-        "m_kib 1048576 in a browser": lambda: set_u32(f, M_OFF, 1048576),
-        "m_kib 262145 is in range natively": lambda: (set_u32(f, M_OFF, 262145), set_u32(f, CT_OFF, 36)),
-        "m_kib 262144 is in range in a browser": lambda: (set_u32(f, M_OFF, 262144), set_u32(f, CT_OFF, 36)),
-        "t 1": lambda: set_u32(f, T_OFF, 1),
+        "m_kib 262144 is in range": lambda: (set_u32(f, M_OFF, 262144), set_u32(f, CT_OFF, 36)),
+        "m_kib 65536 is in range": lambda: set_u32(f, CT_OFF, 36),
+        "t 2": lambda: set_u32(f, T_OFF, 2),
         "t 0": lambda: set_u32(f, T_OFF, 0),
         "t 17": lambda: set_u32(f, T_OFF, 17),
         "t 16 is in range": lambda: (set_u32(f, T_OFF, 16), set_u32(f, CT_OFF, 36)),
         "p 0": lambda: set_u32(f, P_OFF, 0),
         "p 5": lambda: set_u32(f, P_OFF, 5),
         "p 4 is in range": lambda: (set_u32(f, P_OFF, 4), set_u32(f, CT_OFF, 36)),
-        "t 1 with a bad ct_len": lambda: (set_u32(f, T_OFF, 1), set_u32(f, CT_OFF, 36)),
+        "t 2 with a bad ct_len": lambda: (set_u32(f, T_OFF, 2), set_u32(f, CT_OFF, 36)),
         "ct_len 36": lambda: set_u32(f, CT_OFF, 36),
         "ct_len 38": lambda: set_u32(f, CT_OFF, 38),
         "ct_len 0": lambda: set_u32(f, CT_OFF, 0),
         "file of 122 bytes": lambda: f.append(0),
         "empty password on a bad file": lambda: f.__setitem__(9, 2),
+        "password of 1025 bytes on a bad file": lambda: set_u32(f, T_OFF, 2),
         "tampered tag": lambda: f.__setitem__(120, f[120] ^ 1),
         "tampered ciphertext": lambda: f.__setitem__(68, f[68] ^ 1),
         "tampered nonce": lambda: f.__setitem__(63, f[63] ^ 1),
         "tampered salt": lambda: f.__setitem__(23, f[23] ^ 1),
-        "m_kib 19457": lambda: set_u32(f, M_OFF, 19457),
+        "m_kib 65537": lambda: set_u32(f, M_OFF, 65537),
     }
     cuts = {"empty file": 0, "8 bytes of the magic": 8, "magic only": 9, "header of 67 bytes": 67,
             "file of 120 bytes": 120, "header only": 68}
@@ -383,7 +395,10 @@ def rebuild(kat, name, key):
         return b"NISCOA"
     if name == "version 2 on a 10-byte file":
         return bytes(f[:9]) + b"\x02"
-    if name in ("empty password", "wrong password", "password in another case"):
+    if name in ("empty password", "wrong password", "password in another case", "password of 1025 bytes",
+                "password of 150 bytes and 1650 after NFKC", "password of 1026 bytes and 684 after NFKC",
+                "password of 1024 bytes",
+                "password with U+FFFF", "password with U+E000"):
         return bytes(f)
     if name == "payload of version 2":
         subkey, n12 = xchacha_parts(key, bytes(f[40:64]))
@@ -397,11 +412,16 @@ def rebuild(kat, name, key):
 def check_keystore_reject(kat, key, cache):
     v = load("keystore/reject")
     names = set()
+    shrinks = [c for c in v["cases"] if c["name"] == "password of 1026 bytes and 684 after NFKC"]
+    check(len(shrinks) == 1 and shrinks[0]["password"] == "e\u0301" * 342, "keystore/reject: the password over the limit before NFKC only")
+    raw, nfkc = len(shrinks[0]["password"].encode()), len(unicodedata.normalize("NFKC", shrinks[0]["password"]).encode())
+    check((raw, nfkc) == (1026, 684), "keystore/reject: it is 1026 bytes, and 684 after NFKC")
     for c in v["cases"]:
         f = bytes.fromhex(c["file"])
         check(f == rebuild(kat, c["name"], key), "keystore/reject %r: file rebuilt from its name" % c["name"])
-        got = reader(f, c["password"], c["limits"], cache)
+        got = reader(f, c["password"], cache)
         check(got == c["error"], "keystore/reject %r: Python reader model gives %s" % (c["name"], c["error"]))
+        check(API[got] == c["api"], "keystore/reject %r: API error type %s" % (c["name"], c["api"]))
         names.add(c["name"])
     check(len(names) == len(v["cases"]), "keystore/reject: case names are unique")
 
@@ -422,7 +442,24 @@ def check_keystore_nfkc(plain, cache):
         f = bytes.fromhex(c["file"])
         check(f[23:39].hex() == c["salt"] and f[40:64].hex() == c["nonce"], "%s: salt and nonce" % c["name"])
         for s in spellings:
-            check(reader(f, s, "Browser", cache) == plain, "%s: %r opens the file" % (c["name"], s))
+            check(reader(f, s, cache) == plain, "%s: %r opens the file" % (c["name"], s))
+    for w in v["writer_refuses"]:
+        check(w["password"].encode().hex() == w["password_utf8"], "%s: UTF-8 of the password" % w["name"])
+        cats = [unicodedata.category(ch) for ch in w["password"]]
+        check(any(cat in ("Cn", "Co") for cat in cats), "%s: a code point of category Cn or Co" % w["name"])
+        check(w["error"] == "UnassignedCharacter" and API[w["error"]] == w["api"], "%s: invalid_request" % w["name"])
+    r = v["reader_accepts"]
+    pw = unicodedata.normalize("NFKC", r["password"]).encode()
+    check(pw.hex() == r["nfkc_utf8"] and r["password"].encode().hex() == r["password_utf8"], "%s: password bytes" % r["name"])
+    salt, nonce = bytes.fromhex(r["salt"]), bytes.fromhex(r["nonce"])
+    header = (b"NISCOA-KS\x01\x01" + struct.pack(">III", v["m_kib"], v["t"], v["p"]) + salt + b"\x01" + nonce
+              + struct.pack(">I", 37))
+    key = bytes.fromhex(node([{"op": "argon2id", "password": pw.hex(), "salt": salt.hex(),
+                                "m_kib": v["m_kib"], "t": v["t"], "p": v["p"]}])[0])
+    subkey, n12 = xchacha_parts(key, nonce)
+    sealed = node([{"op": "encrypt", "key": subkey.hex(), "nonce": n12.hex(), "aad": header.hex(), "pt": plain.hex()}])[0]
+    check((header + bytes.fromhex(sealed)).hex() == r["file"], "%s: file rebuilt with Node" % r["name"])
+    check(reader(bytes.fromhex(r["file"]), r["password"], cache) == plain, "%s: opens in the reader model" % r["name"])
 
 
 def main():

@@ -75,6 +75,33 @@ jobs:
       - name: Test
         run: cargo test --locked --workspace
 
+      # The residue test of niscoa-crypto runs in both builds: inlining changes the frames that hold
+      # secrets, and the scrub sizes must cover both. On Linux it cannot skip. --nocapture keeps the
+      # touched depth of every entry point in the log. The Test step above also runs it in debug.
+      # It also disassembles the x86_64 code of the scrub with objdump (binutils is on the runner)
+      # and fails on any call in it: a call would leave its return address below the scrub.
+      - name: Test secret residue (debug)
+        run: cargo test --locked -p niscoa-crypto --test residue -- --nocapture
+
+      - name: Test secret residue (release)
+        run: cargo test --locked --release -p niscoa-crypto --test residue -- --nocapture
+
+      - name: Ledger, node and wallet use the typed verifiers
+        run: |
+          set -euo pipefail
+          if grep -rn --include='*.rs' 'composite_verify' crates/niscoa-ledger crates/niscoa-node crates/niscoa-wallet; then
+            echo "composite_verify is for the RFC 10073 vectors. Use the typed verifiers of niscoa-crypto."
+            exit 1
+          fi
+
+      - name: Protocol objects are decoded through nce::from_bytes only
+        run: |
+          set -euo pipefail
+          if grep -rn --include='*.rs' --exclude-dir=niscoa-crypto 'Decoder::new' crates; then
+            echo "Outside niscoa-crypto, decode with nce::from_bytes, which checks the length first."
+            exit 1
+          fi
+
       # The wasm32 checks of docs/ARCHITECTURE.md section 6.
       - name: Check wasm32 (types, book, feed, paper)
         run: cargo check --locked --target wasm32-unknown-unknown -p niscoa-types -p niscoa-book -p niscoa-feed -p niscoa-paper

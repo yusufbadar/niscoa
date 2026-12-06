@@ -14,6 +14,8 @@ What it checks, independently of the Rust code:
 - SHA3-256 (hashlib) of every id: chain_id, txid, block hash, grant_id.
 - Sizes: Fill 99 bytes, BlockHeader 149 bytes, the offset of every GenesisConfig field.
 - The KAT messages of the primitives slice equal the bytes of the matching objects.
+- The origin grammar of PROTOCOL 9.3 (ruling 38), written apart from the Rust code: it accepts the
+  edges of the grammar, and it refuses the origin text of every origin case of nce/reject.
 - nce/signed-tx: OpenSSL verifies the ML-DSA-87 half (context = label) and the Ed25519 half over
   M', and the SLH-DSA-SHA2-256s signature with context string niscoa/recover/v1, under keys taken
   from the JSON. Tampered inputs are refused.
@@ -275,11 +277,55 @@ def legacy_id(text):
     raise Refused("legacy id prefix")
 
 
-ORIGIN = re.compile(r"^https?://[a-z0-9.-]{1,253}(:[1-9][0-9]{0,4})?$")
+# The origin grammar of PROTOCOL 9.3, written from its text (ruling 38), not from the Rust code.
+ORIGIN_NUMBER = re.compile(r"^(0|[1-9][0-9]*)$")
+DNS_LABEL = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
+
+
+def ipv4_octets(host):
+    """Four numbers from 0 to 255 without leading zeros, or None."""
+    parts = host.split(".")
+    if len(parts) != 4 or not all(ORIGIN_NUMBER.match(p) and len(p) <= 3 and int(p) <= 255 for p in parts):
+        return None
+    return [int(p) for p in parts]
+
+
+def is_dns_name(host):
+    """At most 253 bytes, labels of 1 to 63 bytes of a-z 0-9 and -, no label starts or ends with -,
+    and the last label starts with a letter."""
+    labels = host.split(".")
+    return (
+        1 <= len(host) <= 253
+        and all(DNS_LABEL.match(label) for label in labels)
+        and "a" <= labels[-1][0] <= "z"
+    )
+
+
+def is_origin(text):
+    if len(text.encode()) > 128 or not text.isascii():
+        return False
+    if text.startswith("https://"):
+        secure, rest = True, text[len("https://") :]
+    elif text.startswith("http://"):
+        secure, rest = False, text[len("http://") :]
+    else:
+        return False
+    host, colon, port = rest.partition(":")
+    ipv4 = ipv4_octets(host)
+    if ipv4 is None and not is_dns_name(host):
+        return False
+    if not secure and not (host == "localhost" or (ipv4 is not None and ipv4[0] == 127)):
+        return False
+    if colon:
+        if not (ORIGIN_NUMBER.match(port) and len(port) <= 5 and 1 <= int(port) <= 65535):
+            return False
+        if int(port) == (443 if secure else 80):
+            return False
+    return True
 
 
 def origin(text):
-    need(len(text.encode()) <= 128 and ORIGIN.match(text) is not None, "origin")
+    need(is_origin(text), "origin")
     return nstring(text, 128)
 
 
@@ -518,6 +564,17 @@ def check_refusals():
         (lambda: market("NIS-NIS"), "MarketId with equal parts"),
         (lambda: tag(TIF, "fok"), "fok"),
         (lambda: origin("http://localhost:8787/"), "origin with a slash"),
+        # Ruling 38: the default port, ports out of range, bad labels, a host that is not a dotted
+        # quad and has a numeric last label, and http on a host that is not loopback.
+        (lambda: origin("http://localhost:80"), "origin http://localhost:80"),
+        (lambda: origin("https://example.com:443"), "origin https://example.com:443"),
+        (lambda: origin("http://localhost:65536"), "origin http://localhost:65536"),
+        (lambda: origin("https://example..com"), "origin https://example..com"),
+        (lambda: origin("https://-a.example"), "origin https://-a.example"),
+        (lambda: origin("https://example.com."), "origin https://example.com."),
+        (lambda: origin("https://127.1"), "origin https://127.1"),
+        (lambda: origin("https://example.123"), "origin https://example.123"),
+        (lambda: origin("http://example.com"), "origin http://example.com"),
         (lambda: address("tnis1qyqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqzmv3hb"), "address with a bad checksum"),
         (lambda: legacy_id("solana:1111111111111111111111111111111"), "31-byte Solana key"),
         (lambda: legacy_id("bip122:bc1zw508d6qejxtdg4y5r3zarvaryvaxxpcs"), "segwit v2 address"),
@@ -531,6 +588,51 @@ def check_refusals():
             print("ok  ", "the Python encoder refuses " + what)
             continue
         check(False, "the Python encoder refuses " + what)
+
+
+def origin_text_in(nce):
+    """The one string(128) in `nce` that looks like an origin: a u32 length, then that many printable
+    ASCII bytes that hold "://" or "localhost", and nothing printable right after."""
+    found = []
+    for i in range(len(nce) - 4):
+        n = int.from_bytes(nce[i : i + 4], "big")
+        text = nce[i + 4 : i + 4 + n]
+        after = nce[i + 4 + n : i + 5 + n]
+        if 0 < n <= 256 and len(text) == n and all(0x21 <= b < 0x7F for b in text):
+            if (b"://" in text or b"localhost" in text) and not (after and 0x21 <= after[0] < 0x7F):
+                found.append(text.decode())
+    need(len(found) == 1, "one origin in the bytes")
+    return found[0]
+
+
+def check_origins():
+    """The grammar of PROTOCOL 9.3 at its edges, and the origin of every origin case of nce/reject."""
+    longest = "https://" + "a" * 59 + "." + "b" * 60
+    accepted = [
+        "http://127.0.0.1:8787", "http://localhost:5173", "http://localhost", "http://localhost:443",
+        "http://127.255.255.255", "https://niscoa.example:80", "https://a", "https://1.2.3.4",
+        "https://0.0.0.0", "https://255.255.255.255:1", "https://x-1.y2.example", longest,
+    ]
+    check(len(longest) == 128, "origin: the longest test origin is 128 bytes")
+    for text in accepted:
+        check(is_origin(text), "origin grammar accepts " + text)
+    for text in ["https://" + "a" * 59 + "." + "b" * 61, "https://1.2.3.04", "https://256.1.1.1",
+                 "http://128.0.0.1", "http://localhost.example", "http://localhost:0", "https://a.-b"]:
+        check(not is_origin(text), "origin grammar refuses " + text)
+    n = 0
+    for c in load("nce/reject")["cases"]:
+        if "origin" not in c["case"] or c["error"] not in ("InvalidText", "TooLong") or "count" in c["case"]:
+            continue
+        nce = bytes.fromhex(c["nce"])
+        if c["error"] == "TooLong":
+            # The input ends with the u32 length, which is refused before any byte of the text.
+            check(int.from_bytes(nce[-4:], "big") == 129, "nce/reject %s: a length of 129, above 128" % c["case"])
+            check(not is_origin("https://" + "a" * 121), "  the Python grammar refuses 129 bytes")
+        else:
+            text = origin_text_in(nce)
+            check(not is_origin(text), "nce/reject %s: the Python grammar refuses %r" % (c["case"], text[:40]))
+        n += 1
+    check(n == 19, "nce/reject: 19 origin cases")
 
 
 def check_primitives():
@@ -730,6 +832,7 @@ def main():
     v = subprocess.run([OPENSSL, "version"], capture_output=True).stdout.decode().strip()
     print("     " + v + ", Python " + sys.version.split()[0])
     check_refusals()
+    check_origins()
     check_primitives()
     check_objects()
     check_signed_tx()

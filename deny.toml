@@ -1,0 +1,10 @@
+# Settings for cargo-deny. CI runs only `cargo deny check advisories`
+# (.github/workflows/advisories.yml), so only the advisories table matters.
+
+[graph]
+# Every optional dependency is in the graph, so an advisory against one is not missed.
+all-features = true
+
+[advisories]
+# No advisory is ignored. An entry here needs its advisory id and the reason, in its own change.
+ignore = []

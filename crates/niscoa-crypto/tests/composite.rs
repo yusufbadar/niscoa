@@ -352,8 +352,13 @@ fn reject_public_side() {
     for c in cases {
         let pk = mutate(&pk, &c["public_key"]);
         let sig = mutate(&sig, &c["signature"]);
+        let set = match str_of(c, "set") {
+            "MlDsa65" => MlDsaSet::MlDsa65,
+            "MlDsa87" => MlDsaSet::MlDsa87,
+            other => panic!("set {other}"),
+        };
         let ok = composite_verify(
-            MlDsaSet::MlDsa87,
+            set,
             str_of(c, "label").as_bytes(),
             str_of(c, "ctx").as_bytes(),
             &pk,
@@ -374,6 +379,10 @@ fn reject_public_side() {
         "wrong label",
         "wrong ctx",
         "halves of two valid signatures by different keys",
+        // Ruling 26: the one R that only the order check refuses.
+        "Ed25519 half with R the identity",
+        // Ruling 28: the session pair of the closed list.
+        "session label with a ctx outside the session rows",
     ] {
         assert!(names.iter().any(|n| n.starts_with(kind)), "{kind}");
     }

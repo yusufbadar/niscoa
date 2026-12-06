@@ -86,7 +86,6 @@ where
 
 /// `#[serde(with = "crate::hexfmt::array")]` for a `[u8; N]` field: lower-case hex of exactly `N`
 /// bytes.
-#[allow(dead_code)] // used by the protocol objects of the encoding slice
 pub(crate) mod array {
     use serde::{Deserializer, Serializer};
 
@@ -109,7 +108,6 @@ pub(crate) mod array {
 
 /// `#[serde(with = "crate::hexfmt::bytes")]` for a `Vec<u8>` field: lower-case hex of any whole
 /// number of bytes. The caller's NCE encoding enforces the maximum.
-#[allow(dead_code)] // used by the protocol objects of the encoding slice
 pub(crate) mod bytes {
     use serde::{Deserializer, Serializer};
 

@@ -1,7 +1,8 @@
 //! Genesis and chain parameters (PROTOCOL 8.1, 8.2).
 //!
-//! Which rules are decode rules (spec issue 8 of the build plan, PROTOCOL 7.4 and ARCHITECTURE
-//! 3.2 leave it open for these objects). Both NCE paths enforce the rules that concern one field:
+//! Which rules are decode rules follows PROTOCOL 7.4 and ruling 42: a rule about one
+//! field is a decode rule, and a rule that relates fields or objects, needs chain state or has its
+//! own reason is checked after decoding. Both NCE paths enforce the rules that concern one field:
 //! the version, the network name grammar, the network kind, the sorted lists and their maxima, the
 //! origin grammar, `block_interval_ms`, `price_tick`, `qty_step` and `min_qty` at least 1, at least
 //! one asset, and `link_sunset_height` none. The rules that relate several fields or need a key
@@ -390,6 +391,10 @@ impl Chain {
     /// `chain_id = SHA3-256("NISCOA-CHAIN-V1" || NCE(genesis))`.
     ///
     /// Order of the checks: version, network name, sequencer key, sequencer address, parameters.
+    /// Five of them relate two fields and are checked after decoding, not by the decoder
+    /// (PROTOCOL 7.4): the well-formed sequencer key (PROTOCOL 3.4), the sequencer address, the
+    /// assets of every market, `min_qty` as a multiple of `qty_step`, and `price_tick * qty_step` as
+    /// a multiple of 10^8.
     ///
     /// # Errors
     ///
@@ -486,6 +491,92 @@ mod tests {
         p.markets[0].market = "BTC-USD".parse().unwrap();
         assert!(to_bytes(&p).is_ok());
         assert!(!p.is_valid(), "base asset not in assets");
+    }
+
+    /// A valid genesis with an honest sequencer key.
+    fn genesis() -> GenesisConfig {
+        let pk = crate::AccountSecret::from_seed(&[0x51; 64]).public_key();
+        let commit = Hash32([0x52; 32]);
+        GenesisConfig {
+            version: 1,
+            network_name: "niscoa-devnet".to_string(),
+            network_kind: NetworkKind::Testnet,
+            created_at_ms: 1_796_000_000_000,
+            salt: [0x53; 16],
+            sequencer: Address::from_keys(&pk, &commit),
+            sequencer_account_pk: pk,
+            sequencer_recovery_commit: commit,
+            params: ChainParams::devnet(),
+        }
+    }
+
+    /// `g` with another sequencer key and the address of that key, so only the key is wrong.
+    fn with_key(mut g: GenesisConfig, bytes: &[u8]) -> GenesisConfig {
+        g.sequencer_account_pk = AccountPublicKey::from_bytes(bytes).unwrap();
+        g.sequencer = Address::from_keys(&g.sequencer_account_pk, &g.sequencer_recovery_commit);
+        g
+    }
+
+    #[test]
+    fn one_refusal_per_genesis_error() {
+        assert!(Chain::new(genesis()).is_ok());
+        let key = genesis().sequencer_account_pk.as_bytes().to_vec();
+
+        let mut g = genesis();
+        g.version = 2;
+        assert_eq!(Chain::new(g).err(), Some(GenesisError::UnsupportedVersion));
+
+        let mut g = genesis();
+        g.network_name = "Niscoa".to_string();
+        assert_eq!(Chain::new(g).err(), Some(GenesisError::InvalidNetworkName));
+
+        // A mixed-order Ed25519 part: the honest point plus a point of order 8.
+        let mut mixed = key.clone();
+        let ed = curve25519_dalek::edwards::CompressedEdwardsY(mixed[2592..].try_into().unwrap())
+            .decompress()
+            .unwrap();
+        let t = curve25519_dalek::constants::EIGHT_TORSION[1];
+        mixed[2592..].copy_from_slice(&(ed + t).compress().0);
+        assert_eq!(
+            Chain::new(with_key(genesis(), &mixed)).err(),
+            Some(GenesisError::InvalidKey)
+        );
+
+        // A degenerate ML-DSA part: polynomial 0 of t1 is zero.
+        let mut degenerate = key.clone();
+        degenerate[32..352].fill(0);
+        assert_eq!(
+            Chain::new(with_key(genesis(), &degenerate)).err(),
+            Some(GenesisError::InvalidKey)
+        );
+
+        // The key is checked before the address.
+        let mut g = with_key(genesis(), &degenerate);
+        g.sequencer = genesis().sequencer;
+        assert_eq!(Chain::new(g).err(), Some(GenesisError::InvalidKey));
+
+        let mut g = genesis();
+        g.sequencer_recovery_commit = Hash32([0x54; 32]);
+        assert_eq!(Chain::new(g).err(), Some(GenesisError::SequencerMismatch));
+
+        let params = |f: &dyn Fn(&mut ChainParams)| {
+            let mut g = genesis();
+            f(&mut g.params);
+            Chain::new(g).err()
+        };
+        let invalid = Some(GenesisError::InvalidParams);
+        assert_eq!(
+            params(&|p| p.markets[0].market = "BTC-USD".parse().unwrap()),
+            invalid
+        );
+        assert_eq!(
+            params(&|p| p.markets[0].market = "NIS-EUR".parse().unwrap()),
+            invalid
+        );
+        assert_eq!(params(&|p| p.markets[0].min_qty = 1_500_000), invalid);
+        assert_eq!(params(&|p| p.markets[0].price_tick = 1), invalid);
+        // A decode rule of the parameters, for completeness.
+        assert_eq!(params(&|p| p.block_interval_ms = 0), invalid);
     }
 
     #[test]

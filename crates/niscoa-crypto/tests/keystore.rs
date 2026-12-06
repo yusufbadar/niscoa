@@ -11,32 +11,30 @@
 )]
 
 mod common;
-mod common_keys;
 
 use argon2::{Algorithm, Argon2, AssociatedData, Params, ParamsBuilder, Version};
 use chacha20poly1305::aead::{AeadInOut, KeyInit};
 use chacha20poly1305::{ChaCha20Poly1305, Key, Nonce, Tag, XChaCha20Poly1305, XNonce};
 use niscoa_crypto::OsEntropy;
 use niscoa_crypto::keystore::{
-    Argon2Params, FILE_LEN, KeystoreError, KeystorePayload, ReaderLimits, open, seal,
+    Argon2Params, FILE_LEN, KeystoreError, KeystorePayload, MAX_PASSWORD_BYTES, open, seal,
 };
-use niscoa_crypto::nce::{self, NceError};
 use proptest::prelude::*;
 use serde_json::{Value, json};
 use unicode_normalization::UnicodeNormalization;
-use zeroize::Zeroizing;
 
+use common::keys::{chacha20_block, hchacha20, hex_block_after};
 use common::{
-    DATE, FailingEntropy, FixedEntropy, OddFailingEntropy, check_vector, counting, hex, unhex, write_vector,
+    DATE, FailingEntropy, FixedEntropy, OddFailingEntropy, check_vector, counting, data_json, data_text, hex,
+    unhex, write_vector,
 };
-use common_keys::{chacha20_block, data_json, data_text, hchacha20, hex_block_after};
 
 // ---- the fixed keystore of keystore/decrypt --------------------------------------------------
 
-/// The reader minimum, so that the vectors are fast to check.
+/// The browser writer parameters, the lowest the range of PROTOCOL 6.4 allows.
 const KAT_PARAMS: Argon2Params = Argon2Params {
-    m_kib: 19_456,
-    t: 2,
+    m_kib: 65_536,
+    t: 3,
     p: 1,
 };
 const KAT_PASSWORD: &str = "correct horse battery staple";
@@ -55,11 +53,7 @@ fn kat_nonce() -> Vec<u8> {
 }
 
 fn payload(entropy: [u8; 32], account_index: u32) -> KeystorePayload {
-    KeystorePayload {
-        version: 1,
-        entropy: Zeroizing::new(entropy),
-        account_index,
-    }
+    KeystorePayload::new(&entropy, account_index)
 }
 
 fn kat_payload() -> KeystorePayload {
@@ -102,9 +96,8 @@ fn decrypt_with_key(file: &[u8], key: &[u8; 32]) -> Option<Vec<u8>> {
 }
 
 fn assert_kat_payload(p: &KeystorePayload) {
-    assert_eq!(p.version, 1);
-    assert_eq!(*p.entropy, kat_entropy());
-    assert_eq!(p.account_index, KAT_INDEX);
+    assert_eq!(p.entropy(), &kat_entropy());
+    assert_eq!(p.account_index(), KAT_INDEX);
 }
 
 fn plaintext_by_hand(version: u8, entropy: &[u8; 32], index: u32) -> Vec<u8> {
@@ -121,7 +114,7 @@ fn decrypt_vector() -> Value {
     assert_eq!(
         plaintext,
         plaintext_by_hand(1, &kat_entropy(), KAT_INDEX),
-        "NCE(KeystorePayload)"
+        "version 1 || entropy || account_index"
     );
     json!({
         "name": "keystore/decrypt",
@@ -132,7 +125,7 @@ fn decrypt_vector() -> Value {
             "OpenSSL 4.1.1 kdf ARGON2ID (argon2id_key)",
             "Node 26.14.0 crypto.argon2Sync (argon2id_key)",
             "Python transcription of HChaCha20 from draft-irtf-cfrg-xchacha-03 section 2.2, then Node 26.14.0 chacha20-poly1305 with the subkey and nonce 00000000 || nonce[16..24] (plaintext)",
-            "Python check of the 121-byte layout and of NCE(KeystorePayload)",
+            "Python check of the 121-byte layout and of the 37-byte payload",
             "tests/crosscheck/keys.py",
         ],
         "cases": [{
@@ -161,9 +154,7 @@ fn decrypt_frozen() {
     check_vector("keystore/decrypt", &v);
     let file = unhex(v["cases"][0]["file"].as_str().unwrap());
     assert_eq!(file.len(), FILE_LEN);
-    for limits in [ReaderLimits::Native, ReaderLimits::Browser] {
-        assert_kat_payload(&open(&file, KAT_PASSWORD, limits).unwrap());
-    }
+    assert_kat_payload(&open(&file, KAT_PASSWORD).unwrap());
 }
 
 #[test]
@@ -180,8 +171,8 @@ fn layout_of_the_kat_file() {
     assert_eq!(&file[..9], b"NISCOA-KS");
     assert_eq!(file[9], 1, "version");
     assert_eq!(file[10], 1, "kdf Argon2id");
-    assert_eq!(&file[11..15], &19_456u32.to_be_bytes());
-    assert_eq!(&file[15..19], &2u32.to_be_bytes());
+    assert_eq!(&file[11..15], &65_536u32.to_be_bytes());
+    assert_eq!(&file[15..19], &3u32.to_be_bytes());
     assert_eq!(&file[19..23], &1u32.to_be_bytes());
     assert_eq!(&file[23..39], &kat_salt()[..]);
     assert_eq!(file[39], 1, "aead XChaCha20-Poly1305");
@@ -194,6 +185,8 @@ fn layout_of_the_kat_file() {
 fn error_name(e: KeystoreError) -> &'static str {
     match e {
         KeystoreError::EmptyPassword => "EmptyPassword",
+        KeystoreError::PasswordTooLong => "PasswordTooLong",
+        KeystoreError::UnassignedCharacter => "UnassignedCharacter",
         KeystoreError::NotAKeystore => "NotAKeystore",
         KeystoreError::Unsupported => "Unsupported",
         KeystoreError::ParamsOutOfRange => "ParamsOutOfRange",
@@ -204,18 +197,19 @@ fn error_name(e: KeystoreError) -> &'static str {
     }
 }
 
-fn limits_name(l: ReaderLimits) -> &'static str {
-    match l {
-        ReaderLimits::Native => "Native",
-        ReaderLimits::Browser => "Browser",
-    }
-}
-
-fn limits_of(name: &str) -> ReaderLimits {
-    match name {
-        "Native" => ReaderLimits::Native,
-        "Browser" => ReaderLimits::Browser,
-        other => panic!("limits {other}"),
+/// The error type of API.md for each step of PROTOCOL 6.4. This is the normative part.
+fn api_name(e: KeystoreError) -> &'static str {
+    match e {
+        KeystoreError::NotAKeystore
+        | KeystoreError::Unsupported
+        | KeystoreError::ParamsOutOfRange
+        | KeystoreError::BadLength => "invalid_keystore",
+        KeystoreError::EmptyPassword
+        | KeystoreError::PasswordTooLong
+        | KeystoreError::UnassignedCharacter => "invalid_request",
+        KeystoreError::OutOfMemory => "out_of_memory",
+        KeystoreError::WrongPasswordOrDamaged => "wrong_password",
+        KeystoreError::Entropy => "entropy_failed",
     }
 }
 
@@ -227,8 +221,7 @@ struct Case {
     name: &'static str,
     rule: &'static str,
     file: Vec<u8>,
-    password: &'static str,
-    limits: ReaderLimits,
+    password: String,
     error: KeystoreError,
 }
 
@@ -237,27 +230,40 @@ const T: usize = 15;
 const P: usize = 19;
 const CT_LEN: usize = 64;
 
+/// 50 times U+FDFA: 150 bytes of UTF-8, 1650 after NFKC.
+fn grows_past_the_limit() -> String {
+    "\u{FDFA}".repeat(50)
+}
+
+/// 342 times "e" and U+0301: 1026 bytes of UTF-8, 684 after NFKC (U+00E9).
+fn shrinks_below_the_limit() -> String {
+    "e\u{301}".repeat(342)
+}
+
 /// One case per reader rule of PROTOCOL 6.4, the order of the rules, and a wrong password.
 /// The reader checks the file in this order: magic, version, header length, kdf and aead,
-/// parameters, `ct_len` and file length, password, then the decryption.
+/// parameters, `ct_len` and file length, password, memory, then the decryption.
 fn reject_cases() -> Vec<Case> {
     use KeystoreError::*;
-    use ReaderLimits::*;
     let kat = kat_file().to_vec();
     let with = |f: &dyn Fn(&mut Vec<u8>)| {
         let mut file = kat.clone();
         f(&mut file);
         file
     };
-    let case = |name, rule, file, password, limits, error| Case {
-        name,
-        rule,
-        file,
-        password,
-        limits,
-        error,
-    };
+    let case =
+        |name: &'static str, rule: &'static str, file: Vec<u8>, password: &str, error: KeystoreError| Case {
+            name,
+            rule,
+            file,
+            password: password.to_string(),
+            error,
+        };
     let pw = KAT_PASSWORD;
+    let a1024 = "a".repeat(MAX_PASSWORD_BYTES);
+    let a1025 = "a".repeat(MAX_PASSWORD_BYTES + 1);
+    let grows = grows_past_the_limit();
+    let shrinks = shrinks_below_the_limit();
     // A payload of version 2, encrypted under the right key, nonce and AAD.
     let wrong_payload_version = {
         let key = argon2id_key(pw.as_bytes(), &kat_salt(), KAT_PARAMS);
@@ -272,29 +278,20 @@ fn reject_cases() -> Vec<Case> {
         file
     };
     vec![
-        case("empty file", "magic", vec![], pw, Native, NotAKeystore),
+        case("empty file", "magic", vec![], pw, NotAKeystore),
         case(
             "8 bytes of the magic",
             "magic",
             kat[..8].to_vec(),
             pw,
-            Native,
             NotAKeystore,
         ),
-        case(
-            "wrong magic",
-            "magic",
-            with(&|f| f[0] = b'M'),
-            pw,
-            Native,
-            NotAKeystore,
-        ),
+        case("wrong magic", "magic", with(&|f| f[0] = b'M'), pw, NotAKeystore),
         case(
             "lower-case magic",
             "magic",
             with(&|f| f[..9].copy_from_slice(b"niscoa-ks")),
             pw,
-            Native,
             NotAKeystore,
         ),
         case(
@@ -302,33 +299,11 @@ fn reject_cases() -> Vec<Case> {
             "magic before length",
             b"NISCOA".to_vec(),
             pw,
-            Native,
             NotAKeystore,
         ),
-        case(
-            "magic only",
-            "file length",
-            kat[..9].to_vec(),
-            pw,
-            Native,
-            BadLength,
-        ),
-        case(
-            "version 0",
-            "version",
-            with(&|f| f[9] = 0),
-            pw,
-            Native,
-            Unsupported,
-        ),
-        case(
-            "version 2",
-            "version",
-            with(&|f| f[9] = 2),
-            pw,
-            Native,
-            Unsupported,
-        ),
+        case("magic only", "file length", kat[..9].to_vec(), pw, BadLength),
+        case("version 0", "version", with(&|f| f[9] = 0), pw, Unsupported),
+        case("version 2", "version", with(&|f| f[9] = 2), pw, Unsupported),
         case(
             "version 2 on a 10-byte file",
             "version before length",
@@ -338,7 +313,6 @@ fn reject_cases() -> Vec<Case> {
                 f
             },
             pw,
-            Native,
             Unsupported,
         ),
         case(
@@ -349,7 +323,6 @@ fn reject_cases() -> Vec<Case> {
                 set_u32(f, CT_LEN, 36)
             }),
             pw,
-            Native,
             Unsupported,
         ),
         case(
@@ -357,13 +330,12 @@ fn reject_cases() -> Vec<Case> {
             "file length",
             kat[..67].to_vec(),
             pw,
-            Native,
             BadLength,
         ),
-        case("kdf 0", "kdf", with(&|f| f[10] = 0), pw, Native, Unsupported),
-        case("kdf 2", "kdf", with(&|f| f[10] = 2), pw, Native, Unsupported),
-        case("aead 0", "aead", with(&|f| f[39] = 0), pw, Native, Unsupported),
-        case("aead 2", "aead", with(&|f| f[39] = 2), pw, Native, Unsupported),
+        case("kdf 0", "kdf", with(&|f| f[10] = 0), pw, Unsupported),
+        case("kdf 2", "kdf", with(&|f| f[10] = 2), pw, Unsupported),
+        case("aead 0", "aead", with(&|f| f[39] = 0), pw, Unsupported),
+        case("aead 2", "aead", with(&|f| f[39] = 2), pw, Unsupported),
         case(
             "aead 2 with m_kib 0",
             "aead before parameters",
@@ -372,104 +344,72 @@ fn reject_cases() -> Vec<Case> {
                 set_u32(f, M, 0)
             }),
             pw,
-            Native,
             Unsupported,
         ),
         case(
-            "m_kib 19455",
-            "m_kib below 19456",
-            with(&|f| set_u32(f, M, 19_455)),
+            "m_kib 65535",
+            "m_kib below 65536",
+            with(&|f| set_u32(f, M, 65_535)),
             pw,
-            Native,
             ParamsOutOfRange,
         ),
         case(
             "m_kib 0",
-            "m_kib below 19456",
+            "m_kib below 65536",
             with(&|f| set_u32(f, M, 0)),
             pw,
-            Native,
             ParamsOutOfRange,
         ),
         case(
-            "m_kib 1048577",
-            "m_kib above 1048576",
-            with(&|f| set_u32(f, M, 1_048_577)),
+            "m_kib 262145",
+            "m_kib above 262144",
+            with(&|f| set_u32(f, M, 262_145)),
             pw,
-            Native,
+            ParamsOutOfRange,
+        ),
+        case(
+            "m_kib 1048576",
+            "m_kib above 262144",
+            with(&|f| set_u32(f, M, 1_048_576)),
+            pw,
             ParamsOutOfRange,
         ),
         case(
             "m_kib u32::MAX",
-            "m_kib above 1048576",
+            "m_kib above 262144",
             with(&|f| set_u32(f, M, u32::MAX)),
             pw,
-            Native,
             ParamsOutOfRange,
         ),
         case(
-            "m_kib 1048576 is in range natively",
+            "m_kib 262144 is in range",
             "m_kib upper bound inclusive",
-            with(&|f| {
-                set_u32(f, M, 1_048_576);
-                set_u32(f, CT_LEN, 36)
-            }),
-            pw,
-            Native,
-            BadLength,
-        ),
-        case(
-            "m_kib 262145 in a browser",
-            "browser m_kib cap",
-            with(&|f| set_u32(f, M, 262_145)),
-            pw,
-            Browser,
-            ParamsOutOfRange,
-        ),
-        case(
-            "m_kib 1048576 in a browser",
-            "browser m_kib cap",
-            with(&|f| set_u32(f, M, 1_048_576)),
-            pw,
-            Browser,
-            ParamsOutOfRange,
-        ),
-        case(
-            "m_kib 262145 is in range natively",
-            "browser m_kib cap is browser only",
-            with(&|f| {
-                set_u32(f, M, 262_145);
-                set_u32(f, CT_LEN, 36)
-            }),
-            pw,
-            Native,
-            BadLength,
-        ),
-        case(
-            "m_kib 262144 is in range in a browser",
-            "browser m_kib cap inclusive",
             with(&|f| {
                 set_u32(f, M, 262_144);
                 set_u32(f, CT_LEN, 36)
             }),
             pw,
-            Browser,
             BadLength,
         ),
         case(
-            "t 1",
-            "t below 2",
-            with(&|f| set_u32(f, T, 1)),
+            "m_kib 65536 is in range",
+            "m_kib lower bound inclusive",
+            with(&|f| set_u32(f, CT_LEN, 36)),
             pw,
-            Native,
+            BadLength,
+        ),
+        case(
+            "t 2",
+            "t below 3",
+            with(&|f| set_u32(f, T, 2)),
+            pw,
             ParamsOutOfRange,
         ),
         case(
             "t 0",
-            "t below 2",
+            "t below 3",
             with(&|f| set_u32(f, T, 0)),
             pw,
-            Native,
             ParamsOutOfRange,
         ),
         case(
@@ -477,7 +417,6 @@ fn reject_cases() -> Vec<Case> {
             "t above 16",
             with(&|f| set_u32(f, T, 17)),
             pw,
-            Native,
             ParamsOutOfRange,
         ),
         case(
@@ -488,7 +427,6 @@ fn reject_cases() -> Vec<Case> {
                 set_u32(f, CT_LEN, 36)
             }),
             pw,
-            Native,
             BadLength,
         ),
         case(
@@ -496,7 +434,6 @@ fn reject_cases() -> Vec<Case> {
             "p outside 1 to 4",
             with(&|f| set_u32(f, P, 0)),
             pw,
-            Native,
             ParamsOutOfRange,
         ),
         case(
@@ -504,7 +441,6 @@ fn reject_cases() -> Vec<Case> {
             "p outside 1 to 4",
             with(&|f| set_u32(f, P, 5)),
             pw,
-            Native,
             ParamsOutOfRange,
         ),
         case(
@@ -515,18 +451,16 @@ fn reject_cases() -> Vec<Case> {
                 set_u32(f, CT_LEN, 36)
             }),
             pw,
-            Native,
             BadLength,
         ),
         case(
-            "t 1 with a bad ct_len",
+            "t 2 with a bad ct_len",
             "parameters before ct_len",
             with(&|f| {
-                set_u32(f, T, 1);
+                set_u32(f, T, 2);
                 set_u32(f, CT_LEN, 36)
             }),
             pw,
-            Native,
             ParamsOutOfRange,
         ),
         case(
@@ -534,7 +468,6 @@ fn reject_cases() -> Vec<Case> {
             "ct_len not 37",
             with(&|f| set_u32(f, CT_LEN, 36)),
             pw,
-            Native,
             BadLength,
         ),
         case(
@@ -542,7 +475,6 @@ fn reject_cases() -> Vec<Case> {
             "ct_len not 37",
             with(&|f| set_u32(f, CT_LEN, 38)),
             pw,
-            Native,
             BadLength,
         ),
         case(
@@ -550,7 +482,6 @@ fn reject_cases() -> Vec<Case> {
             "ct_len not 37",
             with(&|f| set_u32(f, CT_LEN, 0)),
             pw,
-            Native,
             BadLength,
         ),
         case(
@@ -558,7 +489,6 @@ fn reject_cases() -> Vec<Case> {
             "file length not 121",
             kat[..120].to_vec(),
             pw,
-            Native,
             BadLength,
         ),
         case(
@@ -566,7 +496,6 @@ fn reject_cases() -> Vec<Case> {
             "file length not 121",
             with(&|f| f.push(0)),
             pw,
-            Native,
             BadLength,
         ),
         case(
@@ -574,15 +503,13 @@ fn reject_cases() -> Vec<Case> {
             "file length not 121",
             kat[..68].to_vec(),
             pw,
-            Native,
             BadLength,
         ),
         case(
             "empty password",
-            "writer and reader refuse an empty password",
+            "the password is not empty",
             kat.clone(),
             "",
-            Native,
             EmptyPassword,
         ),
         case(
@@ -590,15 +517,62 @@ fn reject_cases() -> Vec<Case> {
             "file checks before the password",
             with(&|f| f[9] = 2),
             "",
-            Native,
             Unsupported,
+        ),
+        case(
+            "password of 1025 bytes",
+            "at most 1024 bytes before NFKC",
+            kat.clone(),
+            &a1025,
+            PasswordTooLong,
+        ),
+        case(
+            "password of 150 bytes and 1650 after NFKC",
+            "at most 1024 bytes after NFKC",
+            kat.clone(),
+            &grows,
+            PasswordTooLong,
+        ),
+        case(
+            "password of 1026 bytes and 684 after NFKC",
+            "at most 1024 bytes before NFKC, even when NFKC shortens it",
+            kat.clone(),
+            &shrinks,
+            PasswordTooLong,
+        ),
+        case(
+            "password of 1025 bytes on a bad file",
+            "file checks before the password",
+            with(&|f| set_u32(f, T, 2)),
+            &a1025,
+            ParamsOutOfRange,
+        ),
+        case(
+            "password of 1024 bytes",
+            "1024 bytes is in range",
+            kat.clone(),
+            &a1024,
+            WrongPasswordOrDamaged,
+        ),
+        case(
+            "password with U+FFFF",
+            "the reader never refuses a password for its characters",
+            kat.clone(),
+            "correct horse battery staple\u{FFFF}",
+            WrongPasswordOrDamaged,
+        ),
+        case(
+            "password with U+E000",
+            "the reader never refuses a password for its characters",
+            kat.clone(),
+            "correct horse battery staple\u{E000}",
+            WrongPasswordOrDamaged,
         ),
         case(
             "wrong password",
             "wrong password",
             kat.clone(),
             "correct horse battery stapler",
-            Native,
             WrongPasswordOrDamaged,
         ),
         case(
@@ -606,7 +580,6 @@ fn reject_cases() -> Vec<Case> {
             "NFKC does not fold case",
             kat.clone(),
             "Correct horse battery staple",
-            Native,
             WrongPasswordOrDamaged,
         ),
         case(
@@ -614,7 +587,6 @@ fn reject_cases() -> Vec<Case> {
             "authentication",
             with(&|f| f[120] ^= 1),
             pw,
-            Native,
             WrongPasswordOrDamaged,
         ),
         case(
@@ -622,7 +594,6 @@ fn reject_cases() -> Vec<Case> {
             "authentication",
             with(&|f| f[68] ^= 1),
             pw,
-            Native,
             WrongPasswordOrDamaged,
         ),
         case(
@@ -630,7 +601,6 @@ fn reject_cases() -> Vec<Case> {
             "authentication of the AAD",
             with(&|f| f[63] ^= 1),
             pw,
-            Native,
             WrongPasswordOrDamaged,
         ),
         case(
@@ -638,23 +608,20 @@ fn reject_cases() -> Vec<Case> {
             "authentication of the AAD",
             with(&|f| f[23] ^= 1),
             pw,
-            Native,
             WrongPasswordOrDamaged,
         ),
         case(
-            "m_kib 19457",
+            "m_kib 65537",
             "authentication of the AAD",
-            with(&|f| set_u32(f, M, 19_457)),
+            with(&|f| set_u32(f, M, 65_537)),
             pw,
-            Browser,
             WrongPasswordOrDamaged,
         ),
         case(
             "payload of version 2",
-            "payload decodes under PROTOCOL 7.4",
+            "payload version 1",
             wrong_payload_version,
             pw,
-            Native,
             WrongPasswordOrDamaged,
         ),
     ]
@@ -669,7 +636,7 @@ fn reject_vector() -> Value {
                 "rule": c.rule,
                 "file": hex(&c.file),
                 "password": c.password,
-                "limits": limits_name(c.limits),
+                "api": api_name(c.error),
                 "error": error_name(c.error),
             })
         })
@@ -679,11 +646,17 @@ fn reject_vector() -> Value {
         "protocol": "PROTOCOL 6.4 and 13",
         "source": "niscoa-kat",
         "created": DATE,
+        "note": "api is normative: the error type of API.md for the step of PROTOCOL 6.4 that refuses the \
+                 file (steps 1 to 6 invalid_keystore, 7 invalid_request, 8 out_of_memory, 9 wrong_password). \
+                 error is the KeystoreError of niscoa-crypto and is informative, and so is the order inside \
+                 steps 1 to 6.",
         "cross_checked_with": [
             "none beyond keystore/decrypt: each file is the keystore/decrypt file with the change the case names",
-            "Python check that each file differs from keystore/decrypt only where its name says (tests/crosscheck/keys.py)",
+            "Python check that each file differs from keystore/decrypt only where its name says, and a Python \
+             model of the reader with Node crypto.argon2Sync and chacha20-poly1305 (tests/crosscheck/keys.py)",
         ],
-        "order": "magic, version, header length, kdf and aead, m_kib t p, ct_len and file length, password, decryption and payload",
+        "order": "magic, version, header length, kdf and aead, m_kib t p, ct_len and file length, password, \
+                  memory, decryption and payload",
         "cases": cases,
     })
 }
@@ -694,13 +667,10 @@ fn reject_frozen() {
     check_vector("keystore/reject", &v);
     for c in v["cases"].as_array().unwrap() {
         let file = unhex(c["file"].as_str().unwrap());
-        let got = open(
-            &file,
-            c["password"].as_str().unwrap(),
-            limits_of(c["limits"].as_str().unwrap()),
-        );
+        let got = open(&file, c["password"].as_str().unwrap());
         let err = got.map(|_| ()).expect_err(c["name"].as_str().unwrap());
         assert_eq!(error_name(err), c["error"], "{}", c["name"]);
+        assert_eq!(api_name(err), c["api"], "{}", c["name"]);
     }
 }
 
@@ -713,6 +683,7 @@ fn reject_covers_every_reader_rule() {
         "ParamsOutOfRange",
         "BadLength",
         "EmptyPassword",
+        "PasswordTooLong",
         "WrongPasswordOrDamaged",
     ] {
         assert!(names.contains(&e), "{e}");
@@ -763,6 +734,37 @@ fn nfkc(s: &str) -> String {
     s.nfkc().collect()
 }
 
+/// A v1 file built here from the header layout and the pinned primitives, without `seal`.
+fn file_by_hand(
+    password_nfkc: &[u8],
+    salt: &[u8],
+    nonce: &[u8],
+    params: Argon2Params,
+    plain: &[u8],
+) -> Vec<u8> {
+    let mut file = b"NISCOA-KS".to_vec();
+    file.extend_from_slice(&[1, 1]);
+    for v in [params.m_kib, params.t, params.p] {
+        file.extend_from_slice(&v.to_be_bytes());
+    }
+    file.extend_from_slice(salt);
+    file.push(1);
+    file.extend_from_slice(nonce);
+    file.extend_from_slice(&37u32.to_be_bytes());
+    let key = argon2id_key(password_nfkc, salt, params);
+    let mut buf = plain.to_vec();
+    let tag = XChaCha20Poly1305::new(&Key::from(key))
+        .encrypt_inout_detached(
+            &XNonce::try_from(nonce).unwrap(),
+            &file,
+            buf.as_mut_slice().into(),
+        )
+        .unwrap();
+    file.extend_from_slice(&buf);
+    file.extend_from_slice(&tag);
+    file
+}
+
 fn nfkc_vector() -> Value {
     let mut cases = Vec::new();
     for (i, (name, spellings)) in nfkc_groups().into_iter().enumerate() {
@@ -788,6 +790,46 @@ fn nfkc_vector() -> Value {
             "file": hex(&file),
         }));
     }
+    // A writer refuses a code point that is unassigned or private use in Unicode 18.0.0, before it
+    // draws any byte.
+    let writer_refuses: Vec<Value> = [
+        ("noncharacter U+FFFF", "pass\u{FFFF}word"),
+        ("private use U+E000", "pass\u{E000}word"),
+    ]
+    .into_iter()
+    .map(|(name, password)| {
+        let mut rng = salt_and_nonce(&kat_salt(), &kat_nonce());
+        let err = seal(&kat_payload(), password, KAT_PARAMS, &mut rng).unwrap_err();
+        assert_eq!(err, KeystoreError::UnassignedCharacter, "{name}");
+        assert_eq!(rng.left(), 40, "{name}: nothing drawn");
+        json!({
+            "name": name,
+            "password": password,
+            "password_utf8": hex(password.as_bytes()),
+            "api": api_name(err),
+            "error": error_name(err),
+        })
+    })
+    .collect();
+    // The reader never refuses a password for its characters: a file whose password holds U+FFFF,
+    // built without seal, opens.
+    let reader_accepts = {
+        let password = "pass\u{FFFF}word";
+        let salt = counting(0x60, 16);
+        let nonce = counting(0x70, 24);
+        let plain = plaintext_by_hand(1, &kat_entropy(), KAT_INDEX);
+        let file = file_by_hand(nfkc(password).as_bytes(), &salt, &nonce, KAT_PARAMS, &plain);
+        assert_kat_payload(&open(&file, password).unwrap());
+        json!({
+            "name": "noncharacter U+FFFF, file written without seal",
+            "password": password,
+            "password_utf8": hex(password.as_bytes()),
+            "nfkc_utf8": hex(nfkc(password).as_bytes()),
+            "salt": hex(&salt),
+            "nonce": hex(&nonce),
+            "file": hex(&file),
+        })
+    };
     json!({
         "name": "keystore/password-nfkc",
         "protocol": "PROTOCOL 6.4 and 13",
@@ -798,6 +840,7 @@ fn nfkc_vector() -> Value {
             "Node 26.14.0 String.prototype.normalize('NFKC'), ICU 79.1, Unicode 18.0",
             "Python 3.9 unicodedata.normalize('NFKC'), Unicode 13.0",
             "Node 26.14.0 crypto.argon2Sync and chacha20-poly1305: every file opens under its normalised password",
+            "Python unicodedata.category: each writer_refuses password has a code point of category Cn or Co",
             "tests/crosscheck/keys.py",
         ],
         "payload": "the payload of keystore/decrypt",
@@ -805,6 +848,8 @@ fn nfkc_vector() -> Value {
         "t": KAT_PARAMS.t,
         "p": KAT_PARAMS.p,
         "cases": cases,
+        "writer_refuses": writer_refuses,
+        "reader_accepts": reader_accepts,
     })
 }
 
@@ -815,14 +860,13 @@ fn password_nfkc_frozen() {
     for c in v["cases"].as_array().unwrap() {
         let file = unhex(c["file"].as_str().unwrap());
         for s in c["spellings"].as_array().unwrap() {
-            let p = open(&file, s.as_str().unwrap(), ReaderLimits::Browser)
-                .unwrap_or_else(|e| panic!("{}: {s}: {e}", c["name"]));
+            let p = open(&file, s.as_str().unwrap()).unwrap_or_else(|e| panic!("{}: {s}: {e}", c["name"]));
             assert_kat_payload(&p);
         }
     }
 }
 
-/// `tests/data_keys/unicode-18`: every kept line of the Unicode 18.0 conformance file satisfies
+/// `tests/data/unicode-18`: every kept line of the Unicode 18.0 conformance file satisfies
 /// `c4 == NFKC(c1) == NFKC(c2) == NFKC(c3) == NFKC(c4) == NFKC(c5)` under the pinned crate, and
 /// the file covers every non-ASCII code point of `keystore/password-nfkc`.
 #[test]
@@ -899,18 +943,16 @@ fn params_constants() {
 }
 
 #[test]
-fn seal_refuses_parameters_a_reader_rejects_before_drawing_randomness() {
+fn seal_refuses_parameters_outside_the_range_before_drawing_randomness() {
     let bad = [
-        (19_455, 2, 1),
-        (0, 2, 1),
-        (1_048_577, 2, 1),
-        // A browser reader rejects m_kib above 262 144, and files must open in every reader.
+        (65_535, 3, 1),
+        (0, 3, 1),
         (262_145, 3, 1),
         (1_048_576, 3, 1),
-        (19_456, 1, 1),
-        (19_456, 17, 1),
-        (19_456, 2, 0),
-        (19_456, 2, 5),
+        (65_536, 2, 1),
+        (65_536, 17, 1),
+        (65_536, 3, 0),
+        (65_536, 3, 5),
     ];
     for (m_kib, t, p) in bad {
         let mut rng = salt_and_nonce(&kat_salt(), &kat_nonce());
@@ -930,25 +972,24 @@ fn seal_refuses_parameters_a_reader_rejects_before_drawing_randomness() {
 }
 
 #[test]
-fn seal_refuses_an_empty_password() {
-    let mut rng = salt_and_nonce(&kat_salt(), &kat_nonce());
-    assert_eq!(
-        seal(&kat_payload(), "", KAT_PARAMS, &mut rng).err(),
-        Some(KeystoreError::EmptyPassword)
-    );
-    assert_eq!(rng.left(), 40);
-}
-
-#[test]
-fn seal_refuses_a_payload_that_does_not_encode() {
-    let mut p = kat_payload();
-    p.version = 2;
-    let mut rng = salt_and_nonce(&kat_salt(), &kat_nonce());
-    assert_eq!(
-        seal(&p, KAT_PASSWORD, KAT_PARAMS, &mut rng).err(),
-        Some(KeystoreError::Unsupported)
-    );
-    assert_eq!(rng.left(), 40);
+fn seal_checks_the_password_before_drawing_randomness() {
+    let a1025 = "a".repeat(MAX_PASSWORD_BYTES + 1);
+    let grows = grows_past_the_limit();
+    let cases = [
+        ("", KeystoreError::EmptyPassword),
+        (a1025.as_str(), KeystoreError::PasswordTooLong),
+        (grows.as_str(), KeystoreError::PasswordTooLong),
+        ("pass\u{FFFF}", KeystoreError::UnassignedCharacter),
+        ("pass\u{E000}", KeystoreError::UnassignedCharacter),
+    ];
+    for (password, want) in cases {
+        let mut rng = salt_and_nonce(&kat_salt(), &kat_nonce());
+        assert_eq!(
+            seal(&kat_payload(), password, KAT_PARAMS, &mut rng).err(),
+            Some(want)
+        );
+        assert_eq!(rng.left(), 40, "{want:?}");
+    }
 }
 
 #[test]
@@ -978,7 +1019,7 @@ fn salt_and_nonce_are_fresh_on_every_write() {
     assert_ne!(a[23..39], b[23..39], "salt");
     assert_ne!(a[40..64], b[40..64], "nonce");
     for file in [a, b] {
-        assert_kat_payload(&open(&file, KAT_PASSWORD, ReaderLimits::Browser).unwrap());
+        assert_kat_payload(&open(&file, KAT_PASSWORD).unwrap());
     }
 }
 
@@ -992,14 +1033,10 @@ fn native_and_browser_round_trips() {
     ] {
         let file = seal(&p, "a native and browser password", params, &mut OsEntropy).unwrap();
         assert_eq!(&file[11..15], &params.m_kib.to_be_bytes(), "{name}");
-        // Both readers open both files: the browser cap is 262 144.
-        let back = open(&file, "a native and browser password", ReaderLimits::Browser).unwrap();
-        assert_eq!(*back.entropy, [0x5a; 32], "{name}");
-        assert_eq!(back.account_index, 0, "{name}");
-        if name == "BROWSER" {
-            let back = open(&file, "a native and browser password", ReaderLimits::Native).unwrap();
-            assert_eq!(*back.entropy, [0x5a; 32]);
-        }
+        // One range for every reader, so every reader opens both files.
+        let back = open(&file, "a native and browser password").unwrap();
+        assert_eq!(back.entropy(), &[0x5a; 32], "{name}");
+        assert_eq!(back.account_index(), 0, "{name}");
     }
 }
 
@@ -1010,37 +1047,26 @@ fn payload_debug_is_the_type_name() {
     assert_eq!(format!("{p:#?}"), "KeystorePayload");
 }
 
+/// The payload has no NCE of its own (ruling 33). Its 37 bytes go through `seal` and `open` only.
 #[test]
-fn payload_nce() {
-    let p = kat_payload();
-    let bytes = nce::to_bytes(&p).unwrap();
-    assert_eq!(bytes, plaintext_by_hand(1, &kat_entropy(), KAT_INDEX));
-    assert_eq!(bytes.len(), 37);
-    let back: KeystorePayload = nce::from_bytes(&bytes).unwrap();
-    assert_kat_payload(&back);
-
-    let mut v2 = kat_payload();
-    v2.version = 2;
-    assert_eq!(nce::to_bytes(&v2).err(), Some(NceError::UnsupportedVersion));
-    let wrong = plaintext_by_hand(2, &kat_entropy(), KAT_INDEX);
-    assert_eq!(
-        nce::from_bytes::<KeystorePayload>(&wrong).err(),
-        Some(NceError::UnsupportedVersion)
-    );
-    assert_eq!(
-        nce::from_bytes::<KeystorePayload>(&bytes[..36]).err(),
-        Some(NceError::UnexpectedEnd)
-    );
-    let mut long = bytes.clone();
-    long.push(0);
-    assert_eq!(
-        nce::from_bytes::<KeystorePayload>(&long).err(),
-        Some(NceError::TrailingBytes)
-    );
-    assert_eq!(
-        nce::from_bytes::<KeystorePayload>(&[]).err(),
-        Some(NceError::UnexpectedEnd)
-    );
+fn payload_round_trips_through_seal_and_open() {
+    for (entropy, index) in [([0u8; 32], u32::MAX), ([0xff; 32], 0)] {
+        let p = payload(entropy, index);
+        let mut rng = salt_and_nonce(&kat_salt(), &kat_nonce());
+        let file = seal(&p, KAT_PASSWORD, KAT_PARAMS, &mut rng).unwrap();
+        let key = argon2id_key(KAT_PASSWORD.as_bytes(), &kat_salt(), KAT_PARAMS);
+        assert_eq!(
+            decrypt_with_key(&file, &key).unwrap(),
+            plaintext_by_hand(1, &entropy, index)
+        );
+        let back = open(&file, KAT_PASSWORD).unwrap();
+        assert_eq!((back.entropy(), back.account_index()), (&entropy, index));
+    }
+    // `new` copies: the caller's buffer may be wiped at once.
+    let mut source = kat_entropy();
+    let p = KeystorePayload::new(&source, 1);
+    source.fill(0);
+    assert_eq!(p.entropy(), &kat_entropy());
 }
 
 // ---- hostile files -----------------------------------------------------------------------------
@@ -1049,10 +1075,6 @@ fn payload_nce() {
 fn frozen_kat_file() -> Vec<u8> {
     let v = common::load_vector("keystore/decrypt");
     unhex(v["cases"][0]["file"].as_str().unwrap())
-}
-
-fn any_limits() -> impl Strategy<Value = ReaderLimits> {
-    prop_oneof![Just(ReaderLimits::Native), Just(ReaderLimits::Browser)]
 }
 
 proptest! {
@@ -1064,11 +1086,10 @@ proptest! {
     fn open_never_panics(
         tail in proptest::collection::vec(any::<u8>(), 0..200),
         prefixed in any::<bool>(),
-        limits in any_limits(),
     ) {
         let mut file = if prefixed { b"NISCOA-KS\x01".to_vec() } else { Vec::new() };
         file.extend_from_slice(&tail);
-        let err = open(&file, "", limits).map(|_| ()).unwrap_err();
+        let err = open(&file, "").map(|_| ()).unwrap_err();
         prop_assert!(!matches!(
             err,
             KeystoreError::OutOfMemory | KeystoreError::WrongPasswordOrDamaged | KeystoreError::Entropy
@@ -1078,18 +1099,16 @@ proptest! {
     /// One changed header byte of a valid file: either a structural refusal, or the file still
     /// passes every byte check and the empty password is what stops it.
     #[test]
-    fn a_changed_header_byte(pos in 0usize..68, x in 1u8..=255, limits in any_limits()) {
+    fn a_changed_header_byte(pos in 0usize..68, x in 1u8..=255) {
         let mut file = frozen_kat_file();
         file[pos] ^= x;
-        let err = open(&file, "", limits).map(|_| ()).unwrap_err();
+        let err = open(&file, "").map(|_| ()).unwrap_err();
         let header_still_valid = &file[..9] == b"NISCOA-KS"
             && file[9] == 1
             && file[10] == 1
             && file[39] == 1
-            && (19_456..=1_048_576).contains(&u32::from_be_bytes(file[11..15].try_into().unwrap()))
-            && (limits == ReaderLimits::Native
-                || u32::from_be_bytes(file[11..15].try_into().unwrap()) <= 262_144)
-            && (2..=16).contains(&u32::from_be_bytes(file[15..19].try_into().unwrap()))
+            && (65_536..=262_144).contains(&u32::from_be_bytes(file[11..15].try_into().unwrap()))
+            && (3..=16).contains(&u32::from_be_bytes(file[15..19].try_into().unwrap()))
             && (1..=4).contains(&u32::from_be_bytes(file[19..23].try_into().unwrap()))
             && u32::from_be_bytes(file[64..68].try_into().unwrap()) == 37;
         prop_assert_eq!(err == KeystoreError::EmptyPassword, header_still_valid);
@@ -1106,11 +1125,11 @@ fn rfc9106_argon2id() {
     assert!(text.contains("Memory: 32 KiB, Passes: 3,"));
     assert!(text.contains("Parallelism: 4 lanes, Tag length: 32 bytes"));
     assert!(text.contains("Argon2id version number 19"));
-    let password = common_keys::spaced_hex_field(&text, "Password[32]:", 32);
-    let salt = common_keys::spaced_hex_field(&text, "Salt[16]:", 16);
-    let secret = common_keys::spaced_hex_field(&text, "Secret[8]:", 8);
-    let ad = common_keys::spaced_hex_field(&text, "Associated data[12]:", 12);
-    let tag = common_keys::spaced_hex_field(&text, "Tag:", 32);
+    let password = common::keys::spaced_hex_field(&text, "Password[32]:", 32);
+    let salt = common::keys::spaced_hex_field(&text, "Salt[16]:", 16);
+    let secret = common::keys::spaced_hex_field(&text, "Secret[8]:", 8);
+    let ad = common::keys::spaced_hex_field(&text, "Associated data[12]:", 12);
+    let tag = common::keys::spaced_hex_field(&text, "Tag:", 32);
     assert_eq!(
         hex(&tag),
         "0d640df58d78766c08c037a34a8b53c9d01ef0452d75b65eb52520e96b01e659"

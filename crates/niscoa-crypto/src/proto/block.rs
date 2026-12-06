@@ -40,15 +40,20 @@ pub struct BlockHeader {
 }
 
 impl BlockHeader {
-    /// `SHA3-256("NISCOA-BLK-V1" || NCE(header))`.
+    /// `SHA3-256("NISCOA-BLK-V1" || NCE(header))` (PROTOCOL 7.6 and 8.8).
     ///
-    /// A header always has the 149-byte layout, so this never fails. For a header whose `version`
-    /// is not 1, which has no NCE, it hashes the same layout with that version byte. No valid
-    /// block carries such a header.
-    pub fn hash(&self) -> BlockHash {
+    /// Only version 1 has an NCE, so a header of any other version has no hash.
+    ///
+    /// # Errors
+    ///
+    /// [`NceError::UnsupportedVersion`] when `version` is not 1.
+    pub fn hash(&self) -> Result<BlockHash, NceError> {
+        if self.version != VERSION {
+            return Err(NceError::UnsupportedVersion);
+        }
         let mut enc = Encoder::new();
         self.write_fields(&mut enc);
-        sha3_256(&[TAG_BLOCK, &enc.finish()])
+        Ok(sha3_256(&[TAG_BLOCK, &enc.finish()]))
     }
 
     fn write_fields(&self, enc: &mut Encoder) {
@@ -108,6 +113,8 @@ pub struct SignedBlock {
 const BLOCK_FIXED_LEN: usize = HEADER_LEN + 4 + AccountSignature::LEN;
 
 impl Canonical for SignedBlock {
+    const MAX_LEN: usize = MAX_BLOCK_BYTES;
+
     fn encode(&self, enc: &mut Encoder) -> Result<(), NceError> {
         let count = u32::try_from(self.txs.len()).map_err(|_| NceError::TooLong)?;
         if self.txs.len() > MAX_BLOCK_TXS {
@@ -174,15 +181,23 @@ mod tests {
     }
 
     #[test]
+    fn an_over_long_block_is_refused_before_it_is_read() {
+        let mut bytes = vec![0u8; MAX_BLOCK_BYTES + 1];
+        bytes[0] = 2;
+        assert_eq!(from_bytes::<SignedBlock>(&bytes), Err(NceError::TooLong));
+    }
+
+    #[test]
     fn header_is_149_bytes_and_hash_matches_nce() {
         let h = header();
         let bytes = to_bytes(&h).unwrap();
         assert_eq!(bytes.len(), HEADER_LEN);
         assert_eq!(from_bytes::<BlockHeader>(&bytes), Ok(h.clone()));
-        assert_eq!(h.hash(), sha3_256(&[TAG_BLOCK, &bytes]));
+        assert_eq!(h.hash(), Ok(sha3_256(&[TAG_BLOCK, &bytes])));
         let mut v2 = h;
         v2.version = 2;
         assert_eq!(to_bytes(&v2), Err(NceError::UnsupportedVersion));
+        assert_eq!(v2.hash(), Err(NceError::UnsupportedVersion));
         let mut bad = bytes;
         bad[0] = 2;
         assert_eq!(from_bytes::<BlockHeader>(&bad), Err(NceError::UnsupportedVersion));

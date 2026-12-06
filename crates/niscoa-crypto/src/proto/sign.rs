@@ -31,14 +31,16 @@ fn encode<T: Canonical>(value: &T) -> Result<Vec<u8>, CryptoError> {
 /// `AuthNotAllowed` for a `RecoveryRotate` payload (PROTOCOL 8.5), `Nce` when the body does not
 /// encode, `Entropy` when `rng` fails, `SelfCheckFailed` when the new signature does not verify.
 pub fn sign_tx(key: &AccountSecret, body: TxBody, rng: &mut dyn Entropy) -> Result<SignedTx, CryptoError> {
-    if matches!(body.payload, Payload::RecoveryRotate(_)) {
-        return Err(CryptoError::AuthNotAllowed);
-    }
-    let bytes = encode(&body)?;
-    let sig = key.sign(AccountCtx::Tx, &bytes, rng)?;
-    Ok(SignedTx {
-        body,
-        auth: TxAuth::Composite { sig },
+    crate::scrub::scrubbed::<{ crate::scrub::ACCOUNT_SIGN }, _>(|| {
+        if matches!(body.payload, Payload::RecoveryRotate(_)) {
+            return Err(CryptoError::AuthNotAllowed);
+        }
+        let bytes = encode(&body)?;
+        let sig = key.sign(AccountCtx::Tx, &bytes, rng)?;
+        Ok(SignedTx {
+            body,
+            auth: TxAuth::Composite { sig },
+        })
     })
 }
 
@@ -47,24 +49,31 @@ pub fn sign_tx(key: &AccountSecret, body: TxBody, rng: &mut dyn Entropy) -> Resu
 ///
 /// # Errors
 ///
-/// `AuthNotAllowed` for every payload except `RecoveryRotate`, `Nce` when the body does not
-/// encode, `Entropy` when `rng` fails, `SelfCheckFailed` when the new signature does not verify.
+/// `AuthNotAllowed` for every payload except `RecoveryRotate`, `NoExpiry` when
+/// `valid_until_ms` is 0 (PROTOCOL 4), `Nce` when the body does not encode, `Entropy` when `rng`
+/// fails, `SelfCheckFailed` when the new signature does not verify. The first two are checked
+/// before any byte is drawn.
 pub fn sign_tx_recovery(
     key: &RecoverySecret,
     body: TxBody,
     rng: &mut dyn Entropy,
 ) -> Result<SignedTx, CryptoError> {
-    if !matches!(body.payload, Payload::RecoveryRotate(_)) {
-        return Err(CryptoError::AuthNotAllowed);
-    }
-    let bytes = encode(&body)?;
-    let sig = key.sign_tx_body(&bytes, rng)?;
-    Ok(SignedTx {
-        body,
-        auth: TxAuth::Recovery {
-            recovery_pk: key.public_key(),
-            sig,
-        },
+    crate::scrub::scrubbed::<{ crate::scrub::RECOVERY_SIGN }, _>(|| {
+        if !matches!(body.payload, Payload::RecoveryRotate(_)) {
+            return Err(CryptoError::AuthNotAllowed);
+        }
+        if body.valid_until_ms == 0 {
+            return Err(CryptoError::NoExpiry);
+        }
+        let bytes = encode(&body)?;
+        let sig = key.sign_tx_body(&bytes, rng)?;
+        Ok(SignedTx {
+            body,
+            auth: TxAuth::Recovery {
+                recovery_pk: key.public_key(),
+                sig,
+            },
+        })
     })
 }
 
@@ -91,7 +100,9 @@ pub fn sign_block_header(
     header: &BlockHeader,
     rng: &mut dyn Entropy,
 ) -> Result<AccountSignature, CryptoError> {
-    key.sign(AccountCtx::Block, &encode(header)?, rng)
+    crate::scrub::scrubbed::<{ crate::scrub::ACCOUNT_SIGN }, _>(|| {
+        key.sign(AccountCtx::Block, &encode(header)?, rng)
+    })
 }
 
 /// Checks a block signature, ctx `niscoa/block/v1`.
@@ -114,8 +125,10 @@ pub fn sign_grant(
     grant: SessionGrant,
     rng: &mut dyn Entropy,
 ) -> Result<SignedGrant, CryptoError> {
-    let sig = key.sign(AccountCtx::Grant, &encode(&grant)?, rng)?;
-    Ok(SignedGrant { grant, sig })
+    crate::scrub::scrubbed::<{ crate::scrub::ACCOUNT_SIGN }, _>(|| {
+        let sig = key.sign(AccountCtx::Grant, &encode(&grant)?, rng)?;
+        Ok(SignedGrant { grant, sig })
+    })
 }
 
 /// Checks a grant signature, ctx `niscoa/grant/v1`.
@@ -133,7 +146,9 @@ pub fn sign_grant_revoke(
     revoke: &GrantRevoke,
     rng: &mut dyn Entropy,
 ) -> Result<AccountSignature, CryptoError> {
-    key.sign(AccountCtx::GrantRevoke, &encode(revoke)?, rng)
+    crate::scrub::scrubbed::<{ crate::scrub::ACCOUNT_SIGN }, _>(|| {
+        key.sign(AccountCtx::GrantRevoke, &encode(revoke)?, rng)
+    })
 }
 
 /// Checks a revoke signature, ctx `niscoa/grant-revoke/v1`.
@@ -155,7 +170,9 @@ pub fn sign_session_open(
     open: &SessionOpen,
     rng: &mut dyn Entropy,
 ) -> Result<SessionSignature, CryptoError> {
-    key.sign(SessionCtx::SessionOpen, &encode(open)?, rng)
+    crate::scrub::scrubbed::<{ crate::scrub::SESSION_SIGN }, _>(|| {
+        key.sign(SessionCtx::SessionOpen, &encode(open)?, rng)
+    })
 }
 
 /// Checks a session-open signature, ctx `niscoa/session-open/v1`.
@@ -177,8 +194,10 @@ pub fn sign_order(
     intent: OrderIntent,
     rng: &mut dyn Entropy,
 ) -> Result<SignedOrder, CryptoError> {
-    let sig = key.sign(SessionCtx::Order, &encode(&intent)?, rng)?;
-    Ok(SignedOrder { intent, sig })
+    crate::scrub::scrubbed::<{ crate::scrub::SESSION_SIGN }, _>(|| {
+        let sig = key.sign(SessionCtx::Order, &encode(&intent)?, rng)?;
+        Ok(SignedOrder { intent, sig })
+    })
 }
 
 /// Checks an order signature, ctx `niscoa/order/v1`.
@@ -196,7 +215,9 @@ pub fn sign_cancel(
     cancel: &CancelIntent,
     rng: &mut dyn Entropy,
 ) -> Result<SessionSignature, CryptoError> {
-    key.sign(SessionCtx::Cancel, &encode(cancel)?, rng)
+    crate::scrub::scrubbed::<{ crate::scrub::SESSION_SIGN }, _>(|| {
+        key.sign(SessionCtx::Cancel, &encode(cancel)?, rng)
+    })
 }
 
 /// Checks a cancel signature, ctx `niscoa/cancel/v1`.
@@ -211,7 +232,7 @@ mod tests {
     use niscoa_types::{Amount, MarketId, OrderId, Price, Qty, Side, Tif};
 
     use super::*;
-    use crate::entropy::testing::{Counter, Failing, FailingOther};
+    use crate::entropy::testing::{Counter, Counting, Failing, FailingOther};
     use crate::nce::NceError;
     use crate::proto::tx::VERSION as VERSION_V1;
     use crate::proto::{Budget, ChainId, GrantId, RecoveryRotate, Register, SignedTx, Transfer};
@@ -410,6 +431,26 @@ mod tests {
             sign_grant(&account(), g, &mut rng).err(),
             Some(CryptoError::Nce(NceError::OutOfRange))
         );
+    }
+
+    #[test]
+    fn a_recovery_transaction_needs_an_expiry() {
+        let mut rng = Counting::new();
+        let mut b = body(rotate());
+        b.valid_until_ms = 0;
+        assert_eq!(
+            sign_tx_recovery(&recovery(), b, &mut rng).err(),
+            Some(CryptoError::NoExpiry)
+        );
+        assert_eq!(rng.drawn, 0);
+        // AuthNotAllowed comes first.
+        let mut b = body(transfer());
+        b.valid_until_ms = 0;
+        assert_eq!(
+            sign_tx_recovery(&recovery(), b, &mut rng).err(),
+            Some(CryptoError::AuthNotAllowed)
+        );
+        assert_eq!(rng.drawn, 0);
     }
 
     #[test]

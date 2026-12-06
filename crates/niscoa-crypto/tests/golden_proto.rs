@@ -8,7 +8,6 @@
 )]
 
 mod common;
-mod common_encoding;
 
 use niscoa_crypto::Hash32;
 use niscoa_crypto::nce;
@@ -22,8 +21,8 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
+use common::encoding::*;
 use common::{FixedEntropy, check_golden, counting, write_golden};
-use common_encoding::*;
 
 fn payload(name: &str) -> Payload {
     tx_bodies()

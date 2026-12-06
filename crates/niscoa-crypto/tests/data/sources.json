@@ -1,5 +1,6 @@
 {
  "retrieved": "2026-12-06",
+ "note": "Every upstream copy of the crate tests. The NIST ACVP files are dependency conformance data: they check the pinned ml-dsa and slh-dsa and are not Niscoa vectors (PROTOCOL 13). The Trezor BIP-39 vectors use the passphrase TREZOR and test only the bip39 pin.",
  "files": [
   {
    "file": "acvp-mldsa/keyGen.json",
@@ -7,7 +8,7 @@
    "commit": "c719d09ba78c58c8a2083f0967c23fafb2e088bc",
    "retrieved": "2026-12-06",
    "upstream_sha256": "d4f2771fcb883f8cb77503b6e10416b0e2d4f7c20f5cd4998fa387a3b8ac9c8c",
-   "selection": "tgId 2 (ML-DSA-65) and 3 (ML-DSA-87), the first three tests of each",
+   "selection": "subset of upstream file https://raw.githubusercontent.com/usnistgov/ACVP-Server/c719d09ba78c58c8a2083f0967c23fafb2e088bc/gen-val/json-files/ML-DSA-keyGen-FIPS204/internalProjection.json (sha256 d4f2771fcb883f8cb77503b6e10416b0e2d4f7c20f5cd4998fa387a3b8ac9c8c), entries copied verbatim: tgId 2 (ML-DSA-65) and 3 (ML-DSA-87), the first three tests of each",
    "sha256": "056dd142862052d6acbd93f8f70df680d7306a8331b784c37bb9b61064e2e124"
   },
   {
@@ -16,7 +17,7 @@
    "commit": "c719d09ba78c58c8a2083f0967c23fafb2e088bc",
    "retrieved": "2026-12-06",
    "upstream_sha256": "b2dc5c6a0659c5550385be95a711fbf324e42707dfc9dd7e048c0c322ad5421e",
-   "selection": "external, pure, seed key format: tgId 5 and 9 (deterministic, ML-DSA-65 and 87) and 29 and 33 (randomized); per group the tests with an empty context, a 255-byte context and a 1-byte message",
+   "selection": "subset of upstream file https://raw.githubusercontent.com/usnistgov/ACVP-Server/c719d09ba78c58c8a2083f0967c23fafb2e088bc/gen-val/json-files/ML-DSA-sigGen-FIPS204-tr1/internalProjection.json (sha256 b2dc5c6a0659c5550385be95a711fbf324e42707dfc9dd7e048c0c322ad5421e), entries copied verbatim: external, pure, seed key format: tgId 5 and 9 (deterministic, ML-DSA-65 and 87) and 29 and 33 (randomized); per group the tests with an empty context, a 255-byte context and a 1-byte message",
    "sha256": "703b405d5a800536112399e625a0c6686d6dd095263b948355f9bcd4f5ccf489"
   },
   {
@@ -25,7 +26,7 @@
    "commit": "c719d09ba78c58c8a2083f0967c23fafb2e088bc",
    "retrieved": "2026-12-06",
    "upstream_sha256": "4854f7925098fab1a5d934ad9d18c7173588257fded326749977630d5fe9173a",
-   "selection": "external, pure: tgId 3 (ML-DSA-65) and 5 (ML-DSA-87); one valid test and one per failure kind (message, commitment, z, hint)",
+   "selection": "subset of upstream file https://raw.githubusercontent.com/usnistgov/ACVP-Server/c719d09ba78c58c8a2083f0967c23fafb2e088bc/gen-val/json-files/ML-DSA-sigVer-FIPS204/internalProjection.json (sha256 4854f7925098fab1a5d934ad9d18c7173588257fded326749977630d5fe9173a), entries copied verbatim: external, pure: tgId 3 (ML-DSA-65) and 5 (ML-DSA-87); one valid test and one per failure kind (message, commitment, z, hint)",
    "sha256": "2e121c2c3fdaf15663d58d2a1fdff244613c73093a1a16f715bd635ace441ecc"
   },
   {
@@ -34,7 +35,7 @@
    "commit": "c719d09ba78c58c8a2083f0967c23fafb2e088bc",
    "retrieved": "2026-12-06",
    "upstream_sha256": "37e3005b8c9592ea602157e46eb7d9cd17d95455b9c5fc0c1a1a4726609c8592",
-   "selection": "tgId 9 (SLH-DSA-SHA2-256s), all tests",
+   "selection": "subset of upstream file https://raw.githubusercontent.com/usnistgov/ACVP-Server/c719d09ba78c58c8a2083f0967c23fafb2e088bc/gen-val/json-files/SLH-DSA-keyGen-FIPS205/internalProjection.json (sha256 37e3005b8c9592ea602157e46eb7d9cd17d95455b9c5fc0c1a1a4726609c8592), entries copied verbatim: tgId 9 (SLH-DSA-SHA2-256s), all tests",
    "sha256": "05774a27ac2c4d51f6ecf3e7bca017d546e9ad06f822b55e3378dd70483d27e7"
   },
   {
@@ -43,7 +44,7 @@
    "commit": "c719d09ba78c58c8a2083f0967c23fafb2e088bc",
    "retrieved": "2026-12-06",
    "upstream_sha256": "88ebee9d9aa95a38cd4ecf6c0bb63668782c3af9a931acbcd6364f86e6693347",
-   "selection": "tgId 59 (SLH-DSA-SHA2-256s, external, pure, randomized): the test with an empty context and the test with a 1-byte message and a 255-byte context",
+   "selection": "subset of upstream file https://raw.githubusercontent.com/usnistgov/ACVP-Server/c719d09ba78c58c8a2083f0967c23fafb2e088bc/gen-val/json-files/SLH-DSA-sigGen-FIPS205/internalProjection.json (sha256 88ebee9d9aa95a38cd4ecf6c0bb63668782c3af9a931acbcd6364f86e6693347), entries copied verbatim: tgId 59 (SLH-DSA-SHA2-256s, external, pure, randomized): the test with an empty context and the test with a 1-byte message and a 255-byte context",
    "sha256": "f0a6dd55fe7df6b59a0c17e13f80fcbbdfbcf41c2bb3cb24a0c1ad0523040a7a"
   },
   {
@@ -52,7 +53,7 @@
    "commit": "c719d09ba78c58c8a2083f0967c23fafb2e088bc",
    "retrieved": "2026-12-06",
    "upstream_sha256": "fc63f0985992bad1e68d24a74b3eec2b82199b4a94b06ba7195b61c44ec092d0",
-   "selection": "tgId 23 (SLH-DSA-SHA2-256s, external, pure): one valid test and one per failure kind (message, too small, too large, FORS part, R, hypertree part)",
+   "selection": "subset of upstream file https://raw.githubusercontent.com/usnistgov/ACVP-Server/c719d09ba78c58c8a2083f0967c23fafb2e088bc/gen-val/json-files/SLH-DSA-sigVer-FIPS205/internalProjection.json (sha256 fc63f0985992bad1e68d24a74b3eec2b82199b4a94b06ba7195b61c44ec092d0), entries copied verbatim: tgId 23 (SLH-DSA-SHA2-256s, external, pure): one valid test and one per failure kind (message, too small, too large, FORS part, R, hypertree part)",
    "sha256": "20ff328e4156f90d5c1d7c39023f40fc4fce3222a7e9be18f6344c33a83f86bb"
   },
   {
@@ -61,7 +62,7 @@
    "commit": "8a959f1c18583398b56f5e727c26ce2d2619020e",
    "retrieved": "2026-12-06",
    "upstream_sha256": "94b0018abd4e674ee8ef4d13844394e43cd5803fc28895b3e5f7317fca376b3b",
-   "selection": "lines 1 to 12 (header with licence) and 153 to 181 (Test vectors for Bech32m), verbatim",
+   "selection": "subset of upstream file https://raw.githubusercontent.com/bitcoin/bips/8a959f1c18583398b56f5e727c26ce2d2619020e/bip-0350.mediawiki (sha256 94b0018abd4e674ee8ef4d13844394e43cd5803fc28895b3e5f7317fca376b3b), entries copied verbatim: lines 1 to 12 (header with licence) and 153 to 181 (Test vectors for Bech32m), verbatim",
    "sha256": "ef996665e1e516314026cbe5c78784b3fd887191ace6fffb49f3c17d976fb929"
   },
   {
@@ -70,7 +71,7 @@
    "commit": null,
    "retrieved": "2026-12-06",
    "upstream_sha256": "dda5495ccf99fcbdf916356a6a66a3cd6acd4a163467db061f7623a9060d67b2",
-   "selection": "Appendix E JSON: top-level m and ctx, and the test objects with tcId id-MLDSA44-Ed25519-SHA512 and id-MLDSA65-Ed25519-SHA512. The XML wraps long strings over lines; the line breaks inside strings were removed, nothing else changed.",
+   "selection": "subset of upstream file https://www.rfc-editor.org/rfc/rfc10073.xml (sha256 dda5495ccf99fcbdf916356a6a66a3cd6acd4a163467db061f7623a9060d67b2), entries copied verbatim: Appendix E JSON: top-level m and ctx, and the test objects with tcId id-MLDSA44-Ed25519-SHA512 and id-MLDSA65-Ed25519-SHA512. The XML wraps long strings over lines; the line breaks inside strings were removed, nothing else changed.",
    "sha256": "b337b0b8dd24bdfa3cb685df8e04ea08355449def6b13a6a68a315e5980389ff"
   },
   {
@@ -79,7 +80,7 @@
    "commit": null,
    "retrieved": "2026-12-06",
    "upstream_sha256": "ed63657ff389301282b169b0abde9b5dd2c7e4d524fdfa5da6ff3094fc93c4c3",
-   "selection": "lines 1295 to 1499 of the text: section 7.1 verbatim, page breaks included",
+   "selection": "subset of upstream file https://www.rfc-editor.org/rfc/rfc8032.txt (sha256 ed63657ff389301282b169b0abde9b5dd2c7e4d524fdfa5da6ff3094fc93c4c3), entries copied verbatim: lines 1295 to 1499 of the text: section 7.1 verbatim, page breaks included",
    "sha256": "c36090c85ac05e19c2b34a7b02a2225acd2e07631dcd66e74d02e88e0f79062c"
   },
   {
@@ -115,7 +116,7 @@
    "commit": "c0cfeee0654850a5f407628a00381e6e685227cd",
    "retrieved": "2026-12-06",
    "upstream_sha256": "1ca235f61928421a173a171780beb00264ae9155dc33c52a11e1766cc7979034",
-   "selection": "every group; per group the first test of each (result, flags) pair for valid tests and the first two for invalid tests. numberOfTests is the upstream count.",
+   "selection": "subset of upstream file https://raw.githubusercontent.com/C2SP/wycheproof/c0cfeee0654850a5f407628a00381e6e685227cd/testvectors_v1/mldsa_65_verify_test.json (sha256 1ca235f61928421a173a171780beb00264ae9155dc33c52a11e1766cc7979034), entries copied verbatim: every group; per group the first test of each (result, flags) pair for valid tests and the first two for invalid tests. numberOfTests is the upstream count.",
    "sha256": "82985e925b9bfc61f2f2dd1311b95f71e55112a4e912d9326cb7a841bda1a8b5"
   },
   {
@@ -124,8 +125,68 @@
    "commit": "c0cfeee0654850a5f407628a00381e6e685227cd",
    "retrieved": "2026-12-06",
    "upstream_sha256": "54adffe10f6dad7941ffd97f77ad4e5c85cb3a54d44cf5ce1c95cb1757b9ba14",
-   "selection": "every group; per group the first test of each (result, flags) pair for valid tests and the first two for invalid tests. numberOfTests is the upstream count.",
+   "selection": "subset of upstream file https://raw.githubusercontent.com/C2SP/wycheproof/c0cfeee0654850a5f407628a00381e6e685227cd/testvectors_v1/mldsa_87_verify_test.json (sha256 54adffe10f6dad7941ffd97f77ad4e5c85cb3a54d44cf5ce1c95cb1757b9ba14), entries copied verbatim: every group; per group the first test of each (result, flags) pair for valid tests and the first two for invalid tests. numberOfTests is the upstream count.",
    "sha256": "d0b4af2f67424a1a32e6f20dc7ae6ebbfd3ff4cc4a27252a8ca5958c395997c9"
+  },
+  {
+   "file": "rfc9106/section-5.3.txt",
+   "url": "https://www.rfc-editor.org/rfc/rfc9106.txt",
+   "commit": null,
+   "retrieved": "2026-12-06",
+   "upstream_sha256": "855c06f060379e34285e83a217e9069b5c72e161a1e54df9af5cd88dbb231f31",
+   "selection": "subset of upstream file https://www.rfc-editor.org/rfc/rfc9106.txt (sha256 855c06f060379e34285e83a217e9069b5c72e161a1e54df9af5cd88dbb231f31), entries copied verbatim: lines 1 to 8 (title block, the first line starts with a byte order mark) and 753 to 803 (section 5.3, Argon2id test vectors) of the text, verbatim",
+   "licence": "IETF Trust; code components under the Revised BSD Licence",
+   "sha256": "82d0aeeb93f9197a4ea539a513701f6439b01cc9effa7eb01b0779b9ad0ee830"
+  },
+  {
+   "file": "xchacha-draft-03/sections-2.2.1-A.3.1.txt",
+   "url": "https://www.ietf.org/archive/id/draft-irtf-cfrg-xchacha-03.txt",
+   "commit": null,
+   "retrieved": "2026-12-06",
+   "upstream_sha256": "fa796b50265eeee383d40e82fed880267c7835e1b3d64c50c4f06162adaa1cfd",
+   "selection": "subset of upstream file https://www.ietf.org/archive/id/draft-irtf-cfrg-xchacha-03.txt (sha256 fa796b50265eeee383d40e82fed880267c7835e1b3d64c50c4f06162adaa1cfd), entries copied verbatim: lines 1 to 12 (title block, which starts with four blank lines), 242 to 276 (section 2.2.1, HChaCha20 test vector) and 789 to 835 (appendix A.3 and A.3.1, AEAD_XCHACHA20_POLY1305) of the text, verbatim",
+   "licence": "IETF Trust; code components under the Revised BSD Licence",
+   "sha256": "c91d297cfc586c37fa896218fe01410a414df4a456184f96cdaefda656af9301"
+  },
+  {
+   "file": "wycheproof/hkdf_sha512_test.json",
+   "url": "https://raw.githubusercontent.com/C2SP/wycheproof/c0cfeee0654850a5f407628a00381e6e685227cd/testvectors_v1/hkdf_sha512_test.json",
+   "commit": "c0cfeee0654850a5f407628a00381e6e685227cd",
+   "retrieved": "2026-12-06",
+   "upstream_sha256": "bb9a21f4e86041caf5d7792b030349f8ff289087f195b2fbc0fc0afc39deca6f",
+   "selection": "whole file, byte for byte",
+   "licence": "Apache-2.0",
+   "sha256": "bb9a21f4e86041caf5d7792b030349f8ff289087f195b2fbc0fc0afc39deca6f"
+  },
+  {
+   "file": "wycheproof/xchacha20_poly1305_test.json",
+   "url": "https://raw.githubusercontent.com/C2SP/wycheproof/c0cfeee0654850a5f407628a00381e6e685227cd/testvectors_v1/xchacha20_poly1305_test.json",
+   "commit": "c0cfeee0654850a5f407628a00381e6e685227cd",
+   "retrieved": "2026-12-06",
+   "upstream_sha256": "a79de072571b90eb40c3a63ce0c7f75dcb4b62323c8870228e1f61dcc61d63a9",
+   "selection": "whole file, byte for byte",
+   "licence": "Apache-2.0",
+   "sha256": "a79de072571b90eb40c3a63ce0c7f75dcb4b62323c8870228e1f61dcc61d63a9"
+  },
+  {
+   "file": "trezor-bip39/vectors.json",
+   "url": "https://raw.githubusercontent.com/trezor/python-mnemonic/b57a5ad77a981e743f4167ab2f7927a55c1e82a8/vectors.json",
+   "commit": "b57a5ad77a981e743f4167ab2f7927a55c1e82a8",
+   "retrieved": "2026-12-06",
+   "upstream_sha256": "fa3b937b7cff9c9b8ecd3aa011faeb8d6dd67993174b72326e83f4de8fdb30f8",
+   "selection": "whole file, byte for byte. BIP-39 (https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki) names this file as its test vectors. Every entry uses the passphrase TREZOR.",
+   "licence": "MIT",
+   "sha256": "fa3b937b7cff9c9b8ecd3aa011faeb8d6dd67993174b72326e83f4de8fdb30f8"
+  },
+  {
+   "file": "unicode-18/NormalizationTest-18.0.0-subset.txt",
+   "url": "https://www.unicode.org/Public/18.0.0/ucd/NormalizationTest.txt",
+   "commit": null,
+   "retrieved": "2026-12-06",
+   "upstream_sha256": "25a50d816764b04abfb4a646d3eb2b2a803284c3873d9a06757b94fe4513dde3",
+   "selection": "subset of upstream file https://www.unicode.org/Public/18.0.0/ucd/NormalizationTest.txt (sha256 25a50d816764b04abfb4a646d3eb2b2a803284c3873d9a06757b94fe4513dde3), entries copied verbatim: lines 1 to 93 (header, all of Part 0, the Part 1 heading) and the Part 1 lines of the code points used by keystore/password-nfkc: 98, 113, 142, 154, 1270, 1273, 1396, 1397, 1759, 1794, 2450, 14083, 14952, 14983, 15000, 15018, 15053 and 15093, verbatim and in file order",
+   "licence": "Unicode License v3",
+   "sha256": "cd8619769956fb73840954410319b5a88a316803910c9ca594371e50afe59f17"
   }
  ]
 }

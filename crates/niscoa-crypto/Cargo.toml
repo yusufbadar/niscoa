@@ -26,8 +26,8 @@ niscoa-types = { workspace = true }
 ml-dsa = { workspace = true }
 slh-dsa = { workspace = true }
 ed25519-dalek = { workspace = true }
-# Strict Ed25519 decoding (`decompress_rfc8032`); listed so this manifest holds the 5.1.0 floor
-# (RUSTSEC-2026-0620).
+# Strict Ed25519 decoding (`decompress_nist_full`: canonical and of order L, PROTOCOL 3.3). Listed
+# so this manifest holds the 5.1.0 floor (RUSTSEC-2026-0620).
 curve25519-dalek = { workspace = true }
 
 # `zeroize` wipes SHA-512 states on drop, among them the HMAC state that holds the HKDF PRK in
@@ -38,6 +38,11 @@ hkdf = { workspace = true }
 # `zeroize` wipes the Argon2 blocks and the AEAD key. The features add to the workspace set.
 argon2 = { workspace = true, features = ["zeroize"] }
 chacha20poly1305 = { workspace = true, features = ["zeroize"] }
+# Listed only for their `zeroize` features, which argon2 and chacha20poly1305 do not forward: the
+# BLAKE2b states inside Argon2 and the Poly1305 state are then wiped on drop. Argon2's own output
+# buffer is not, so the stack scrub of `seal` and `open` reaches it (PROTOCOL 6.5).
+blake2 = { workspace = true, features = ["zeroize"] }
+poly1305 = { workspace = true, features = ["zeroize"] }
 unicode-normalization = { workspace = true }
 zeroize = { workspace = true }
 subtle = { workspace = true }
@@ -60,3 +65,5 @@ fips205 = { workspace = true, features = ["acvp-internal"] }
 bip39 = { workspace = true }
 proptest = { workspace = true }
 serde_json = { workspace = true }
+# SHAKE256 for the residue test: `rho'` and `K` of FIPS 204 Algorithm 6 are needles there.
+shake = { workspace = true }

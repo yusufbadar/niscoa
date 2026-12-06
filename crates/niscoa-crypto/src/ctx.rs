@@ -14,7 +14,6 @@ pub(crate) const RECOVER_CTX: &[u8; 17] = b"niscoa/recover/v1";
 
 /// A registry row signed by an account key.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[allow(dead_code)] // the rows are signed by the protocol functions of the encoding slice
 pub(crate) enum AccountCtx {
     /// `niscoa/tx/v1`
     Tx,
@@ -47,7 +46,6 @@ impl AccountCtx {
 
 /// A registry row signed by a session key.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[allow(dead_code)] // the rows are signed by the protocol functions of the encoding slice
 pub(crate) enum SessionCtx {
     /// `niscoa/session-open/v1`
     SessionOpen,

@@ -10,7 +10,6 @@
 )]
 
 mod common;
-mod common_encoding;
 
 use std::collections::BTreeSet;
 use std::fmt::Debug;
@@ -34,9 +33,9 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
+use common::encoding::*;
 use common::kat_messages;
 use common::{DATE, check_vector, hex, hex_of, load_vector, unhex, write_vector};
-use common_encoding::*;
 
 fn enc<T: Canonical>(value: &T) -> Vec<u8> {
     nce::to_bytes(value).unwrap()
@@ -159,7 +158,7 @@ fn block_header_vector() -> Value {
             PY,
             "tests/crosscheck/encoding.py: Python 3 hashlib.sha3_256 for the block hash",
         ],
-        vec![json!({ "json": json_of(&h), "nce": hex(&enc(&h)), "hash": h.hash().to_string() })],
+        vec![json!({ "json": json_of(&h), "nce": hex(&enc(&h)), "hash": h.hash().unwrap().to_string() })],
     )
 }
 
@@ -286,8 +285,8 @@ fn frozen_objects_decode_from_their_json() {
     let (h, bytes) = from_json::<BlockHeader>(c);
     assert_eq!(bytes.len(), 149);
     assert_eq!(hex(&bytes), c["nce"]);
-    assert_eq!(h.hash(), sha3_256(&[b"NISCOA-BLK-V1", &bytes]));
-    assert_eq!(h.hash().to_string(), c["hash"]);
+    assert_eq!(h.hash(), Ok(sha3_256(&[b"NISCOA-BLK-V1", &bytes])));
+    assert_eq!(h.hash().unwrap().to_string(), c["hash"]);
     let c = &load_vector("nce/session-grant")["cases"][0];
     let (g, bytes) = from_json::<SessionGrant>(c);
     assert_eq!(hex(&bytes), c["nce"]);
@@ -767,10 +766,32 @@ fn any_legacy_id() -> impl Strategy<Value = LegacyId> {
     ]
 }
 
-const ORIGIN_RE: &str = "https?://[a-z0-9.-]{1,40}(:[1-9][0-9]{0,4})?";
+/// `scheme://host`, then `:port` unless the port is absent or the default of the scheme.
+fn origin(scheme: &str, host: &str, port: Option<u16>, default: u16) -> String {
+    match port.filter(|p| *p != default) {
+        Some(p) => format!("{scheme}://{host}:{p}"),
+        None => format!("{scheme}://{host}"),
+    }
+}
 
+/// Origins of the grammar of PROTOCOL 9.3: https with a DNS name or an IPv4 address, http only on
+/// a loopback host, and never the default port.
 fn any_origin() -> impl Strategy<Value = String> {
-    ORIGIN_RE.prop_map(String::from)
+    let label = "[a-z0-9]([a-z0-9-]{0,8}[a-z0-9])?";
+    let dns = (prop::collection::vec(label, 0..3), "[a-z][a-z0-9]{0,9}").prop_map(|(mut labels, last)| {
+        labels.push(last);
+        labels.join(".")
+    });
+    let ipv4 = any::<[u8; 4]>().prop_map(|[a, b, c, d]| format!("{a}.{b}.{c}.{d}"));
+    let loopback = prop_oneof![
+        Just("localhost".to_owned()),
+        any::<[u8; 3]>().prop_map(|[b, c, d]| format!("127.{b}.{c}.{d}")),
+    ];
+    let port = proptest::option::of(1u16..=65535);
+    prop_oneof![
+        (prop_oneof![dns, ipv4], port.clone()).prop_map(|(host, p)| origin("https", &host, p, 443)),
+        (loopback, port).prop_map(|(host, p)| origin("http", &host, p, 80)),
+    ]
 }
 
 fn any_side() -> impl Strategy<Value = Side> {
@@ -916,7 +937,7 @@ fn any_params() -> impl Strategy<Value = ChainParams> {
         1..=u32::MAX,
         sorted_assets(1..5),
         sorted_markets(0..4),
-        proptest::collection::btree_set(ORIGIN_RE, 0..4),
+        proptest::collection::btree_set(any_origin(), 0..4),
         any_amount(),
         1..=u64::MAX,
     )

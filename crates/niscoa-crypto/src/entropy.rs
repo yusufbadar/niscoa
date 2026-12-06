@@ -141,6 +141,41 @@ pub(crate) mod testing {
             Err(CryptoError::InvalidLength)
         }
     }
+
+    /// Writes `a5` into the first half of the buffer, then fails (ruling 50).
+    pub(crate) struct FailsAfterWriting;
+
+    impl Entropy for FailsAfterWriting {
+        fn fill(&mut self, out: &mut [u8]) -> Result<(), CryptoError> {
+            let half = out.len() / 2;
+            for b in out.iter_mut().take(half) {
+                *b = 0xa5;
+            }
+            Err(CryptoError::Entropy)
+        }
+    }
+
+    /// Counts the bytes asked of it and gives them from [`Counter`].
+    pub(crate) struct Counting {
+        inner: Counter,
+        pub(crate) drawn: usize,
+    }
+
+    impl Counting {
+        pub(crate) fn new() -> Self {
+            Self {
+                inner: Counter::new(b"counting"),
+                drawn: 0,
+            }
+        }
+    }
+
+    impl Entropy for Counting {
+        fn fill(&mut self, out: &mut [u8]) -> Result<(), CryptoError> {
+            self.drawn = self.drawn.saturating_add(out.len());
+            self.inner.fill(out)
+        }
+    }
 }
 
 #[cfg(test)]

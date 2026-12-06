@@ -1772,6 +1772,7 @@ dependencies = [
  "argon2",
  "bech32",
  "bip39",
+ "blake2",
  "bs58",
  "chacha20poly1305",
  "curve25519-dalek",
@@ -1783,12 +1784,14 @@ dependencies = [
  "hkdf",
  "ml-dsa",
  "niscoa-types",
+ "poly1305",
  "proptest",
  "rand_core 0.10.1",
  "serde",
  "serde_json",
  "sha2 0.11.3",
  "sha3 0.12.0",
+ "shake",
  "slh-dsa",
  "subtle",
  "thiserror",
@@ -1822,7 +1825,6 @@ dependencies = [
  "niscoa-crypto",
  "niscoa-types",
  "niscoa-wallet",
- "postcard",
  "proptest",
  "serde",
  "serde_json",
@@ -2069,6 +2071,7 @@ checksum = "6e2d0073b297041425c7c3df6eb4792d598a15323fe63346852b092eca02904c"
 dependencies = [
  "cpufeatures 0.3.1",
  "universal-hash",
+ "zeroize",
 ]
 
 [[package]]

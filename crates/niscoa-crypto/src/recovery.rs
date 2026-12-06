@@ -27,13 +27,15 @@ fn signing_key(parts: &[[u8; 32]; 3]) -> SigningKey<Sha2_256s> {
 
 /// The public key `PK.seed || PK.root` of a 96-byte recovery seed.
 pub(crate) fn public_key(parts: &[[u8; 32]; 3]) -> RecoveryPublicKey {
-    let sk = signing_key(parts);
-    let vk: &VerifyingKey<Sha2_256s> = sk.as_ref();
-    let mut out = [0u8; 64];
-    for (o, b) in out.iter_mut().zip(vk.to_bytes().iter()) {
-        *o = *b;
-    }
-    RecoveryPublicKey::from_array(out)
+    crate::scrub::scrubbed::<{ crate::scrub::RECOVERY_FROM_SEED }, _>(|| {
+        let sk = signing_key(parts);
+        let vk: &VerifyingKey<Sha2_256s> = sk.as_ref();
+        let mut out = [0u8; 64];
+        for (o, b) in out.iter_mut().zip(vk.to_bytes().iter()) {
+            *o = *b;
+        }
+        RecoveryPublicKey::from_array(out)
+    })
 }
 
 /// Verifies a recovery signature over `message` with ctx `niscoa/recover/v1`.
@@ -58,21 +60,22 @@ pub(crate) fn sign(
     message: &[u8],
     rng: &mut dyn Entropy,
 ) -> Result<RecoverySignature, CryptoError> {
-    let addrnd = draw::<32>(rng)?;
-    let sk = signing_key(parts);
-    let sig = sk
-        .try_sign_with_context(message, RECOVER_CTX, Some(addrnd.as_slice()))
-        .map_err(|_| CryptoError::SelfCheckFailed)?;
-    drop(sk);
-    let sig = RecoverySignature::from_bytes(&sig.to_vec()).map_err(|_| CryptoError::SelfCheckFailed)?;
-    if verify(public_key, message, sig.as_bytes()) {
-        Ok(sig)
-    } else {
-        Err(CryptoError::SelfCheckFailed)
-    }
+    crate::scrub::scrubbed::<{ crate::scrub::RECOVERY_SIGN }, _>(|| {
+        let addrnd = draw::<32>(rng)?;
+        let sk = signing_key(parts);
+        let sig = sk
+            .try_sign_with_context(message, RECOVER_CTX, Some(addrnd.as_slice()))
+            .map_err(|_| CryptoError::SelfCheckFailed)?;
+        drop(sk);
+        let sig = RecoverySignature::from_bytes(&sig.to_vec()).map_err(|_| CryptoError::SelfCheckFailed)?;
+        if verify(public_key, message, sig.as_bytes()) {
+            Ok(sig)
+        } else {
+            Err(CryptoError::SelfCheckFailed)
+        }
+    })
 }
 
-#[allow(dead_code)] // called by the protocol functions of the encoding slice
 impl RecoveryPublicKey {
     /// Verifies a recovery signature over the NCE bytes of a `TxBody` (PROTOCOL 4).
     pub(crate) fn verify_tx_body(&self, nce_body: &[u8], signature: &RecoverySignature) -> bool {

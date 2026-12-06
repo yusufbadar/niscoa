@@ -13,6 +13,14 @@ What it checks, independently of the Rust code:
   string, Ed25519 signing from the seed (byte-identical), SLH-DSA key generation from the 96-byte
   seed and verification with context string niscoa/recover/v1, and rejection of tampered halves.
 - Field arithmetic for the "not on the curve" Ed25519 encoding of key/well-formed.
+- A transcription of RFC 8032 5.1.3 decoding and edwards25519 point arithmetic: the order L check
+  and the cofactorless equation give every result of ed25519/strict and of ed25519/edge-cases (from
+  the upstream bytes in tests/data). An RFC 8032 verifier without the order check accepts the
+  identity-R cases of ed25519/strict and composite/reject. With a transcription of the t1 layout of
+  FIPS 204 Algorithm 23 they give every result of key/well-formed.
+- composite/reject: OpenSSL accepts the ML-DSA half of each valid signature outside the closed list
+  under its own label and ctx, the ML-DSA-65 half of the session case under the composite/session-kat
+  key included.
 """
 import base64
 import hashlib
@@ -295,21 +303,63 @@ def apply(base, op):
     return bytes(out)
 
 
+def check_composite_reject_session(c, msg):
+    """The session case: a valid signature by the composite/session-kat key under the session label
+    and a ctx that is not a session row. Only the closed list of PROTOCOL 3.2 refuses it."""
+    sk = load("composite/session-kat")["cases"][0]
+    spk = bytes.fromhex(sk["public_key"])
+    check(c["label"] == sk["label"] and c["ctx"] not in SESSION_ROWS, "composite/reject: session label, ctx outside the session rows")
+    check(apply(bytes(2624), c["public_key"]) == spk, "composite/reject: the session case carries the composite/session-kat key")
+    s = apply(bytes(4691), c["signature"])
+    check(len(s) == 3373, "composite/reject: the session case carries a 3373-byte signature")
+    keygen_from_seed("ML-DSA-65", sk["xi"], "sess")
+    own = m_prime(c["label"].encode(), c["ctx"].encode(), msg)
+    check(verify(path("sess.pub.der"), own, s[:3309], c["label"]), "composite/reject: OpenSSL accepts the ML-DSA-65 half under its own label and ctx: " + c["case"])
+    check(ed_verify_strict(spk[-32:], own, s[3309:]), "composite/reject: the Ed25519 half verifies under its own label and ctx: " + c["case"])
+
+
+SESSION_ROWS = ("niscoa/session-open/v1", "niscoa/order/v1", "niscoa/cancel/v1")
+
+
 def check_composite_reject():
     k = load("composite/account-kat")["cases"][0]
     keygen_from_seed("ML-DSA-87", k["xi"], "acct")
     mp = bytes.fromhex(k["m_prime"])
     sig = bytes.fromhex(k["signature"])
+    pk = bytes.fromhex(k["public_key"])
     n = 0
+    valid = 0
+    session = 0
+    identity_r = 0
     for c in load("composite/reject")["cases"]:
         op = c["signature"]
+        if c["set"] == "MlDsa65":
+            check_composite_reject_session(c, bytes.fromhex(k["message"]))
+            session += 1
+            continue
+        check(c["set"] == "MlDsa87", "composite/reject: set " + c["set"])
+        if "replace_from" in op and op["replace_from"]["index"] == 4627 and op["replace_from"]["hex"][:64] == "01" + "00" * 31:
+            s = apply(sig, op)
+            check(ed_verify_rfc8032(pk[-32:], mp, s[4627:]), "composite/reject: an RFC 8032 verifier accepts the Ed25519 half: " + c["case"])
+            check(not ed_verify_strict(pk[-32:], mp, s[4627:]), "composite/reject: PROTOCOL 3.3 refuses it: " + c["case"])
+            identity_r += 1
+            continue
         touches = ("xor" in op and op["xor"]["index"] < 4627) or ("replace_from" in op and op["replace_from"]["index"] == 0)
         if not touches:
             continue
         s = apply(sig, op)
         check(not verify(path("acct.pub.der"), mp, s[:4627], k["label"]), "composite/reject: OpenSSL refuses " + c["case"])
         n += 1
-    check(n == 3, "composite/reject: three ML-DSA cases")
+        if c["label"] != k["label"] and len(op.get("replace_from", {}).get("hex", "")) == 2 * 4691:
+            own = m_prime(c["label"].encode(), c["ctx"].encode(), bytes.fromhex(k["message"]))
+            check(verify(path("acct.pub.der"), own, s[:4627], c["label"]), "composite/reject: OpenSSL accepts the ML-DSA half under its own label: " + c["case"])
+            pk = bytes.fromhex(k["public_key"])
+            check(ed_verify_strict(pk[-32:], own, s[4627:]), "composite/reject: the Ed25519 half verifies under its own label: " + c["case"])
+            valid += 1
+    check(n == 5, "composite/reject: five ML-DSA cases")
+    check(valid == 2, "composite/reject: two valid signatures under a label outside the list")
+    check(session == 1, "composite/reject: one valid session signature under a ctx outside the session rows")
+    check(identity_r == 1, "composite/reject: one Ed25519 half with R the identity")
 
 
 def check_recovery():
@@ -341,6 +391,163 @@ def check_recovery():
     check(hashlib.sha3_256(b"NISCOA-REC-V1" + other).hexdigest() == m["recovery_commit_of_pk"], "recovery/reject: commitment of the other key (hashlib)")
 
 
+# ---- edwards25519, transcribed from RFC 8032 5.1 -------------------------------------------------
+EP = 2**255 - 19
+ED = (-121665 * pow(121666, EP - 2, EP)) % EP
+EL = 2**252 + 27742317777372353535851937790883648493
+SQRT_M1 = pow(2, (EP - 1) // 4, EP)
+IDENTITY = (0, 1)
+
+
+def ed_add(p1, p2):
+    (x1, y1), (x2, y2) = p1, p2
+    t = ED * x1 * x2 * y1 * y2 % EP
+    x3 = (x1 * y2 + x2 * y1) * pow(1 + t, EP - 2, EP) % EP
+    y3 = (y1 * y2 + x1 * x2) * pow(1 - t, EP - 2, EP) % EP
+    return (x3, y3)
+
+
+def ed_mul(n, point):
+    out = IDENTITY
+    while n:
+        if n & 1:
+            out = ed_add(out, point)
+        point = ed_add(point, point)
+        n >>= 1
+    return out
+
+
+def ed_decode(b):
+    """RFC 8032 5.1.3. None when the encoding is refused."""
+    if len(b) != 32:
+        return None
+    y = int.from_bytes(b, "little")
+    sign = y >> 255
+    y &= (1 << 255) - 1
+    if y >= EP:
+        return None
+    u = (y * y - 1) % EP
+    v = (ED * y * y + 1) % EP
+    x = u * pow(v, 3, EP) * pow(u * pow(v, 7, EP), (EP - 5) // 8, EP) % EP
+    if v * x * x % EP == (-u) % EP:
+        x = x * SQRT_M1 % EP
+    if v * x * x % EP != u:
+        return None
+    if x == 0 and sign == 1:
+        return None
+    if x % 2 != sign:
+        x = EP - x
+    return (x, y)
+
+
+def ed_order_l(point):
+    """Not the identity and [L]P is the identity (NIST SP 800-186 D.1.3.2)."""
+    return point is not None and point != IDENTITY and ed_mul(EL, point) == IDENTITY
+
+
+ED_B = ed_decode(bytes.fromhex("58" + "66" * 31))
+
+
+def ed_verify_strict(pk, msg, sig):
+    """PROTOCOL 3.3: A and R of order L, S below L, cofactorless equation."""
+    if len(sig) != 64:
+        return False
+    a = ed_decode(pk)
+    r = ed_decode(sig[:32])
+    s = int.from_bytes(sig[32:], "little")
+    if not ed_order_l(a) or not ed_order_l(r) or s >= EL:
+        return False
+    k = int.from_bytes(hashlib.sha512(sig[:32] + pk + msg).digest(), "little") % EL
+    return ed_mul(s, ED_B) == ed_add(r, ed_mul(k, a))
+
+
+def ed_verify_rfc8032(pk, msg, sig):
+    """RFC 8032 5.1.7 with the cofactorless equation and no check on the order of A or R."""
+    if len(sig) != 64:
+        return False
+    a = ed_decode(pk)
+    r = ed_decode(sig[:32])
+    s = int.from_bytes(sig[32:], "little")
+    if a is None or r is None or s >= EL:
+        return False
+    k = int.from_bytes(hashlib.sha512(sig[:32] + pk + msg).digest(), "little") % EL
+    return ed_mul(s, ED_B) == ed_add(r, ed_mul(k, a))
+
+
+def check_ed25519_strict():
+    check(ed_order_l(ED_B) and ED_B[1] == 4 * pow(5, EP - 2, EP) % EP, "edwards25519: B has y = 4/5 and order L")
+    cases = load("ed25519/strict")["cases"]
+    identity_r = 0
+    for c in cases:
+        pk, msg, sig = bytes.fromhex(c["public_key"]), bytes.fromhex(c["message"]), bytes.fromhex(c["signature"])
+        got = ed_verify_strict(pk, msg, sig)
+        check(("accept" if got else "reject") == c["expected"], "ed25519/strict: " + c["case"])
+        if ed_decode(sig[:32]) == IDENTITY:
+            # The order check on R is the only rule that refuses this case.
+            check(ed_order_l(ed_decode(pk)) and ed_verify_rfc8032(pk, msg, sig), "  an RFC 8032 verifier accepts it, A has order L")
+            identity_r += 1
+    check(identity_r == 1, "ed25519/strict: one case with R the identity under a key of order L")
+
+
+def check_ed25519_edge_cases():
+    """Every case of ed25519/edge-cases from the upstream bytes: Wycheproof by tcId with the key of
+    its group, ed25519-speccheck by index."""
+    data = os.path.join(HERE, "..", "data")
+    with open(os.path.join(data, "wycheproof", "ed25519_test.json")) as f:
+        wycheproof = json.load(f)
+    with open(os.path.join(data, "speccheck", "cases.json")) as f:
+        speccheck = json.load(f)
+    by_tc = {}
+    for g in wycheproof["testGroups"]:
+        pk = bytes.fromhex(g["publicKey"]["pk"])
+        for t in g["tests"]:
+            by_tc[t["tcId"]] = (pk, bytes.fromhex(t["msg"]), bytes.fromhex(t["sig"]))
+    v = load("ed25519/edge-cases")
+    seen = set()
+    for c in v["cases"]:
+        kind, n = c["id"].rsplit(" ", 1)
+        n = int(n)
+        if kind == "wycheproof tcId":
+            pk, msg, sig = by_tc[n]
+        else:
+            check(kind == "speccheck case", "ed25519/edge-cases: id " + c["id"])
+            e = speccheck[n]
+            pk, msg, sig = bytes.fromhex(e["pub_key"]), bytes.fromhex(e["message"]), bytes.fromhex(e["signature"])
+        got = len(pk) == 32 and ed_verify_strict(pk, msg, sig)
+        if ("accept" if got else "reject") != c["ours"]:
+            check(False, "ed25519/edge-cases: " + c["id"])
+        seen.add(c["id"])
+    check(len(seen) == len(v["cases"]) == len(by_tc) + len(speccheck), "ed25519/edge-cases: %d cases, each upstream case once, all agree" % len(seen))
+
+
+def t1_degenerate(ml_dsa_part, k):
+    """Some polynomial of t1 (FIPS 204 Algorithm 23, 10-bit coefficients) has only 0 and 1023."""
+    t1 = ml_dsa_part[32:]
+    for i in range(k):
+        poly = int.from_bytes(t1[320 * i : 320 * (i + 1)], "little")
+        if all(((poly >> (10 * j)) & 0x3FF) in (0, 0x3FF) for j in range(256)):
+            return True
+    return False
+
+
+def check_key_well_formed():
+    kat = {
+        "account": bytes.fromhex(load("composite/account-kat")["cases"][0]["public_key"])[:-32],
+        "session": bytes.fromhex(load("composite/session-kat")["cases"][0]["public_key"])[:-32],
+    }
+    shape = {"account": (2624, 8), "session": (1984, 6)}
+    for c in load("key/well-formed")["cases"]:
+        length, k = shape[c["kind"]]
+        if c["length"] != length:
+            got = "InvalidLength"
+        else:
+            ml = bytes.fromhex(c["ml_dsa_part"]) if c["ml_dsa_part"] is not None else kat[c["kind"]]
+            check(hashlib.sha3_256(ml).hexdigest() == c["ml_dsa_part_sha3_256"], "key/well-formed: ML-DSA part of " + c["case"])
+            good = ed_order_l(ed_decode(bytes.fromhex(c["ed25519_part"]))) and not t1_degenerate(ml, k)
+            got = "well-formed" if good else "invalid_key"
+        check(got == c["result"], "key/well-formed: " + c["case"])
+
+
 def check_curve():
     p = 2**255 - 19
     d = (-121665 * pow(121666, p - 2, p)) % p
@@ -356,6 +563,9 @@ def main():
     print("using", v)
     check_addresses()
     check_curve()
+    check_ed25519_strict()
+    check_ed25519_edge_cases()
+    check_key_well_formed()
     check_kats()
     check_rfc10073()
     check_composite_reject()

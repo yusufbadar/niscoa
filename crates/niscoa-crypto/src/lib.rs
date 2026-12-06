@@ -11,6 +11,7 @@
 //! - Secret types are wiped on drop and print only their type name.
 //! - The crate reads no clock, file or network. [`OsEntropy`] is its only contact with the system.
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 #![deny(clippy::float_arithmetic)]
 #![deny(
     clippy::arithmetic_side_effects,
@@ -31,6 +32,7 @@ mod hash;
 mod hexfmt;
 mod keys;
 mod recovery;
+mod scrub;
 mod secret;
 
 pub use address::{Address, AddressError, HRP, SUITE_S1};

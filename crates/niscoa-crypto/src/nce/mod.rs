@@ -62,6 +62,11 @@ impl NceError {
 
 /// A type with a canonical encoding.
 pub trait Canonical: Sized {
+    /// The longest input [`from_bytes`] reads for this type. A longer input is
+    /// [`NceError::TooLong`] before any byte of it is decoded. Types without a bound of their own
+    /// keep the default.
+    const MAX_LEN: usize = usize::MAX;
+
     /// Appends the encoding of `self`. Fails for exactly the values that [`Canonical::decode`]
     /// would reject.
     ///
@@ -94,8 +99,12 @@ pub fn to_bytes<T: Canonical>(value: &T) -> Result<Vec<u8>, NceError> {
 /// # Errors
 ///
 /// The bytes are not exactly one canonical encoding. Bytes left over give
-/// [`NceError::TrailingBytes`].
+/// [`NceError::TrailingBytes`]. More than [`Canonical::MAX_LEN`] bytes give
+/// [`NceError::TooLong`], checked first.
 pub fn from_bytes<T: Canonical>(bytes: &[u8]) -> Result<T, NceError> {
+    if bytes.len() > T::MAX_LEN {
+        return Err(NceError::TooLong);
+    }
     let mut dec = Decoder::new(bytes);
     let value = T::decode(&mut dec)?;
     dec.finish()?;
@@ -119,9 +128,16 @@ fn strictly_ascending<T>(items: &[T], key: fn(&T) -> Vec<u8>) -> bool {
 }
 
 /// The output buffer of an encoding.
-#[derive(Debug, Default)]
+#[derive(Default)]
 pub struct Encoder {
     out: Vec<u8>,
+}
+
+/// Shows the length only. The bytes may be a secret (a keystore payload).
+impl core::fmt::Debug for Encoder {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("Encoder").field("len", &self.out.len()).finish()
+    }
 }
 
 impl Encoder {
@@ -253,9 +269,17 @@ impl Encoder {
 }
 
 /// Reads an encoding from a byte slice.
-#[derive(Debug)]
 pub struct Decoder<'a> {
     input: &'a [u8],
+}
+
+/// Shows the number of bytes left only. The bytes may be a secret.
+impl core::fmt::Debug for Decoder<'_> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("Decoder")
+            .field("remaining", &self.input.len())
+            .finish()
+    }
 }
 
 impl<'a> Decoder<'a> {
@@ -503,6 +527,17 @@ mod tests {
     #![allow(clippy::unwrap_used)]
 
     use super::*;
+
+    #[test]
+    fn debug_shows_lengths_only() {
+        let secret = [0x5a_u8, 0xa5, 0x3c];
+        let mut enc = Encoder::new();
+        enc.raw(&secret);
+        let mut dec = Decoder::new(&secret);
+        assert_eq!(dec.u8(), Ok(0x5a));
+        assert_eq!(format!("{enc:?}"), "Encoder { len: 3 }");
+        assert_eq!(format!("{dec:?}"), "Decoder { remaining: 2 }");
+    }
 
     #[test]
     fn integers_are_big_endian() {

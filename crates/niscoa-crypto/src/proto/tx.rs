@@ -587,6 +587,8 @@ impl SignedTx {
 }
 
 impl Canonical for SignedTx {
+    const MAX_LEN: usize = MAX_TX_BYTES;
+
     fn encode(&self, enc: &mut Encoder) -> Result<(), NceError> {
         if self.nce_len() > MAX_TX_BYTES {
             return Err(NceError::TooLong);
@@ -646,6 +648,16 @@ mod tests {
             valid_until_ms: 0,
             payload,
         }
+    }
+
+    #[test]
+    fn an_over_long_input_is_refused_before_it_is_read() {
+        // Version byte 2 would give UnsupportedVersion. The length bound comes first.
+        let mut bytes = vec![0u8; MAX_TX_BYTES + 1];
+        bytes[0] = 2;
+        assert_eq!(from_bytes::<SignedTx>(&bytes), Err(NceError::TooLong));
+        bytes.truncate(MAX_TX_BYTES);
+        assert_eq!(from_bytes::<SignedTx>(&bytes), Err(NceError::UnsupportedVersion));
     }
 
     #[test]
@@ -735,7 +747,7 @@ mod tests {
             Payload::Link(Link {
                 scheme: LegacyScheme::Bip322Simple,
                 legacy_id: id,
-                origin: "https://niscoa.test:443".to_owned(),
+                origin: "https://niscoa.test:8443".to_owned(),
                 nonce: [4; 16],
                 issued_at_ms: 1,
                 expires_at_ms: 2,

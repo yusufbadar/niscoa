@@ -227,8 +227,29 @@ fn reject_vector_ml_dsa_halves_fail_in_fips204() {
     );
     let v = load_vector("composite/reject");
     let mut checked = 0;
+    let mut valid = 0;
+    let mut session = 0;
     for c in v["cases"].as_array().unwrap() {
         let op = &c["signature"];
+        if str_of(c, "set") == "MlDsa65" {
+            // A valid signature by the composite/session-kat key under the session label and a ctx
+            // that is not a session row. Both implementations accept its ML-DSA-65 half under its
+            // own M'. Only the closed list of PROTOCOL 3.2 refuses it.
+            let skat = load_vector("composite/session-kat");
+            let spk = hex_of(&skat["cases"][0], "public_key");
+            assert_eq!(
+                c["public_key"]["replace_from"]["hex"].as_str().unwrap(),
+                common::hex(&spk)
+            );
+            let s = unhex(op["replace_from"]["hex"].as_str().unwrap());
+            let label = str_of(c, "label").as_bytes();
+            assert_eq!(label, common::LABEL_SESSION);
+            let own = common::m_prime(label, str_of(c, "ctx").as_bytes(), &hex_of(k, "message"));
+            assert!(fips204_verify!(ml_dsa_65, &spk[..1952], &own, label, &s[..3309]));
+            assert!(ml_verify::<MlDsa65>(&spk[..1952], &own, label, &s[..3309]));
+            session += 1;
+            continue;
+        }
         let touches_ml = op.get("xor").is_some_and(|x| x["index"].as_u64().unwrap() < 4627)
             || op.get("replace_from").is_some_and(|r| r["index"] == 0);
         if !touches_ml {
@@ -253,9 +274,20 @@ fn reject_vector_ml_dsa_halves_fail_in_fips204() {
             common::LABEL_ACCOUNT,
             &s[..4627]
         ));
+        let label = str_of(c, "label").as_bytes();
+        if label != common::LABEL_ACCOUNT
+            && op["replace_from"]["hex"].as_str().map(str::len) == Some(2 * 4691)
+        {
+            // A valid signature under a label outside the list: both implementations accept its
+            // ML-DSA half under its own M'. Only the closed list of PROTOCOL 3.2 refuses it.
+            let own = common::m_prime(label, str_of(c, "ctx").as_bytes(), &hex_of(k, "message"));
+            assert!(fips204_verify!(ml_dsa_87, &pk[..2592], &own, label, &s[..4627]));
+            assert!(ml_verify::<MlDsa87>(&pk[..2592], &own, label, &s[..4627]));
+            valid += 1;
+        }
         checked += 1;
     }
-    assert_eq!(checked, 3);
+    assert_eq!((checked, valid, session), (5, 2, 1));
 }
 
 // ---- Wycheproof ML-DSA verification vectors through both implementations -------------------------

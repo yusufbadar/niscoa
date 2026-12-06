@@ -28,6 +28,9 @@ pub const MAX_GRANT_MS: u64 = 86_400_000;
 pub const MAX_LINK_VALIDITY_MS: u64 = 86_400_000;
 /// Tolerance for request times (a node rule, not an encoding rule).
 pub const CLOCK_SKEW_MS: u64 = 60_000;
+/// Latest expiry of a `RecoveryRotate` after block time: 1 hour (rule K3 of PROTOCOL 8.5, a
+/// ledger rule, not an encoding rule).
+pub const MAX_RECOVERY_TTL_MS: u64 = 3_600_000;
 
 /// The `u32` maxima the NCE length and count prefixes are compared with. Each equals its `usize`
 /// constant (checked by the test below).
@@ -75,5 +78,6 @@ mod tests {
         assert_eq!(MAX_LINK_VALIDITY_MS, MAX_GRANT_MS);
         assert_eq!(CLOCK_SKEW_MS, 60 * 1000);
         assert_eq!(MAX_LINKS_PER_ACCOUNT, 16);
+        assert_eq!(MAX_RECOVERY_TTL_MS, 60 * 60 * 1000);
     }
 }

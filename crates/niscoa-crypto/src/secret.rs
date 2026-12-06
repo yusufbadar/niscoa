@@ -33,10 +33,12 @@ pub struct AccountSecret {
 impl AccountSecret {
     /// The account secret of a 64-byte seed. Computes the public key.
     pub fn from_seed(seed: &[u8; 64]) -> Self {
-        let seed = boxed_seed::<2>(seed);
-        let [xi, ed_seed] = &**seed;
-        let public = composite::account_public_key(xi, ed_seed);
-        Self { seed, public }
+        crate::scrub::scrubbed::<{ crate::scrub::ACCOUNT_FROM_SEED }, _>(|| {
+            let seed = boxed_seed::<2>(seed);
+            let [xi, ed_seed] = &**seed;
+            let public = composite::account_public_key(xi, ed_seed);
+            Self { seed, public }
+        })
     }
 
     /// The public key.
@@ -45,7 +47,6 @@ impl AccountSecret {
     }
 
     /// Signs `message` under a registry row. Crate-private: the public signers take an object.
-    #[allow(dead_code)] // called by the protocol functions of the encoding slice
     pub(crate) fn sign(
         &self,
         ctx: AccountCtx,
@@ -76,15 +77,19 @@ impl SessionSecret {
     ///
     /// [`CryptoError::Entropy`] when `rng` fails.
     pub fn generate(rng: &mut dyn Entropy) -> Result<Self, CryptoError> {
-        let mut seed: Seed<2> = Box::new(Zeroizing::new([[0u8; 32]; 2]));
-        rng.fill(seed.as_flattened_mut())
-            .map_err(|_| CryptoError::Entropy)?;
-        Ok(Self::from_boxed(seed))
+        crate::scrub::scrubbed::<{ crate::scrub::SESSION_FROM_SEED }, _>(|| {
+            let mut seed: Seed<2> = Box::new(Zeroizing::new([[0u8; 32]; 2]));
+            rng.fill(seed.as_flattened_mut())
+                .map_err(|_| CryptoError::Entropy)?;
+            Ok(Self::from_boxed(seed))
+        })
     }
 
     /// The session secret of a 64-byte seed. Computes the public key.
     pub fn from_seed(seed: &[u8; 64]) -> Self {
-        Self::from_boxed(boxed_seed::<2>(seed))
+        crate::scrub::scrubbed::<{ crate::scrub::SESSION_FROM_SEED }, _>(|| {
+            Self::from_boxed(boxed_seed::<2>(seed))
+        })
     }
 
     fn from_boxed(seed: Seed<2>) -> Self {
@@ -108,7 +113,6 @@ impl SessionSecret {
     }
 
     /// Signs `message` under a registry row. Crate-private: the public signers take an object.
-    #[allow(dead_code)] // called by the protocol functions of the encoding slice
     pub(crate) fn sign(
         &self,
         ctx: SessionCtx,
@@ -135,9 +139,11 @@ pub struct RecoverySecret {
 impl RecoverySecret {
     /// The recovery secret of a 96-byte seed. Computes the public key (a full top tree).
     pub fn from_seed(seed: &[u8; 96]) -> Self {
-        let seed = boxed_seed::<3>(seed);
-        let public = recovery::public_key(&seed);
-        Self { seed, public }
+        crate::scrub::scrubbed::<{ crate::scrub::RECOVERY_FROM_SEED }, _>(|| {
+            let seed = boxed_seed::<3>(seed);
+            let public = recovery::public_key(&seed);
+            Self { seed, public }
+        })
     }
 
     /// The public key.
@@ -152,7 +158,6 @@ impl RecoverySecret {
 
     /// Signs the NCE bytes of a `TxBody` with ctx `niscoa/recover/v1`. Crate-private: the public
     /// signer takes a `TxBody` and refuses every payload but `RecoveryRotate`.
-    #[allow(dead_code)] // called by the protocol functions of the encoding slice
     pub(crate) fn sign_tx_body(
         &self,
         nce_body: &[u8],
@@ -173,7 +178,7 @@ mod tests {
     #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
     use super::*;
-    use crate::entropy::testing::{Counter, Failing, FailingOther};
+    use crate::entropy::testing::{Counter, Failing, FailingOther, FailsAfterWriting};
 
     #[test]
     fn debug_is_the_type_name() {
@@ -212,6 +217,28 @@ mod tests {
         ));
         assert!(matches!(
             SessionSecret::generate(&mut FailingOther),
+            Err(CryptoError::Entropy)
+        ));
+    }
+
+    #[test]
+    fn a_partial_fill_is_never_used() {
+        // Ruling 50: the source writes half of the buffer, then fails. Nothing comes out.
+        assert!(matches!(
+            SessionSecret::generate(&mut FailsAfterWriting),
+            Err(CryptoError::Entropy)
+        ));
+        let seed = [0x25u8; 64];
+        assert!(matches!(
+            AccountSecret::from_seed(&seed).sign(AccountCtx::Tx, b"m", &mut FailsAfterWriting),
+            Err(CryptoError::Entropy)
+        ));
+        assert!(matches!(
+            SessionSecret::from_seed(&seed).sign(SessionCtx::Order, b"m", &mut FailsAfterWriting),
+            Err(CryptoError::Entropy)
+        ));
+        assert!(matches!(
+            RecoverySecret::from_seed(&[0x25; 96]).sign_tx_body(b"m", &mut FailsAfterWriting),
             Err(CryptoError::Entropy)
         ));
     }

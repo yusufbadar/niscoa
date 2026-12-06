@@ -10,21 +10,20 @@
 )]
 
 mod common;
-mod common_encoding;
 
 use niscoa_crypto::Hash32;
 use niscoa_crypto::nce::{self, Canonical, Encoder, NceError};
 use niscoa_crypto::proto::{
-    AssetSpec, GrantRevoke, LegacyId, LegacyScheme, NetworkKind, Payload, TradingDeposit,
+    AssetSpec, GrantRevoke, LegacyId, LegacyScheme, MAX_TX_BYTES, NetworkKind, Payload, TradingDeposit,
 };
 use niscoa_types::{Amount, AssetId, MarketId, OrderId, Price, Qty, Side, Tif};
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use common::{DATE, check_vector, hex, unhex, write_vector};
-use common_encoding::{
+use common::encoding::{
     TYPE_NAMES, addr, decode_as, grant_revokes, kat_transfer_body, order_intents, session_pk,
 };
+use common::{DATE, check_vector, hex, unhex, write_vector};
 
 fn enc<T: Canonical>(value: &T) -> Vec<u8> {
     nce::to_bytes(value).unwrap()
@@ -457,7 +456,7 @@ fn rejects() -> Vec<Reject> {
     bool_two[post_only_at] = 2;
     let nis_usd = short(b"NIS-USD");
     let ok_budget = budget("USD", 10, 5);
-    let header = enc(&common_encoding::block_header(Hash32([0; 32])));
+    let header = enc(&common::encoding::block_header(Hash32([0; 32])));
 
     vec![
         // 7.4 bullet 1
@@ -812,6 +811,69 @@ fn rejects() -> Vec<Reject> {
             InvalidText,
         ),
         reject(
+            "origin http with its default port 80",
+            TEXT,
+            "Payload",
+            [link_head(), long(b"http://localhost:80")].concat(),
+            InvalidText,
+        ),
+        reject(
+            "origin https with its default port 443",
+            TEXT,
+            "Payload",
+            [link_head(), long(b"https://example.com:443")].concat(),
+            InvalidText,
+        ),
+        reject(
+            "origin port 65536",
+            TEXT,
+            "Payload",
+            [link_head(), long(b"http://localhost:65536")].concat(),
+            InvalidText,
+        ),
+        reject(
+            "origin with an empty label",
+            TEXT,
+            "Payload",
+            [link_head(), long(b"https://example..com")].concat(),
+            InvalidText,
+        ),
+        reject(
+            "origin label starting with a dash",
+            TEXT,
+            "Payload",
+            [link_head(), long(b"https://-a.example")].concat(),
+            InvalidText,
+        ),
+        reject(
+            "origin host with a trailing dot",
+            TEXT,
+            "Payload",
+            [link_head(), long(b"https://example.com.")].concat(),
+            InvalidText,
+        ),
+        reject(
+            "origin host 127.1, not a dotted quad",
+            TEXT,
+            "Payload",
+            [link_head(), long(b"https://127.1")].concat(),
+            InvalidText,
+        ),
+        reject(
+            "origin with a numeric last label",
+            TEXT,
+            "Payload",
+            [link_head(), long(b"https://example.123")].concat(),
+            InvalidText,
+        ),
+        reject(
+            "origin http on a host that is not loopback",
+            TEXT,
+            "Payload",
+            [link_head(), long(b"http://example.com")].concat(),
+            InvalidText,
+        ),
+        reject(
             "ChainParams origin breaks the grammar",
             TEXT,
             "ChainParams",
@@ -1054,6 +1116,20 @@ fn rejects() -> Vec<Reject> {
             UnsupportedVersion,
         ),
         reject(
+            "v1 SignedBlock holding a v2 SignedTx",
+            VERSION,
+            "SignedBlock",
+            [header.clone(), u32be(1), vec![2], body[1..].to_vec()].concat(),
+            UnsupportedVersion,
+        ),
+        reject(
+            "SignedTx of 65537 bytes whose first byte is 2",
+            LENGTH,
+            "SignedTx",
+            [vec![2], vec![0; MAX_TX_BYTES]].concat(),
+            TooLong,
+        ),
+        reject(
             "GenesisConfig version 2",
             VERSION,
             "GenesisConfig",
@@ -1131,7 +1207,11 @@ fn reject_vector() -> Value {
         "protocol": "PROTOCOL 7.2, 7.4, 7.5, 8.1, 8.2, 8.6, 10.1 and 13",
         "source": "niscoa-kat",
         "created": DATE,
-        "cross_checked_with": [],
+        "cross_checked_with": [
+            "origin cases only: the origin grammar of PROTOCOL 9.3, written in Python from its text \
+             (tests/crosscheck/encoding.py), refuses the origin text of each InvalidText case, and each \
+             TooLong case declares 129 bytes. The other cases have no second implementation.",
+        ],
         "cases": cases,
     })
 }
@@ -1227,7 +1307,7 @@ fn every_maximum_is_checked_before_allocation() {
         ),
         (
             "SignedBlock",
-            [enc(&common_encoding::block_header(Hash32([0; 32]))), max.clone()].concat(),
+            [enc(&common::encoding::block_header(Hash32([0; 32]))), max.clone()].concat(),
         ),
         (
             "LinkRecord",
@@ -1265,7 +1345,11 @@ fn allowed_counts_on_short_input_end_early() {
         ("Payload", [vec![33], short(b"NIS-USD"), u32be(500)].concat()),
         (
             "SignedBlock",
-            [enc(&common_encoding::block_header(Hash32([0; 32]))), u32be(1_000)].concat(),
+            [
+                enc(&common::encoding::block_header(Hash32([0; 32]))),
+                u32be(1_000),
+            ]
+            .concat(),
         ),
         ("ChainParams", [u32be(1), u32be(32)].concat()),
         ("Payload", [transfer_head(), u32be(256)].concat()),

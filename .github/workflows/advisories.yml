@@ -1,0 +1,54 @@
+# RustSec advisories against Cargo.lock.
+#
+# Advisories are published against code that has not changed, so this runs on every push and once a
+# day. The supply chain rules of ci.yml apply: every action is pinned to a full commit SHA with its
+# release tag in a comment, the token can only read the repository, no step uses a secret, and
+# nothing is cached. cargo-deny comes from crates.io at an exact version, built with its own
+# Cargo.lock.
+
+name: Advisories
+
+on:
+  push:
+  schedule:
+    - cron: "17 5 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: advisories-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # Raise it on purpose, in its own change, after reading the release notes. Like the cooldown of
+  # .github/dependabot.yml, never pin a release in its first week: 0.22.2 came out on 2026-11-27.
+  # 0.22.3 (2026-12-03) only fixes a panic on a malformed yank status and may be pinned from
+  # 2026-12-10.
+  CARGO_DENY_VERSION: "0.22.2"
+
+jobs:
+  advisories:
+    name: cargo deny check advisories
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned Rust toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          cache: false
+          rustflags: ""
+
+      - name: Install cargo-deny
+        run: cargo install --locked cargo-deny --version "=${CARGO_DENY_VERSION}"
+
+      # Reads Cargo.lock as committed and the advisory database as it is today. deny.toml holds the
+      # settings. No advisory is ignored.
+      - name: Check advisories
+        run: cargo deny --locked check advisories

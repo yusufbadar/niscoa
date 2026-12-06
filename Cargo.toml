@@ -52,7 +52,6 @@ slh-dsa = { version = "0.2.0", features = ["zeroize"] }
 
 # ---- classical cryptography ----------------------------------------------------------------------
 ed25519-dalek = { version = "3.0.0", default-features = false, features = ["alloc", "fast", "zeroize", "rand_core"] }
-x25519-dalek = { version = "3.0.0", default-features = false, features = ["precomputed-tables", "zeroize", "static_secrets"] }
 # Transitive through the dalek crates. Declared so a member can hold the floor: RUSTSEC-2026-0620
 # affects 1.1.0 through 5.0.0.
 curve25519-dalek = { version = "5.1.0", default-features = false }
@@ -61,13 +60,15 @@ k256 = { version = "0.14.0", default-features = false, features = ["std", "ecdsa
 sha2 = { version = "0.11.3", default-features = false }
 # sha3 0.12 has Keccak256 but no SHAKE; SHAKE lives in the `shake` crate.
 sha3 = { version = "0.12.0", default-features = false }
+# The SHAKE of ml-dsa and slh-dsa. niscoa-crypto uses it in its residue test (FIPS 204 Algorithm 6).
 shake = { version = "0.1.0", default-features = false }
-blake3 = { version = "1.8.9", default-features = false }
 hmac = { version = "0.13.0", default-features = false }
 hkdf = { version = "0.13.0", default-features = false }
-pbkdf2 = { version = "0.13.0", default-features = false, features = ["hmac"] }
 argon2 = { version = "0.6.0", default-features = false, features = ["alloc"] }
+# Listed for their `zeroize` features, which argon2 and chacha20poly1305 do not forward.
+blake2 = { version = "0.11.0", default-features = false }
 chacha20poly1305 = { version = "0.11.0", default-features = false, features = ["alloc"] }
+poly1305 = { version = "0.9.1", default-features = false }
 ripemd = { version = "0.2.0", default-features = false }
 zeroize = { version = "1.9.2", features = ["derive"] }
 subtle = { version = "2.6.1", default-features = false }
@@ -79,8 +80,9 @@ rand = "0.10.4"
 getrandom = { version = "0.4.3", features = ["sys_rng"] }
 # Leave the `rand` feature off (it needs rand < 0.9): draw entropy with getrandom and use from_entropy.
 bip39 = { version = "3.0.0", default-features = false, features = ["alloc", "zeroize"] }
-# NFKC for keystore passwords. Already in the lock through bip39, with the same feature set.
-unicode-normalization = { version = "0.1.26", default-features = false }
+# NFKC for keystore passwords. Exact: the writer refuses code points that Unicode 18.0.0 leaves
+# unassigned, and `is_public_assigned` follows the crate's own Unicode version (PROTOCOL 6.4).
+unicode-normalization = { version = "=0.1.26", default-features = false }
 # Decode addresses with CheckedHrpstring::new::<Bech32m>; bech32::decode also accepts legacy Bech32.
 bech32 = { version = "0.12.0", default-features = false, features = ["alloc"] }
 # Do not enable `check`: it pulls sha2 0.10. Do Base58Check by hand with sha2 0.11.
@@ -156,8 +158,9 @@ unimplemented = "warn"
 # crate attribute (a crate that inherits this table cannot add its own lint entries).
 
 [workspace.lints.cargo]
-# [workspace.dependencies] is the catalogue of vetted versions, so entries no member uses yet are
-# expected. `unused_dependencies` stays at its default (warn): a member should drop what it does not use.
+# [workspace.dependencies] is the catalogue of vetted versions. A cryptographic crate enters it only
+# with the member that first uses it. Other entries may wait for their member, so an unused entry is
+# allowed. `unused_dependencies` stays at its default (warn): a member should drop what it does not use.
 unused_workspace_dependencies = "allow"
 
 [profile.release]

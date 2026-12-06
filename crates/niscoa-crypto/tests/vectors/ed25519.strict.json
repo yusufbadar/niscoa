@@ -25,6 +25,14 @@
       "source": "ed25519-speccheck cases.json case 2"
     },
     {
+      "case": "mixed-order A and mixed-order R, both equations hold",
+      "expected": "reject",
+      "message": "9bd9f44f4dcc75bd531b56b2cd280b0bb38fc1cd6d1230e14861d861de092e79",
+      "public_key": "cdb267ce40c5cd45306fa5d2f29731459387dbf9eb933b7bd5aed9a765b88d4d",
+      "signature": "9046a64750444938de19f227bb80485e92b83fdb4b6506c160484c016cc1852f87909e14428a7a1d62e9f22f3d3ad7802db02eb2e688b6c52fcd6648a98bd009",
+      "source": "ed25519-speccheck cases.json case 3"
+    },
+    {
       "case": "S not below L",
       "expected": "reject",
       "message": "85e241a07d148b41e47d62c63f830dc7a6851a0b1f33ae4bb2f507fb6cffec40",
@@ -103,10 +111,43 @@
       "public_key": "f0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
       "signature": "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b",
       "source": "RFC 8032 section 7.1 TEST 1 signature"
+    },
+    {
+      "case": "mixed-order A = [a]B + T, the cofactorless equation holds",
+      "expected": "reject",
+      "message": "0000000a",
+      "public_key": "19ea38725bfbae42efcf8891a5352ecefc9588088b88636c92111b6301aef409",
+      "signature": "73c6b5ef30b6d950d7f10e19ded02b88f7021b2b325ac76877ce56e27023ea0740f90131e74b4f8ca867ecff5517092a834f02c1f9df60a026e7cd7bcbaf720b",
+      "source": "niscoa-kat: a = SHA-512(\"niscoa ed25519/strict mixed-order key\") mod L, r = SHA-512(\"niscoa ed25519/strict mixed-order nonce\") mod L, T = EIGHT_TORSION[1] of curve25519-dalek, message = the first big-endian u32 from 0 with [k]T the identity"
+    },
+    {
+      "case": "mixed-order A = [a]B + T, only the cofactored equation holds",
+      "expected": "reject",
+      "message": "00000000",
+      "public_key": "19ea38725bfbae42efcf8891a5352ecefc9588088b88636c92111b6301aef409",
+      "signature": "73c6b5ef30b6d950d7f10e19ded02b88f7021b2b325ac76877ce56e27023ea077b1e0db452e476f891732b3b4a540b8d363ce410c86634e2f0ce6906672e5d05",
+      "source": "niscoa-kat: the key and nonce of the previous case, message = the first big-endian u32 from 0 with [k]T not the identity"
+    },
+    {
+      "case": "mixed-order R = [r]B + T, S = r + k a, only the cofactored equation holds",
+      "expected": "reject",
+      "message": "6d697865642d6f726465722052",
+      "public_key": "f582f6c180b778e7d39ef8066b1dcf0f64343bd5dc1c5930b31a8005a4724456",
+      "signature": "6ee4d18be56a2a549e412325e5ae638299197dc8882985b9d1e38b7ce53ff73de9ad25dbadc46ac39e762f2f2c1874d6064cc377e7cc8dca7463ef6669c58607",
+      "source": "niscoa-kat: a = SHA-512(\"niscoa ed25519/strict honest key\") mod L, r = SHA-512(\"niscoa ed25519/strict mixed-order R\") mod L, T = EIGHT_TORSION[1] of curve25519-dalek"
+    },
+    {
+      "case": "R = 01 00..00, the identity, S = k a mod L: both equations hold",
+      "expected": "reject",
+      "message": "6964656e746974792052",
+      "public_key": "ee278d93bbde9f179f38fd8ab1b1d344eddd60c46eb980995cae1735a51f3180",
+      "signature": "010000000000000000000000000000000000000000000000000000000000000067038a8867ce562b9d56596a0414cfc1d86fd7b203ebcd7e4265ff4562d11b0c",
+      "source": "niscoa-kat: a = SHA-512(\"niscoa ed25519/strict identity R key\") mod L, message = \"identity R\". RFC 8032 sections 5.1.3 and 5.1.7 accept it. A verifier that skips the order check on R must still refuse it."
     }
   ],
   "cross_checked_with": [
-    "ed25519-speccheck README table: a verifier that refuses small order and non-canonical encodings and checks S below L rejects cases 0 to 2 and 6 to 11 (the Dalek strict and LibSodium rows)"
+    "ed25519-speccheck README table: a verifier that refuses small order and non-canonical encodings and checks S below L rejects cases 0 to 2 and 6 to 11 (the Dalek strict and LibSodium rows). Case 3 passes both equations and is refused only when the order of A and R is checked.",
+    "Python transcription of edwards25519 arithmetic (tests/crosscheck/primitives.py): the order of A and R and which equation of RFC 8032 section 5.1.7 holds, for case 3 and the constructed cases"
   ],
   "name": "ed25519/strict",
   "protocol": "PROTOCOL 3.3 and 13",

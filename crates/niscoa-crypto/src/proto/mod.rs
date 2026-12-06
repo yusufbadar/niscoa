@@ -35,7 +35,7 @@ pub use chain::{AssetSpec, Chain, ChainParams, GenesisConfig, GenesisError, Mark
 pub use limits::{
     CLOCK_SKEW_MS, MAX_ASSETS, MAX_BLOCK_BYTES, MAX_BLOCK_TXS, MAX_FILLS, MAX_GRANT_MS, MAX_LEGACY_SIG_BYTES,
     MAX_LINK_ORIGINS, MAX_LINK_VALIDITY_MS, MAX_LINKS_PER_ACCOUNT, MAX_MARKETS, MAX_MEMO_BYTES,
-    MAX_ORIGIN_BYTES, MAX_TX_BYTES,
+    MAX_ORIGIN_BYTES, MAX_RECOVERY_TTL_MS, MAX_TX_BYTES,
 };
 pub use link::{LegacyId, LegacyScheme, LinkRecord, ParseLegacyIdError};
 pub use reason::Reason;

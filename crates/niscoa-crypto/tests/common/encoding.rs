@@ -1,13 +1,5 @@
 //! Fixtures of the encoding slice: the KAT keys of the primitives slice, one fixed value of every
-//! `proto` type, and a decoder for each type by name. Used by `tests/{nce,proto,signing,golden_proto}.rs`.
-#![allow(dead_code)]
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::indexing_slicing,
-    clippy::arithmetic_side_effects
-)]
+//! `proto` type, and a decoder for each type by name.
 
 use niscoa_crypto::nce::{self, Canonical, Decoder, NceError};
 use niscoa_crypto::proto::{
@@ -23,8 +15,8 @@ use niscoa_crypto::{
 };
 use niscoa_types::{Amount, AssetId, MarketId, OrderId, Price, Qty, Side, Tif};
 
-use crate::common::kat_messages::{CHAIN_ID, VALID_UNTIL_MS};
-use crate::common::{counting, hex_of, load_vector};
+use super::kat_messages::{CHAIN_ID, VALID_UNTIL_MS};
+use super::{counting, hex_of, load_vector};
 
 // ---- keys of the frozen KATs ------------------------------------------------------------------
 
@@ -420,7 +412,7 @@ pub const BIP173_P2WPKH: &str = "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4";
 
 /// Its witness program (BIP-173 test vectors).
 pub fn bip173_program() -> [u8; 20] {
-    crate::common::unhex_array("751e76e8199196d454941c45d1b3a323f1433bd6")
+    super::unhex_array("751e76e8199196d454941c45d1b3a323f1433bd6")
 }
 
 /// The `LinkRecord` of `state/link-leaf`: a `Bip322Simple` link of the BIP-173 example address.

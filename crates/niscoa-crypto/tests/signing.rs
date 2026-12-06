@@ -10,7 +10,6 @@
 )]
 
 mod common;
-mod common_encoding;
 
 use fips204::traits::{SerDes as _, Verifier as _};
 use niscoa_crypto::nce::{self, NceError};
@@ -22,11 +21,11 @@ use niscoa_crypto::proto::{
 use niscoa_crypto::{CryptoError, Hash32, OsEntropy};
 use serde_json::{Value, json};
 
+use common::encoding::*;
 use common::{
     DATE, FailingEntropy, FixedEntropy, LABEL_ACCOUNT, LABEL_SESSION, OddFailingEntropy, check_vector,
     counting, hex, load_vector, m_prime, write_vector,
 };
-use common_encoding::*;
 
 fn enc<T: nce::Canonical>(value: &T) -> Vec<u8> {
     nce::to_bytes(value).unwrap()
@@ -177,7 +176,7 @@ fn frozen_signed_txs_verify_here_and_in_second_implementations() {
             }
             TxAuth::Recovery { recovery_pk, sig } => {
                 assert_eq!(c["auth"], "recovery");
-                assert_eq!(recovery_pk, &common_encoding::recovery_pk());
+                assert_eq!(recovery_pk, &common::encoding::recovery_pk());
                 assert!(recovery_sig_in_fips205(
                     recovery_pk.as_bytes(),
                     &body,

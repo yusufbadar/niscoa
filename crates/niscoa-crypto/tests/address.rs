@@ -172,6 +172,8 @@ fn reject_vector() -> Value {
         "protocol": "PROTOCOL 5 and 13",
         "source": "niscoa-kat",
         "created": DATE,
+        "note": "Every case MUST be rejected. The error kind is informative, and so is the order below, which \
+                 is the reference order of niscoa-crypto (PROTOCOL 5). Decoding is bech32m only (BIP-350).",
         "order": "checks run in this order: longer than 64 bytes (WrongLength), any upper-case character \
                   (NotLowerCase), bech32m checksum (NotBech32m), hrp (WrongHrp), length other than 64 \
                   (WrongLength), padding (NonZeroPadding), suite id (UnknownSuite)",

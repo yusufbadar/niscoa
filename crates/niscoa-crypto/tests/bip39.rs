@@ -1,7 +1,7 @@
 //! BIP-39 through the pinned `bip39` (a dev-dependency). Turning a phrase into a seed is the job of
-//! niscoa-wallet (ARCHITECTURE 3.2 and 3.3), so this crate has no phrase API. These tests give the
-//! wallet a tested pin: the official vectors (passphrase `TREZOR`), and the empty-passphrase seed
-//! of PROTOCOL 6.1 against an independent PBKDF2-HMAC-SHA-512.
+//! niscoa-wallet (ARCHITECTURE 3.2 and 3.3), so this crate has no phrase API. These tests check
+//! only the `bip39` pin. The official Trezor vectors use the passphrase `TREZOR`. The
+//! empty-passphrase seed of PROTOCOL 6.1 is checked against an independent PBKDF2-HMAC-SHA-512.
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -11,12 +11,11 @@
 )]
 
 mod common;
-mod common_keys;
 
 use bip39::{Language, Mnemonic};
 
-use common::{hex, unhex};
-use common_keys::{data_json, pbkdf2_hmac_sha512};
+use common::keys::pbkdf2_hmac_sha512;
+use common::{data_json, hex, unhex};
 
 /// The English entries of the official vectors: `[entropy, mnemonic, seed, xprv]`.
 fn english() -> Vec<(Vec<u8>, String, Vec<u8>)> {
@@ -70,7 +69,7 @@ fn the_24_word_entries() {
 }
 
 /// PROTOCOL 6.1 uses no passphrase: salt `"mnemonic"`. The pinned crate and the PBKDF2 of
-/// `common_keys` (on `sha2`, not on `bitcoin_hashes`) agree for every 24-word phrase, and one
+/// `common::keys` (on `sha2`, not on `bitcoin_hashes`) agree for every 24-word phrase, and one
 /// seed equals the value Python's `hashlib.pbkdf2_hmac` gives (tests/crosscheck/keys.py).
 #[test]
 fn empty_passphrase_seed() {
