@@ -1,0 +1,19 @@
+# build output
+/target/
+**/target/
+node_modules/
+dist/
+web/src/wasm/pkg/
+*.wasm.map
+
+# local state
+.DS_Store
+.env
+.env.*
+!.env.example
+/data/
+*.log
+
+# agent workspace (plans, ledgers)
+.superpowers/
+.claude/
