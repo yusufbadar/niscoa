@@ -1,0 +1,20 @@
+# Raw book: handshake, snapshot, a batch with a removal and an add, a checksum, more batches.
+! subscribe BTC-USD tBTCUSD book
+! open
+< {"event":"info","version":2,"serverId":"00000000-0000-0000-0000-000000000000","platform":{"status":1}}
+> {"event":"conf","flags":537100288}
+< {"event":"conf","status":"OK","flags":537100288}
+> {"event":"subscribe","channel":"book","symbol":"tBTCUSD","prec":"R0","len":"250"}
+< [17,"hb",1,1796509870000]
+< {"event":"subscribed","channel":"book","chanId":17,"symbol":"tBTCUSD","prec":"R0","freq":"F0","len":"250","pair":"BTCUSD"}
+@ 800
+< [17,[[101,43782,0.5],[102,43777,7e-8],[201,43790,-0.25],[202,43795,-1.5]],2,1796509870800]
+@ 200
+< [17,[[102,0,1],[103,43781,0.023]],3,1796509871000]
+@ 200
+# best bids 101 then 103, best asks 201 then 202
+< [17,"cs",-934161112,4,1796509871200]
+< [17,[[101,0,1]],5,1796509871400]
+@ 200
+< [17,"cs",839229298,6,1796509871600]
+< [17,[[201,43791,-0.25]],7,1796509871800]

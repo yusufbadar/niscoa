@@ -1,0 +1,30 @@
+[package]
+name = "niscoa-book"
+description = "Niscoa L3 order book and matching engine."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+niscoa-types = { workspace = true }
+
+# FxHash for the id maps: fast, and needs no random seed because the maps are never iterated.
+# It has no defence against hash flooding. The ids come from the venue or the node, not from users.
+rustc-hash = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+criterion = { workspace = true }
+proptest = { workspace = true }
+serde_json = { workspace = true }
+
+[[bench]]
+name = "book"
+harness = false

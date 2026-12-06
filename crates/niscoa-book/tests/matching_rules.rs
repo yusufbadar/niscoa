@@ -1,0 +1,322 @@
+//! The matching rules of `MatchingBook` (PROTOCOL 10.7).
+
+mod common;
+
+use common::{ask, bid};
+use niscoa_book::{BookChange, CancelReason, MatchEvent, MatchFill, MatchingBook, NewOrder, RejectReason};
+use niscoa_types::{OrderId, Price, Qty, Side, Tif};
+
+fn new(id: u64, owner: u64, side: Side, price: i64, qty: u64, tif: Tif) -> NewOrder {
+    NewOrder {
+        id: OrderId(id),
+        owner,
+        side,
+        price: Price::from_raw(price),
+        qty: Qty::from_raw(qty),
+        tif,
+        post_only: false,
+    }
+}
+
+fn post_only(mut order: NewOrder) -> NewOrder {
+    order.post_only = true;
+    order
+}
+
+fn submit(book: &mut MatchingBook, order: NewOrder) -> (Vec<MatchEvent>, Vec<BookChange>) {
+    let mut events = Vec::new();
+    let mut changes = Vec::new();
+    book.submit(order, &mut events, &mut changes);
+    (events, changes)
+}
+
+fn rested(id: u64, remaining: u64) -> MatchEvent {
+    MatchEvent::Rested {
+        id: OrderId(id),
+        remaining: Qty::from_raw(remaining),
+    }
+}
+
+fn cancelled(id: u64, remaining: u64, reason: CancelReason) -> MatchEvent {
+    MatchEvent::Cancelled {
+        id: OrderId(id),
+        remaining: Qty::from_raw(remaining),
+        reason,
+    }
+}
+
+fn rejected(id: u64, reason: RejectReason) -> MatchEvent {
+    MatchEvent::Rejected {
+        id: OrderId(id),
+        reason,
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn fill(
+    maker: (u64, u64),
+    taker: (u64, u64),
+    taker_side: Side,
+    price: i64,
+    qty: u64,
+    maker_remaining: u64,
+    taker_remaining: u64,
+) -> MatchEvent {
+    MatchEvent::Fill(MatchFill {
+        maker_order: OrderId(maker.0),
+        taker_order: OrderId(taker.0),
+        maker_owner: maker.1,
+        taker_owner: taker.1,
+        taker_side,
+        price: Price::from_raw(price),
+        qty: Qty::from_raw(qty),
+        maker_remaining: Qty::from_raw(maker_remaining),
+        taker_remaining: Qty::from_raw(taker_remaining),
+    })
+}
+
+#[test]
+fn gtc_order_with_nothing_to_match_rests() {
+    let mut book = MatchingBook::new();
+    let (events, changes) = submit(&mut book, new(1, 7, Side::Bid, 100, 5, Tif::Gtc));
+    assert_eq!(events, vec![rested(1, 5)]);
+    assert_eq!(changes, vec![BookChange::Added(bid(1, 100, 5))]);
+    assert_eq!(book.owner(OrderId(1)), Some(7));
+    assert_eq!(book.remaining(OrderId(1)), Some(Qty::from_raw(5)));
+    assert_eq!(book.book().len(), 1);
+}
+
+#[test]
+fn incoming_buy_takes_the_lowest_ask_first_at_the_resting_price() {
+    let mut book = MatchingBook::new();
+    submit(&mut book, new(1, 1, Side::Ask, 102, 5, Tif::Gtc));
+    submit(&mut book, new(2, 1, Side::Ask, 101, 5, Tif::Gtc));
+    let (events, changes) = submit(&mut book, new(3, 2, Side::Bid, 105, 7, Tif::Gtc));
+    assert_eq!(
+        events,
+        vec![
+            fill((2, 1), (3, 2), Side::Bid, 101, 5, 0, 2),
+            fill((1, 1), (3, 2), Side::Bid, 102, 2, 3, 0),
+        ]
+    );
+    assert_eq!(
+        changes,
+        vec![
+            BookChange::Removed(ask(2, 101, 5)),
+            BookChange::Reduced {
+                order: ask(1, 102, 3),
+                by: Qty::from_raw(2)
+            },
+        ]
+    );
+    assert_eq!(book.owner(OrderId(2)), None);
+    assert_eq!(book.owner(OrderId(3)), None);
+    assert_eq!(book.remaining(OrderId(1)), Some(Qty::from_raw(3)));
+}
+
+#[test]
+fn incoming_sell_takes_the_highest_bid_first() {
+    let mut book = MatchingBook::new();
+    submit(&mut book, new(1, 1, Side::Bid, 99, 5, Tif::Gtc));
+    submit(&mut book, new(2, 1, Side::Bid, 100, 5, Tif::Gtc));
+    let (events, _) = submit(&mut book, new(3, 2, Side::Ask, 99, 6, Tif::Gtc));
+    assert_eq!(
+        events,
+        vec![
+            fill((2, 1), (3, 2), Side::Ask, 100, 5, 0, 1),
+            fill((1, 1), (3, 2), Side::Ask, 99, 1, 4, 0),
+        ]
+    );
+}
+
+#[test]
+fn oldest_order_at_a_price_matches_first() {
+    let mut book = MatchingBook::new();
+    submit(&mut book, new(1, 1, Side::Ask, 100, 2, Tif::Gtc));
+    submit(&mut book, new(2, 3, Side::Ask, 100, 2, Tif::Gtc));
+    let (events, _) = submit(&mut book, new(3, 2, Side::Bid, 100, 3, Tif::Gtc));
+    assert_eq!(
+        events,
+        vec![
+            fill((1, 1), (3, 2), Side::Bid, 100, 2, 0, 1),
+            fill((2, 3), (3, 2), Side::Bid, 100, 1, 1, 0),
+        ]
+    );
+}
+
+#[test]
+fn matching_stops_at_the_limit_and_the_gtc_remainder_rests() {
+    let mut book = MatchingBook::new();
+    submit(&mut book, new(1, 1, Side::Ask, 100, 2, Tif::Gtc));
+    submit(&mut book, new(2, 1, Side::Ask, 102, 2, Tif::Gtc));
+    let (events, changes) = submit(&mut book, new(3, 2, Side::Bid, 101, 5, Tif::Gtc));
+    assert_eq!(
+        events,
+        vec![fill((1, 1), (3, 2), Side::Bid, 100, 2, 0, 3), rested(3, 3)]
+    );
+    assert_eq!(
+        changes,
+        vec![
+            BookChange::Removed(ask(1, 100, 2)),
+            BookChange::Added(bid(3, 101, 3))
+        ]
+    );
+    assert_eq!(book.owner(OrderId(3)), Some(2));
+}
+
+#[test]
+fn ioc_remainder_is_cancelled() {
+    let mut book = MatchingBook::new();
+    submit(&mut book, new(1, 1, Side::Ask, 100, 2, Tif::Gtc));
+    let (events, changes) = submit(&mut book, new(2, 2, Side::Bid, 100, 5, Tif::Ioc));
+    assert_eq!(
+        events,
+        vec![
+            fill((1, 1), (2, 2), Side::Bid, 100, 2, 0, 3),
+            cancelled(2, 3, CancelReason::IocRemainder),
+        ]
+    );
+    assert_eq!(changes, vec![BookChange::Removed(ask(1, 100, 2))]);
+    assert!(book.book().is_empty());
+}
+
+#[test]
+fn ioc_with_nothing_to_match_is_cancelled_whole() {
+    let mut book = MatchingBook::new();
+    let (events, changes) = submit(&mut book, new(1, 1, Side::Bid, 100, 5, Tif::Ioc));
+    assert_eq!(events, vec![cancelled(1, 5, CancelReason::IocRemainder)]);
+    assert!(changes.is_empty());
+}
+
+#[test]
+fn complete_fill_has_no_final_event() {
+    let mut book = MatchingBook::new();
+    submit(&mut book, new(1, 1, Side::Ask, 100, 5, Tif::Gtc));
+    let (events, _) = submit(&mut book, new(2, 2, Side::Bid, 100, 5, Tif::Ioc));
+    assert_eq!(events, vec![fill((1, 1), (2, 2), Side::Bid, 100, 5, 0, 0)]);
+}
+
+#[test]
+fn self_trade_cancels_the_taker_and_leaves_the_maker() {
+    let mut book = MatchingBook::new();
+    submit(&mut book, new(1, 1, Side::Ask, 100, 2, Tif::Gtc));
+    submit(&mut book, new(2, 7, Side::Ask, 101, 2, Tif::Gtc));
+    submit(&mut book, new(3, 1, Side::Ask, 102, 2, Tif::Gtc));
+    let (events, changes) = submit(&mut book, new(4, 7, Side::Bid, 105, 6, Tif::Gtc));
+    assert_eq!(
+        events,
+        vec![
+            fill((1, 1), (4, 7), Side::Bid, 100, 2, 0, 4),
+            cancelled(4, 4, CancelReason::SelfTrade),
+        ]
+    );
+    assert_eq!(changes, vec![BookChange::Removed(ask(1, 100, 2))]);
+    assert_eq!(book.remaining(OrderId(2)), Some(Qty::from_raw(2)));
+    assert_eq!(book.remaining(OrderId(3)), Some(Qty::from_raw(2)));
+    assert_eq!(book.remaining(OrderId(4)), None);
+}
+
+#[test]
+fn fok_is_rejected() {
+    let mut book = MatchingBook::new();
+    submit(&mut book, new(1, 1, Side::Ask, 100, 5, Tif::Gtc));
+    let (events, changes) = submit(&mut book, new(2, 2, Side::Bid, 100, 5, Tif::Fok));
+    assert_eq!(events, vec![rejected(2, RejectReason::UnsupportedTif)]);
+    assert!(changes.is_empty());
+    assert_eq!(book.remaining(OrderId(1)), Some(Qty::from_raw(5)));
+}
+
+#[test]
+fn zero_qty_and_bad_price_are_rejected() {
+    let mut book = MatchingBook::new();
+    let (events, _) = submit(&mut book, new(1, 1, Side::Bid, 100, 0, Tif::Gtc));
+    assert_eq!(events, vec![rejected(1, RejectReason::ZeroQty)]);
+    let (events, _) = submit(&mut book, new(2, 1, Side::Bid, 0, 1, Tif::Gtc));
+    assert_eq!(events, vec![rejected(2, RejectReason::InvalidPrice)]);
+    let (events, _) = submit(&mut book, new(3, 1, Side::Ask, -1, 1, Tif::Gtc));
+    assert_eq!(events, vec![rejected(3, RejectReason::InvalidPrice)]);
+    assert!(book.book().is_empty());
+}
+
+#[test]
+fn post_only_with_ioc_is_rejected() {
+    let mut book = MatchingBook::new();
+    let (events, _) = submit(&mut book, post_only(new(1, 1, Side::Bid, 100, 1, Tif::Ioc)));
+    assert_eq!(events, vec![rejected(1, RejectReason::PostOnlyNeedsGtc)]);
+}
+
+#[test]
+fn post_only_that_would_cross_is_rejected_and_nothing_matches() {
+    let mut book = MatchingBook::new();
+    submit(&mut book, new(1, 1, Side::Ask, 100, 5, Tif::Gtc));
+    let before = book.book().state_hash();
+    let (events, changes) = submit(&mut book, post_only(new(2, 2, Side::Bid, 100, 1, Tif::Gtc)));
+    assert_eq!(events, vec![rejected(2, RejectReason::PostOnlyWouldCross)]);
+    assert!(changes.is_empty());
+    assert_eq!(book.book().state_hash(), before);
+}
+
+#[test]
+fn post_only_that_does_not_cross_rests() {
+    let mut book = MatchingBook::new();
+    submit(&mut book, new(1, 1, Side::Ask, 100, 5, Tif::Gtc));
+    let (events, _) = submit(&mut book, post_only(new(2, 2, Side::Bid, 99, 1, Tif::Gtc)));
+    assert_eq!(events, vec![rested(2, 1)]);
+}
+
+#[test]
+fn duplicate_resting_id_is_rejected() {
+    let mut book = MatchingBook::new();
+    submit(&mut book, new(1, 1, Side::Bid, 100, 5, Tif::Gtc));
+    let (events, changes) = submit(&mut book, new(1, 2, Side::Ask, 200, 5, Tif::Gtc));
+    assert_eq!(events, vec![rejected(1, RejectReason::DuplicateId)]);
+    assert!(changes.is_empty());
+    assert_eq!(book.owner(OrderId(1)), Some(1));
+}
+
+#[test]
+fn would_cross_compares_with_the_opposite_best() {
+    let mut book = MatchingBook::new();
+    assert!(!book.would_cross(Side::Bid, Price::from_raw(1_000)));
+    submit(&mut book, new(1, 1, Side::Ask, 100, 5, Tif::Gtc));
+    submit(&mut book, new(2, 1, Side::Bid, 90, 5, Tif::Gtc));
+    assert!(book.would_cross(Side::Bid, Price::from_raw(100)));
+    assert!(!book.would_cross(Side::Bid, Price::from_raw(99)));
+    assert!(book.would_cross(Side::Ask, Price::from_raw(90)));
+    assert!(!book.would_cross(Side::Ask, Price::from_raw(91)));
+}
+
+#[test]
+fn cancel_removes_a_resting_order() {
+    let mut book = MatchingBook::new();
+    submit(&mut book, new(1, 4, Side::Bid, 100, 5, Tif::Gtc));
+    let mut events = Vec::new();
+    let mut changes = Vec::new();
+    assert!(book.cancel(OrderId(1), CancelReason::GrantExpired, &mut events, &mut changes));
+    assert_eq!(events, vec![cancelled(1, 5, CancelReason::GrantExpired)]);
+    assert_eq!(changes, vec![BookChange::Removed(bid(1, 100, 5))]);
+    assert_eq!(book.owner(OrderId(1)), None);
+    assert!(book.orders_of(4).is_empty());
+}
+
+#[test]
+fn cancel_of_an_unknown_id_is_false() {
+    let mut book = MatchingBook::new();
+    let mut events = Vec::new();
+    let mut changes = Vec::new();
+    assert!(!book.cancel(OrderId(1), CancelReason::Requested, &mut events, &mut changes));
+    assert!(events.is_empty());
+    assert!(changes.is_empty());
+}
+
+#[test]
+fn orders_of_lists_ascending_ids() {
+    let mut book = MatchingBook::new();
+    submit(&mut book, new(5, 1, Side::Bid, 100, 1, Tif::Gtc));
+    submit(&mut book, new(2, 1, Side::Ask, 200, 1, Tif::Gtc));
+    submit(&mut book, new(9, 1, Side::Bid, 90, 1, Tif::Gtc));
+    submit(&mut book, new(3, 2, Side::Bid, 90, 1, Tif::Gtc));
+    assert_eq!(book.orders_of(1), vec![OrderId(2), OrderId(5), OrderId(9)]);
+    assert_eq!(book.orders_of(2), vec![OrderId(3)]);
+    assert!(book.orders_of(3).is_empty());
+}

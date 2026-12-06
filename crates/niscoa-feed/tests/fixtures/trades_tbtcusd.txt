@@ -1,0 +1,13 @@
+# Trades: snapshot newest first, te and tu for the same trade, a duplicate te.
+! subscribe BTC-USD tBTCUSD trades
+! open
+< {"event":"info","version":2,"serverId":"00000000-0000-0000-0000-000000000000","platform":{"status":1}}
+> {"event":"conf","flags":537100288}
+< {"event":"conf","status":"OK","flags":537100288}
+> {"event":"subscribe","channel":"trades","symbol":"tBTCUSD"}
+< {"event":"subscribed","channel":"trades","chanId":9,"symbol":"tBTCUSD","pair":"BTCUSD"}
+< [9,[[2026653339,1796509863380,0.000915,43794],[2026653338,1796509863000,-1.25,43790]],1,1796509870000]
+< [9,"te",[2026653341,1796509872009,0.00113109,43788],2,1796509872009]
+< [9,"tu",[2026653341,1796509872009,0.00113109,43788],3,1796509872050]
+< [9,"te",[2026653341,1796509872009,0.00113109,43788],4,1796509872060]
+< [9,"te",[2026653342,1796509872100,-5.9e-7,43787],5,1796509872100]
