@@ -51,7 +51,7 @@ pub struct MatchFill {
     pub taker_remaining: Qty,
 }
 
-/// Why an order's remainder was cancelled. The last three come from the caller (PROTOCOL 10.10).
+/// Why an order's remainder was cancelled. `IocRemainder` and `SelfTrade` come only from `submit`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CancelReason {
@@ -176,6 +176,8 @@ impl MatchingBook {
             .is_some_and(|best| crosses(side, price, best.price))
     }
 
+    /// The first failure, checked in this order: `ZeroQty`, `InvalidPrice`, `UnsupportedTif`,
+    /// `PostOnlyNeedsGtc`, `DuplicateId`, `PostOnlyWouldCross`.
     fn check(&self, order: &NewOrder) -> Option<RejectReason> {
         if order.qty.is_zero() {
             Some(RejectReason::ZeroQty)
@@ -276,6 +278,9 @@ impl MatchingBook {
     }
 
     /// Cancels a resting order. Returns `false`, and emits nothing, for an id that is not resting.
+    ///
+    /// `reason` is `Requested` (PROTOCOL 10.9), `OrderExpired`, `GrantExpired` or `GrantRevoked`
+    /// (PROTOCOL 10.10). `IocRemainder` and `SelfTrade` come only from `submit`.
     pub fn cancel(
         &mut self,
         id: OrderId,
@@ -283,6 +288,10 @@ impl MatchingBook {
         events: &mut Vec<MatchEvent>,
         changes: &mut Vec<BookChange>,
     ) -> bool {
+        debug_assert!(
+            !matches!(reason, CancelReason::IocRemainder | CancelReason::SelfTrade),
+            "cancel reason only submit may give: {reason:?}"
+        );
         let Some(order) = self.book.remove(id) else {
             return false;
         };
@@ -313,7 +322,7 @@ impl MatchingBook {
 mod tests {
     use niscoa_types::{OrderId, Price, Qty, Side, Tif};
 
-    use super::{MatchingBook, NewOrder};
+    use super::{CancelReason, MatchingBook, NewOrder};
 
     fn order(id: u64, owner: u64, side: Side) -> NewOrder {
         NewOrder {
@@ -337,5 +346,39 @@ mod tests {
         book.submit(order(1, 7, Side::Ask), &mut events, &mut changes);
         book.owners.clear();
         book.submit(order(2, 8, Side::Bid), &mut events, &mut changes);
+    }
+
+    fn cancel_resting_with(reason: CancelReason) {
+        let mut book = MatchingBook::new();
+        let (mut events, mut changes) = (Vec::new(), Vec::new());
+        book.submit(order(1, 7, Side::Ask), &mut events, &mut changes);
+        book.cancel(OrderId(1), reason, &mut events, &mut changes);
+    }
+
+    // `IocRemainder` and `SelfTrade` describe what `submit` did, so a caller of `cancel` never has them.
+    #[cfg(debug_assertions)]
+    #[test]
+    #[should_panic(expected = "cancel reason only submit may give")]
+    fn cancel_with_self_trade_is_caught_in_debug_builds() {
+        cancel_resting_with(CancelReason::SelfTrade);
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    #[should_panic(expected = "cancel reason only submit may give")]
+    fn cancel_with_ioc_remainder_is_caught_in_debug_builds() {
+        cancel_resting_with(CancelReason::IocRemainder);
+    }
+
+    #[test]
+    fn cancel_accepts_every_caller_reason() {
+        for reason in [
+            CancelReason::Requested,
+            CancelReason::OrderExpired,
+            CancelReason::GrantExpired,
+            CancelReason::GrantRevoked,
+        ] {
+            cancel_resting_with(reason);
+        }
     }
 }

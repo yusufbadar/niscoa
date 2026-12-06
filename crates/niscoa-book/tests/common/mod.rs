@@ -178,6 +178,8 @@ pub mod runner {
         pub events: Vec<MatchEvent>,
         pub changes: Vec<BookChange>,
         pub state_hash: u64,
+        /// `MatchingBook::state_hash`, which also covers owners.
+        pub matching_hash: u64,
     }
 
     /// Turns generated ops into calls with concrete ids. Fresh ids count up from 1.
@@ -255,6 +257,7 @@ pub mod runner {
                 events,
                 changes,
                 state_hash: book.book().state_hash(),
+                matching_hash: book.state_hash(),
             });
         }
         (book, steps)

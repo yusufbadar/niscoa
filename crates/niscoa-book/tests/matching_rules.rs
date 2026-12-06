@@ -320,3 +320,88 @@ fn orders_of_lists_ascending_ids() {
     assert_eq!(book.orders_of(2), vec![OrderId(3)]);
     assert!(book.orders_of(3).is_empty());
 }
+
+// `submit` reports the first failure in this order: ZeroQty, InvalidPrice, UnsupportedTif,
+// PostOnlyNeedsGtc, DuplicateId, PostOnlyWouldCross. Each test below breaks two adjacent rules.
+
+#[test]
+fn zero_qty_wins_over_invalid_price() {
+    let mut book = MatchingBook::new();
+    let (events, changes) = submit(&mut book, new(1, 1, Side::Bid, 0, 0, Tif::Gtc));
+    assert_eq!(events, vec![rejected(1, RejectReason::ZeroQty)]);
+    assert!(changes.is_empty());
+}
+
+#[test]
+fn invalid_price_wins_over_unsupported_tif() {
+    let mut book = MatchingBook::new();
+    let (events, changes) = submit(&mut book, new(1, 1, Side::Bid, 0, 1, Tif::Fok));
+    assert_eq!(events, vec![rejected(1, RejectReason::InvalidPrice)]);
+    assert!(changes.is_empty());
+}
+
+#[test]
+fn unsupported_tif_wins_over_post_only_needs_gtc() {
+    let mut book = MatchingBook::new();
+    let (events, changes) = submit(&mut book, post_only(new(1, 1, Side::Bid, 100, 1, Tif::Fok)));
+    assert_eq!(events, vec![rejected(1, RejectReason::UnsupportedTif)]);
+    assert!(changes.is_empty());
+}
+
+#[test]
+fn post_only_needs_gtc_wins_over_duplicate_id() {
+    let mut book = MatchingBook::new();
+    submit(&mut book, new(1, 1, Side::Bid, 90, 1, Tif::Gtc));
+    let (events, changes) = submit(&mut book, post_only(new(1, 2, Side::Bid, 80, 1, Tif::Ioc)));
+    assert_eq!(events, vec![rejected(1, RejectReason::PostOnlyNeedsGtc)]);
+    assert!(changes.is_empty());
+}
+
+#[test]
+fn duplicate_id_wins_over_post_only_would_cross() {
+    let mut book = MatchingBook::new();
+    submit(&mut book, new(1, 1, Side::Ask, 100, 5, Tif::Gtc));
+    let (events, changes) = submit(&mut book, post_only(new(1, 2, Side::Bid, 100, 1, Tif::Gtc)));
+    assert_eq!(events, vec![rejected(1, RejectReason::DuplicateId)]);
+    assert!(changes.is_empty());
+    assert_eq!(book.remaining(OrderId(1)), Some(Qty::from_raw(5)));
+}
+
+// The owner decides self-trade prevention, so the matching hash must see it.
+#[test]
+fn matching_state_hash_covers_the_owner() {
+    let mut first = MatchingBook::new();
+    let mut second = MatchingBook::new();
+    submit(&mut first, new(1, 10, Side::Ask, 100, 5, Tif::Gtc));
+    submit(&mut second, new(1, 11, Side::Ask, 100, 5, Tif::Gtc));
+    assert_eq!(first.book().state_hash(), second.book().state_hash());
+    assert_ne!(first.state_hash(), second.state_hash());
+
+    let taker = new(2, 10, Side::Bid, 100, 5, Tif::Ioc);
+    assert_ne!(submit(&mut first, taker).0, submit(&mut second, taker).0);
+}
+
+#[test]
+fn matching_state_hash_covers_the_owner_in_queue_order() {
+    let mut first = MatchingBook::new();
+    let mut second = MatchingBook::new();
+    submit(&mut first, new(1, 10, Side::Bid, 100, 1, Tif::Gtc));
+    submit(&mut first, new(2, 11, Side::Bid, 100, 1, Tif::Gtc));
+    submit(&mut second, new(1, 11, Side::Bid, 100, 1, Tif::Gtc));
+    submit(&mut second, new(2, 10, Side::Bid, 100, 1, Tif::Gtc));
+    assert_ne!(first.state_hash(), second.state_hash());
+}
+
+#[test]
+fn equal_matching_books_have_equal_state_hashes() {
+    let build = || {
+        let mut book = MatchingBook::new();
+        submit(&mut book, new(1, 10, Side::Bid, 100, 1, Tif::Gtc));
+        submit(&mut book, new(2, 11, Side::Ask, 101, 3, Tif::Gtc));
+        submit(&mut book, new(3, 12, Side::Bid, 101, 1, Tif::Ioc));
+        book
+    };
+    let (first, second) = (build(), build());
+    assert_eq!(first.state_hash(), second.state_hash());
+    assert_ne!(first.state_hash(), MatchingBook::new().state_hash());
+}

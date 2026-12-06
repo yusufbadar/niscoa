@@ -1,4 +1,5 @@
-//! The same input sequence run twice gives identical events, changes and `state_hash`.
+//! The same input sequence run twice gives identical events, changes and `state_hash`. Matching runs
+//! also compare `MatchingBook::state_hash`, which covers owners.
 
 mod common;
 
@@ -28,6 +29,7 @@ proptest! {
         let (second_book, second) = run(&ops);
         prop_assert_eq!(first, second);
         prop_assert_eq!(first_book.book().state_hash(), second_book.book().state_hash());
+        prop_assert_eq!(first_book.state_hash(), second_book.state_hash());
     }
 
     #[test]
