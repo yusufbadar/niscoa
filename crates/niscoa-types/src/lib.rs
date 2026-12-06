@@ -48,6 +48,9 @@
 //! canonical encoding used for signatures and hashes; that lives in `niscoa-crypto`.
 //!
 //! The two tagged enums in [`md`] are the exception: they are for self-describing formats only.
+//!
+//! Module [`wire`] lends the same rules to plain `u64` fields of other crates: decimal text for a
+//! sequence number or id, and a JSON number no larger than 2^53 - 1 for a count or a time.
 #![forbid(unsafe_code)]
 #![deny(clippy::float_arithmetic, clippy::arithmetic_side_effects)]
 
@@ -55,7 +58,7 @@ mod fixed;
 mod ids;
 mod market;
 pub mod md;
-mod wire;
+pub mod wire;
 
 pub use fixed::{
     Amount, DECIMALS, FixedError, Notional, Price, Qty, Rounding, SCALE, notional, parse_fixed,

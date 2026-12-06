@@ -8,6 +8,7 @@ use std::fmt::Debug;
 use std::hash::Hash;
 
 use niscoa_types::md::{BookMeta, Candle, FeedState, L3Delta, L3Order, MarketEvent, Ticker, Trade};
+use niscoa_types::wire::MAX_SAFE_INTEGER;
 use niscoa_types::{Amount, MarketId, OrderId, Price, Qty, Side, Timeframe};
 use proptest::prelude::*;
 use serde::{Serialize, de::DeserializeOwned};
@@ -194,6 +195,87 @@ fn book_meta_default_knows_nothing() {
             recv_time_ms: None,
             verified: None
         }
+    );
+}
+
+#[test]
+fn times_are_json_numbers_up_to_2_pow_53_minus_1() {
+    let largest = BookMeta {
+        venue_time_ms: Some(MAX_SAFE_INTEGER),
+        recv_time_ms: Some(MAX_SAFE_INTEGER),
+        ..BookMeta::default()
+    };
+    assert_json(
+        largest,
+        r#"{"seq":null,"venueTimeMs":9007199254740991,"recvTimeMs":9007199254740991,"verified":null}"#,
+    );
+    assert_json(
+        Trade {
+            time_ms: MAX_SAFE_INTEGER,
+            ..trade()
+        },
+        &TRADE_JSON.replace("1796509872009", "9007199254740991"),
+    );
+    assert_json(
+        Candle {
+            open_time_ms: MAX_SAFE_INTEGER,
+            ..candle()
+        },
+        &CANDLE_JSON.replace("1796509860000", "9007199254740991"),
+    );
+}
+
+#[test]
+fn a_time_above_2_pow_53_minus_1_is_refused_both_ways() {
+    let above = MAX_SAFE_INTEGER + 1;
+    for meta in [
+        BookMeta {
+            venue_time_ms: Some(above),
+            ..BookMeta::default()
+        },
+        BookMeta {
+            recv_time_ms: Some(u64::MAX),
+            ..BookMeta::default()
+        },
+    ] {
+        assert!(serde_json::to_string(&meta).is_err(), "{meta:?}");
+    }
+    assert!(
+        serde_json::to_string(&Trade {
+            time_ms: above,
+            ..trade()
+        })
+        .is_err()
+    );
+    assert!(
+        serde_json::to_string(&Candle {
+            open_time_ms: above,
+            ..candle()
+        })
+        .is_err()
+    );
+
+    for key in ["venueTimeMs", "recvTimeMs"] {
+        let text = format!(r#"{{"{key}":9007199254740992}}"#);
+        assert!(from_json::<BookMeta>(&text).is_err(), "{text}");
+    }
+    assert!(from_json::<Trade>(&TRADE_JSON.replace("1796509872009", "9007199254740992")).is_err());
+    assert!(from_json::<Candle>(&CANDLE_JSON.replace("1796509860000", "9007199254740992")).is_err());
+}
+
+#[test]
+fn a_time_must_be_a_whole_non_negative_json_number() {
+    for bad in ["\"1796509872009\"", "1796509872009.5", "-1", "1e3"] {
+        let text = TRADE_JSON.replace("1796509872009", bad);
+        assert!(from_json::<Trade>(&text).is_err(), "{text}");
+        let text = format!(r#"{{"venueTimeMs":{bad}}}"#);
+        assert!(from_json::<BookMeta>(&text).is_err(), "{text}");
+    }
+    // An absent or null optional time is `None`.
+    assert_eq!(from_json::<BookMeta>("{}"), Ok(BookMeta::default()));
+    assert_eq!(
+        from_json::<BookMeta>(r#"{"venueTimeMs":null,"recvTimeMs":null}"#),
+        Ok(BookMeta::default())
     );
 }
 
@@ -1003,11 +1085,16 @@ fn any_delta() -> impl Strategy<Value = L3Delta> {
     ]
 }
 
+/// A time that JSON can carry: 0 to 2^53 - 1.
+fn any_time() -> impl Strategy<Value = u64> {
+    0..=MAX_SAFE_INTEGER
+}
+
 fn any_meta() -> impl Strategy<Value = BookMeta> {
     (
         prop::option::of(any::<u64>()),
-        prop::option::of(any::<u64>()),
-        prop::option::of(any::<u64>()),
+        prop::option::of(any_time()),
+        prop::option::of(any_time()),
         prop::option::of(any::<bool>()),
     )
         .prop_map(|(seq, venue_time_ms, recv_time_ms, verified)| BookMeta {
@@ -1019,7 +1106,7 @@ fn any_meta() -> impl Strategy<Value = BookMeta> {
 }
 
 fn any_trade() -> impl Strategy<Value = Trade> {
-    (any::<u64>(), any::<u64>(), any_price(), any_qty(), any_side()).prop_map(
+    (any::<u64>(), any_time(), any_price(), any_qty(), any_side()).prop_map(
         |(id, time_ms, price, qty, taker_side)| Trade {
             id,
             time_ms,
@@ -1053,7 +1140,7 @@ fn any_ticker() -> impl Strategy<Value = Ticker> {
 
 fn any_candle() -> impl Strategy<Value = Candle> {
     (
-        any::<u64>(),
+        any_time(),
         any_timeframe(),
         (any_price(), any_price(), any_price(), any_price()),
         any_amount(),
@@ -1113,6 +1200,21 @@ fn any_event() -> impl Strategy<Value = MarketEvent> {
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(1000))]
+
+    #[test]
+    fn times_beyond_the_json_bound_round_trip_in_binary(
+        venue in any::<u64>(),
+        recv in any::<u64>(),
+        time in any::<u64>(),
+    ) {
+        let meta = BookMeta { seq: None, venue_time_ms: Some(venue), recv_time_ms: Some(recv), verified: None };
+        prop_assert_eq!(postcard::from_bytes::<BookMeta>(&binary(&meta)).unwrap(), meta);
+        let trade = Trade { time_ms: time, ..trade() };
+        prop_assert_eq!(postcard::from_bytes::<Trade>(&binary(&trade)).unwrap(), trade);
+        let candle = Candle { open_time_ms: time, ..candle() };
+        prop_assert_eq!(postcard::from_bytes::<Candle>(&binary(&candle)).unwrap(), candle);
+    }
+
 
     #[test]
     fn events_round_trip_in_json(event in any_event()) {

@@ -21,8 +21,9 @@
 //!   `snake_case` (`"book_snapshot"`, `"set"`). The other fields of the variant sit beside it.
 //! - Prices, quantities and volumes are decimal strings, as everywhere in this crate. Order ids, trade
 //!   ids and sequence numbers are decimal strings as well, in digits only.
-//! - Times are JSON numbers: whole milliseconds since the Unix epoch. Basis points and the book depth
-//!   are JSON numbers too.
+//! - Times are JSON numbers: whole milliseconds since the Unix epoch, at most 2^53 - 1
+//!   ([`MAX_SAFE_INTEGER`](crate::wire::MAX_SAFE_INTEGER)). Writing or reading a larger time is an
+//!   error. Basis points and the book depth are JSON numbers too.
 //! - Words are lower case: `"buy"` / `"sell"`, `"1m"` .. `"1w"`, `"live"`.
 //! - An optional field with no value is written as `null`. A reader also accepts its absence, and
 //!   ignores fields it does not know.
@@ -33,9 +34,9 @@
 //! let event = MarketEvent::Status {
 //!     market: "BTC-USD".parse().unwrap(),
 //!     state: FeedState::Resyncing,
-//!     reason: Some("checksum mismatch".into()),
+//!     reason: Some("checksum_mismatch".into()),
 //! };
-//! let json = r#"{"type":"status","market":"BTC-USD","state":"resyncing","reason":"checksum mismatch"}"#;
+//! let json = r#"{"type":"status","market":"BTC-USD","state":"resyncing","reason":"checksum_mismatch"}"#;
 //! assert_eq!(serde_json::to_string(&event).unwrap(), json);
 //! assert_eq!(serde_json::from_str::<MarketEvent>(json).unwrap(), event);
 //! ```
@@ -141,9 +142,11 @@ pub struct BookMeta {
     #[serde(default, with = "crate::wire::option_u64_text")]
     pub seq: Option<u64>,
     /// When the source stamped the message, in milliseconds since the Unix epoch.
+    #[serde(default, with = "crate::wire::option_u64_number")]
     pub venue_time_ms: Option<u64>,
     /// When the receiving process read the message, in milliseconds since the Unix epoch, on its own
     /// clock. `None` when the producer and the source are the same process.
+    #[serde(default, with = "crate::wire::option_u64_number")]
     pub recv_time_ms: Option<u64>,
     /// Whether the book this message belongs to has been checked against the source's checksum.
     ///
@@ -171,6 +174,7 @@ pub struct Trade {
     #[serde(with = "crate::wire::u64_text")]
     pub id: u64,
     /// When the trade happened according to the source, in milliseconds since the Unix epoch.
+    #[serde(with = "crate::wire::u64_number")]
     pub time_ms: u64,
     /// The price the trade executed at.
     pub price: Price,
@@ -253,6 +257,7 @@ pub struct Ticker {
 pub struct Candle {
     /// When the candle's interval starts, in milliseconds since the Unix epoch. Together with
     /// `timeframe` it identifies the candle within a market.
+    #[serde(with = "crate::wire::u64_number")]
     pub open_time_ms: u64,
     /// The length of the interval.
     pub timeframe: Timeframe,
@@ -361,7 +366,7 @@ pub enum FeedState {
 /// {"type":"ticker","market":"BTC-USD","ticker":{…}}
 /// {"type":"candle","market":"BTC-USD","candle":{…}}
 /// {"type":"candle_snapshot","market":"BTC-USD","timeframe":"1m","candles":[{…},{…}]}
-/// {"type":"status","market":"BTC-USD","state":"resyncing","reason":"checksum mismatch"}
+/// {"type":"status","market":"BTC-USD","state":"resyncing","reason":"checksum_mismatch"}
 /// ```
 ///
 /// The nested objects are [`BookMeta`], [`L3Order`], [`L3Delta`], [`Trade`], [`Ticker`] and
@@ -462,7 +467,7 @@ pub enum MarketEvent {
         market: MarketId,
         /// The new state.
         state: FeedState,
-        /// A short explanation for people, such as `checksum mismatch`, for a log line or a status
+        /// A short reason for people, such as `checksum_mismatch`, for a log line or a status
         /// tooltip. The wording is not stable: programs act on `state`, not on this text.
         reason: Option<String>,
     },
