@@ -1,0 +1,6 @@
+{
+  "market": "NIS-USD",
+  "priceTick": "0.0001",
+  "qtyStep": "0.01",
+  "minQty": "0.01"
+}

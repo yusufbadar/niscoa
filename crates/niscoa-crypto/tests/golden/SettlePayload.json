@@ -1,0 +1,24 @@
+{
+  "type": "settle",
+  "market": "NIS-USD",
+  "fills": [
+    {
+      "maker": "tnis1qyenxvenxvenxvenxvenxvenxvenxvenxvenxvenxvenxvenxvenxhdmjc2",
+      "taker": "tnis1qyqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqzmv3ha",
+      "takerSide": "buy",
+      "price": "1.0002",
+      "qty": "10",
+      "makerOrder": "41",
+      "takerOrder": "42"
+    },
+    {
+      "maker": "tnis1q9zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zygcjrgs8",
+      "taker": "tnis1qyqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqzmv3ha",
+      "takerSide": "sell",
+      "price": "0.9998",
+      "qty": "0.01",
+      "makerOrder": "43",
+      "takerOrder": "18446744073709551615"
+    }
+  ]
+}

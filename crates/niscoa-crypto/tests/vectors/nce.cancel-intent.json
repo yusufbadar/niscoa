@@ -1,0 +1,23 @@
+{
+  "cases": [
+    {
+      "case": "composite/session-kat",
+      "json": {
+        "chainId": "0000000000000000000000000000000000000000000000000000000000000000",
+        "grantId": "3333333333333333333333333333333333333333333333333333333333333333",
+        "issuedAtMs": 1796599000000,
+        "orderId": "42",
+        "version": 1
+      },
+      "nce": "0100000000000000000000000000000000000000000000000000000000000000003333333333333333333333333333333333333333333333333333333333333333000000000000002a000001a24da52bc0"
+    }
+  ],
+  "created": "2026-12-06",
+  "cross_checked_with": [
+    "tests/crosscheck/encoding.py: a separate NCE encoder in Python 3 (standard library only) encodes each case from its JSON form to the same bytes",
+    "the message stored in composite/session-kat, built by hand by the primitives slice"
+  ],
+  "name": "nce/cancel-intent",
+  "protocol": "PROTOCOL 10.9 and 13",
+  "source": "niscoa-kat"
+}

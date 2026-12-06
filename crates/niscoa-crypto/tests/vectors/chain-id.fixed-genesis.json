@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "chain_id": "584d107a9bd89c3f228e31da2496c326e2431569fb003d14dc61c77420b3ad34",
+      "genesis": "nce/genesis-config"
+    }
+  ],
+  "created": "2026-12-06",
+  "cross_checked_with": [
+    "tests/crosscheck/encoding.py: Python 3 hashlib.sha3_256 of NISCOA-CHAIN-V1 and the bytes of nce/genesis-config"
+  ],
+  "name": "chain-id/fixed-genesis",
+  "protocol": "PROTOCOL 7.6, 8.1 and 13",
+  "source": "niscoa-kat"
+}

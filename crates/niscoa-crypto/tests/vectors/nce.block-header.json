@@ -1,0 +1,26 @@
+{
+  "cases": [
+    {
+      "hash": "9665a050da7a2f3b46a9cd0dac80c9bbf31126892915408cd59a571b6c5ba10c",
+      "json": {
+        "chainId": "584d107a9bd89c3f228e31da2496c326e2431569fb003d14dc61c77420b3ad34",
+        "height": 1,
+        "prev": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+        "stateRoot": "606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+        "timeMs": 1796472001000,
+        "txCount": 1,
+        "txRoot": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+        "version": 1
+      },
+      "nce": "01584d107a9bd89c3f228e31da2496c326e2431569fb003d14dc61c77420b3ad340000000000000001202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f00000001606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f000001a2461351e8"
+    }
+  ],
+  "created": "2026-12-06",
+  "cross_checked_with": [
+    "tests/crosscheck/encoding.py: a separate NCE encoder in Python 3 (standard library only) encodes each case from its JSON form to the same bytes",
+    "tests/crosscheck/encoding.py: Python 3 hashlib.sha3_256 for the block hash"
+  ],
+  "name": "nce/block-header",
+  "protocol": "PROTOCOL 7.6, 8.8 and 13",
+  "source": "niscoa-kat"
+}

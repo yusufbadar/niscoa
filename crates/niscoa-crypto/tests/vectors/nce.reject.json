@@ -1,0 +1,905 @@
+{
+  "cases": [
+    {
+      "case": "TxBody one byte short",
+      "error": "UnexpectedEnd",
+      "nce": "0100000000000000000000000000000000000000000000000000000000000000000122222222222222222222222222222222222222222222222222222222222222220000000000000001000001a24db46e0003011111111111111111111111111111111111111111111111111111111111111111034e495300000000000000000000000005f5e100000000036b61",
+      "reason": "malformed",
+      "rule": "input that ends early, and any bytes left after the object ends",
+      "type": "TxBody"
+    },
+    {
+      "case": "empty input",
+      "error": "UnexpectedEnd",
+      "nce": "",
+      "reason": "malformed",
+      "rule": "input that ends early, and any bytes left after the object ends",
+      "type": "Side"
+    },
+    {
+      "case": "TxBody with a trailing byte",
+      "error": "TrailingBytes",
+      "nce": "0100000000000000000000000000000000000000000000000000000000000000000122222222222222222222222222222222222222222222222222222222222222220000000000000001000001a24db46e0003011111111111111111111111111111111111111111111111111111111111111111034e495300000000000000000000000005f5e100000000036b617400",
+      "reason": "malformed",
+      "rule": "input that ends early, and any bytes left after the object ends",
+      "type": "TxBody"
+    },
+    {
+      "case": "Address of 32 bytes",
+      "error": "UnexpectedEnd",
+      "nce": "0101010101010101010101010101010101010101010101010101010101010101",
+      "reason": "malformed",
+      "rule": "input that ends early, and any bytes left after the object ends",
+      "type": "Address"
+    },
+    {
+      "case": "Payload tag 0",
+      "error": "InvalidTag",
+      "nce": "00",
+      "reason": "malformed",
+      "rule": "an unknown or reserved enum tag, and tag 0x00",
+      "type": "Payload"
+    },
+    {
+      "case": "Payload reserved tag 2",
+      "error": "InvalidTag",
+      "nce": "02",
+      "reason": "malformed",
+      "rule": "an unknown or reserved enum tag, and tag 0x00",
+      "type": "Payload"
+    },
+    {
+      "case": "Payload reserved tag 4",
+      "error": "InvalidTag",
+      "nce": "04",
+      "reason": "malformed",
+      "rule": "an unknown or reserved enum tag, and tag 0x00",
+      "type": "Payload"
+    },
+    {
+      "case": "Payload reserved tag 6",
+      "error": "InvalidTag",
+      "nce": "06",
+      "reason": "malformed",
+      "rule": "an unknown or reserved enum tag, and tag 0x00",
+      "type": "Payload"
+    },
+    {
+      "case": "Payload reserved tag 7",
+      "error": "InvalidTag",
+      "nce": "07",
+      "reason": "malformed",
+      "rule": "an unknown or reserved enum tag, and tag 0x00",
+      "type": "Payload"
+    },
+    {
+      "case": "Payload unknown tag 12",
+      "error": "InvalidTag",
+      "nce": "0c",
+      "reason": "malformed",
+      "rule": "an unknown or reserved enum tag, and tag 0x00",
+      "type": "Payload"
+    },
+    {
+      "case": "Payload unknown tag 34",
+      "error": "InvalidTag",
+      "nce": "22",
+      "reason": "malformed",
+      "rule": "an unknown or reserved enum tag, and tag 0x00",
+      "type": "Payload"
+    },
+    {
+      "case": "Payload unknown tag 255",
+      "error": "InvalidTag",
+      "nce": "ff",
+      "reason": "malformed",
+      "rule": "an unknown or reserved enum tag, and tag 0x00",
+      "type": "Payload"
+    },
+    {
+      "case": "TxAuth tag 0",
+      "error": "InvalidTag",
+      "nce": "00",
+      "reason": "malformed",
+      "rule": "an unknown or reserved enum tag, and tag 0x00",
+      "type": "TxAuth"
+    },
+    {
+      "case": "TxAuth unknown tag 3",
+      "error": "InvalidTag",
+      "nce": "03",
+      "reason": "malformed",
+      "rule": "an unknown or reserved enum tag, and tag 0x00",
+      "type": "TxAuth"
+    },
+    {
+      "case": "Side tag 0",
+      "error": "InvalidTag",
+      "nce": "00",
+      "reason": "malformed",
+      "rule": "an unknown or reserved enum tag, and tag 0x00",
+      "type": "Side"
+    },
+    {
+      "case": "Side unknown tag 3",
+      "error": "InvalidTag",
+      "nce": "03",
+      "reason": "malformed",
+      "rule": "an unknown or reserved enum tag, and tag 0x00",
+      "type": "Side"
+    },
+    {
+      "case": "Tif tag 0",
+      "error": "InvalidTag",
+      "nce": "00",
+      "reason": "malformed",
+      "rule": "an unknown or reserved enum tag, and tag 0x00",
+      "type": "Tif"
+    },
+    {
+      "case": "Tif reserved tag 3",
+      "error": "InvalidTag",
+      "nce": "03",
+      "reason": "malformed",
+      "rule": "an unknown or reserved enum tag, and tag 0x00",
+      "type": "Tif"
+    },
+    {
+      "case": "NetworkKind tag 0",
+      "error": "InvalidTag",
+      "nce": "00",
+      "reason": "malformed",
+      "rule": "an unknown or reserved enum tag, and tag 0x00",
+      "type": "NetworkKind"
+    },
+    {
+      "case": "NetworkKind reserved tag 1 (main network)",
+      "error": "InvalidTag",
+      "nce": "01",
+      "reason": "malformed",
+      "rule": "an unknown or reserved enum tag, and tag 0x00",
+      "type": "NetworkKind"
+    },
+    {
+      "case": "LegacyScheme tag 0",
+      "error": "InvalidTag",
+      "nce": "00",
+      "reason": "malformed",
+      "rule": "an unknown or reserved enum tag, and tag 0x00",
+      "type": "LegacyScheme"
+    },
+    {
+      "case": "LegacyScheme reserved tag 3",
+      "error": "InvalidTag",
+      "nce": "03",
+      "reason": "malformed",
+      "rule": "an unknown or reserved enum tag, and tag 0x00",
+      "type": "LegacyScheme"
+    },
+    {
+      "case": "LegacyScheme reserved tag 5",
+      "error": "InvalidTag",
+      "nce": "05",
+      "reason": "malformed",
+      "rule": "an unknown or reserved enum tag, and tag 0x00",
+      "type": "LegacyScheme"
+    },
+    {
+      "case": "LegacyId tag 0",
+      "error": "InvalidTag",
+      "nce": "000000000000000000000000000000000000000000",
+      "reason": "malformed",
+      "rule": "an unknown or reserved enum tag, and tag 0x00",
+      "type": "LegacyId"
+    },
+    {
+      "case": "LegacyId unknown tag 4",
+      "error": "InvalidTag",
+      "nce": "040000000000000000000000000000000000000000000000000000000000000000",
+      "reason": "malformed",
+      "rule": "an unknown or reserved enum tag, and tag 0x00",
+      "type": "LegacyId"
+    },
+    {
+      "case": "Link with LegacyId tag 4",
+      "error": "InvalidTag",
+      "nce": "0504040000000000000000000000000000000000000000000000000000000000000000",
+      "reason": "malformed",
+      "rule": "an unknown or reserved enum tag, and tag 0x00",
+      "type": "Payload"
+    },
+    {
+      "case": "bool 2",
+      "error": "InvalidMarker",
+      "nce": "02",
+      "reason": "malformed",
+      "rule": "a bool or option marker other than 0x00 or 0x01",
+      "type": "bool"
+    },
+    {
+      "case": "OrderIntent post_only 2",
+      "error": "InvalidMarker",
+      "nce": "010000000000000000000000000000000000000000000000000000000000000000015ecc358a703a0e0597bfa2e49a1b7c7fb7b225346212080c4e50c179b76e25cc2061080ae6e2af0cdc8ff12f173783ed7fd2c2b3a5ff4f7f2da2208e2699020c074e49532d555344010000000005f62f20000000003b9aca000102303132333435363738393a3b3c3d3e3f000001a24d9f1140",
+      "reason": "malformed",
+      "rule": "a bool or option marker other than 0x00 or 0x01",
+      "type": "OrderIntent"
+    },
+    {
+      "case": "GrantRevoke option marker 2",
+      "error": "InvalidMarker",
+      "nce": "010000000000000000000000000000000000000000000000000000000000000000015ecc358a703a0e0597bfa2e49a1b7c7fb7b225346212080c4e50c179b76e25cc02000001a24daccce0",
+      "reason": "malformed",
+      "rule": "a bool or option marker other than 0x00 or 0x01",
+      "type": "GrantRevoke"
+    },
+    {
+      "case": "RecoveryRotate option marker 2",
+      "error": "InvalidMarker",
+      "nce": "08000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002",
+      "reason": "malformed",
+      "rule": "a bool or option marker other than 0x00 or 0x01",
+      "type": "Payload"
+    },
+    {
+      "case": "AssetId length 17",
+      "error": "TooLong",
+      "nce": "11",
+      "reason": "malformed",
+      "rule": "a length or count above the stated maximum, checked before any memory is allocated",
+      "type": "AssetId"
+    },
+    {
+      "case": "AssetId length 255",
+      "error": "TooLong",
+      "nce": "ff",
+      "reason": "malformed",
+      "rule": "a length or count above the stated maximum, checked before any memory is allocated",
+      "type": "AssetId"
+    },
+    {
+      "case": "MarketId length 34",
+      "error": "TooLong",
+      "nce": "22",
+      "reason": "malformed",
+      "rule": "a length or count above the stated maximum, checked before any memory is allocated",
+      "type": "MarketId"
+    },
+    {
+      "case": "memo length 257",
+      "error": "TooLong",
+      "nce": "03011111111111111111111111111111111111111111111111111111111111111111034e49530000000000000000000000000000000100000101",
+      "reason": "malformed",
+      "rule": "a length or count above the stated maximum, checked before any memory is allocated",
+      "type": "Payload"
+    },
+    {
+      "case": "memo length 2^32 - 1",
+      "error": "TooLong",
+      "nce": "03011111111111111111111111111111111111111111111111111111111111111111034e495300000000000000000000000000000001ffffffff",
+      "reason": "malformed",
+      "rule": "a length or count above the stated maximum, checked before any memory is allocated",
+      "type": "Payload"
+    },
+    {
+      "case": "legacy_sig length 129",
+      "error": "TooLong",
+      "nce": "050403000000000000000000000000000000000000000000000000000000000000000000000015687474703a2f2f6c6f63616c686f73743a38373837000000000000000000000000000000000000000000000000000000000000000000000081",
+      "reason": "malformed",
+      "rule": "a length or count above the stated maximum, checked before any memory is allocated",
+      "type": "Payload"
+    },
+    {
+      "case": "origin length 129",
+      "error": "TooLong",
+      "nce": "050403000000000000000000000000000000000000000000000000000000000000000000000081",
+      "reason": "malformed",
+      "rule": "a length or count above the stated maximum, checked before any memory is allocated",
+      "type": "Payload"
+    },
+    {
+      "case": "Settle fills count 501",
+      "error": "TooLong",
+      "nce": "21074e49532d555344000001f5",
+      "reason": "malformed",
+      "rule": "a length or count above the stated maximum, checked before any memory is allocated",
+      "type": "Payload"
+    },
+    {
+      "case": "Settle fills count 2^32 - 1",
+      "error": "TooLong",
+      "nce": "21074e49532d555344ffffffff",
+      "reason": "malformed",
+      "rule": "a length or count above the stated maximum, checked before any memory is allocated",
+      "type": "Payload"
+    },
+    {
+      "case": "network_name length 33",
+      "error": "TooLong",
+      "nce": "0100000021",
+      "reason": "malformed",
+      "rule": "a length or count above the stated maximum, checked before any memory is allocated",
+      "type": "GenesisConfig"
+    },
+    {
+      "case": "ChainParams assets count 33",
+      "error": "TooLong",
+      "nce": "000003e800000021",
+      "reason": "malformed",
+      "rule": "a length or count above the stated maximum, checked before any memory is allocated",
+      "type": "ChainParams"
+    },
+    {
+      "case": "ChainParams markets count 65",
+      "error": "TooLong",
+      "nce": "000003e800000001034e49530000000000000000000000000000000000000041",
+      "reason": "malformed",
+      "rule": "a length or count above the stated maximum, checked before any memory is allocated",
+      "type": "ChainParams"
+    },
+    {
+      "case": "ChainParams link_origins count 9",
+      "error": "TooLong",
+      "nce": "000003e800000001034e4953000000000000000000000000000000000000000000000009",
+      "reason": "malformed",
+      "rule": "a length or count above the stated maximum, checked before any memory is allocated",
+      "type": "ChainParams"
+    },
+    {
+      "case": "ChainParams origin length 129",
+      "error": "TooLong",
+      "nce": "000003e800000001034e495300000000000000000000000000000000000000000000000100000081",
+      "reason": "malformed",
+      "rule": "a length or count above the stated maximum, checked before any memory is allocated",
+      "type": "ChainParams"
+    },
+    {
+      "case": "AccountState balances count 33",
+      "error": "TooLong",
+      "nce": "011111111111111111111111111111111111111111111111111111111111111111000000000000000000000000000000000000000021",
+      "reason": "malformed",
+      "rule": "a length or count above the stated maximum, checked before any memory is allocated",
+      "type": "AccountState"
+    },
+    {
+      "case": "SessionGrant markets count 65",
+      "error": "TooLong",
+      "nce": "01000000000000000000000000000000000000000000000000000000000000000001222222222222222222222222222222222222222222222222222222222222222227e3aeb52f14ab40d7c3650e4958d93ab6258114c62e0f434f48d5ec942ae99d74e1fa22095f02cea057d9ca55c11b41dac0652cdbf1517a26c1b8e3239fa1e26c0c8bab539edd35eb6b1ea9a7160668aef5b415bacc7e898fb8366077475337ff0af04502e5e02dad95dc0a14193477e7c8ba3203661e16f27f141d2020fdbecef4405bc9105df2395b3787a47602264eb8a8d4c3584de42dc61671e02c1811e1cc4a93ad152a2132f481f72825ac9d9f038a34b9dfeb4322215fa9f752ac43c61d2336c935468d41eda38505d6b1434d1865dd5893c64bc84092a3eaef18da7358faa4a4f6439c83c68cbadd950ea30db26b8ea6791e8a445c843f13cc96c3f2ea98ee549d039269be42bd12253439db8c7ee7cd6f5de9c59f104d8f51d7d6605a93af170de5f2da0adc1697899cd0f7afd0edf7e19affe85b8a1b9a3057892de2fe365bfb0215477d61f801f7a70303766c4602366380689ac734a0258fb8649c3155d26c345c3c81fbd8262f27bd2eb9e8899f7046cf3a35c497504d50e6f65c2451690b1c912391a96a56767a553e8f3c8042ab6cb458c53e3c3de666f7a1b5382f7c730a6d2c6b00934edd9fb10c9de56d2dada0fa4029792874a8fd466b246e410b61f329380b15bdf2991e906292f9a4701f5418cbafefc1609e9b5c2bd4b53b6db4e7a5b1c196ba55e2e4d001ab3887790dc1ee0e5f6e3e38f2c0118d405004cbfd31d9fddc7eaa5f0830896e65339d5662c7c949c0bf3637dcab1d040a4ec244fd9149e1c0c3ac549dfa6eb9679e92c566b6237190fa3d841168b12ad6a9241efdce847c7093b5ffc5988f6630bf0690e62ccee5a27dcef1592f87400551286a6065970cdea163d9d56e7c19f6e2054c7ce707a97ebc7dc771da48d2f619fc26def0326d76beecc7b1b26e313b3363080d5fc864bd2a4e22160efbc874bd95eeef5ff3abba291e05fa6abdf8cb4bf471dce9928761788cc72dc9da9a984df9893b696d341910def2e9b487aaa1b1f2c9a0f0afd2d309ebb2dc9060b5c694c2743475a76f9222e90a886abf8aa6c24ced6846cdb44425a15b987f53355b06015de775c36fd73f9c52c3230943b923547f15800eaf09b42ff7f0c85167b0b0ba98c113a4ace7ed97e69dc5f33f302126bc0807f060a0c75697d0b159f2208c45ad43cf093fffc8053efed792bf4acb87ea8a50fe4c1255d1c5c41225f29f1f078971111975feae1def435f15f82b47308582f6a502f10f314b75d5bf60cbccae6066b254ee8f776f3212b060fff63003fad21ca351b12b73a086d00451a6fd945769adfdc4b9af0607265f76df719f274f778939bb0766294f92bbc525c15e034425ff02d70d335ab3c5e8beae7ef9b31f718b09d4104737851d9f2e3a51f0037e258d3bdcb918da88e015438a446a84ce509d4ec6cd68c6f114556f73f8dd873a141dd40fab39210db01785ca229e7af5152e6e4b22700570ec8166c21dbad71feb4090ee723ab97ba953580ab61a8857722cfac9da7b7f4fa8358d20f1c0b1da10c560ddc026f901b1762ddd5acbb37cf05fe5a599e581a1d704b5dd411abfeb00722c3cbea721aafb20ba1fdf21a9a9567e712a984383e684aa382173944c55e8b1551f96b9e65d988ccd4a1933fc3048b1b7f86e77ffd975e9a203ee75314e19811220a05d820a2132287151a565cc7294b7f9567bd6d38ed0338ae72804a3a59da2be03a2bb52b81379e68b79670dfa5564a296910eb4ea9bfb6fe9e87c0b2ff597d37e338d51f803832f78bc34f2a54487eef809de4f3848be768f72972e8b9ccd9daa327650e2ba651d1a5c6d8f610df2ad2e000cac68ef0e42ddcdd9fc4463b33a645f8fae92e9bebf95a6d06dbb0986b34f98088ef6b8b063eefc6aa5cc10504130d93426b29f3e3beff3e2b7c9ff8cec94a671b3804180bc2bf64e3316316b712b804591295c4dc859d481e8407c40e757ea5c264910bc9c2cbece4170f7366df8f5219db4ec7b822bd2e535051f8287e3edd362744dae47d3b7c1fe74ae17adb8595edb1210630e3a5653ba4358aefe270b09e7b76a96c2707a9b29fdb7771cacae7f7c78f2e2f18367a023609ff46590ed96f4dd6477ef20c3678d50412d17db22d0fd0374f0ae3b7caae317c84e6d1e61cd92e8374b50bcd60fb2b048b4e1a90e85a849170314cc45698e1abf1a98b9ac8617c4807977a6b9900197f6cda5ee8fd46680700c60440f8670649899060aaa019c9f840221ea35ed2ba6e127763e81a4ef8dd55f78d4d416161c1db0fac8524d6bbc089344b81b13919610e2dc0416a941db8324fc0baca501059a3fce2f77e99cb284c2a1807e73684ce0089919724c3e95afeb8ea787e248b18a586ed71a258748890c3e69a77e8269a88085f7d76205713d82dfa597d9417a0b26f90fa460273c7c92920e4c1f90af15b70d436f039c3f9d5f36446bf01d6bbea79351321c32a68b17e50144bd9261be0b1e4808f58730c482f134661c74079862b4f8c5d3a5d223cc5c71220bf14f00c2e3d9b1e5ad1ed6a0d24cd3477cb599432d89d5321bb89538a43b4e4345ad117387037aa348256c06abdea826100f7c8c3aa140a1dfd25afe928f86f317b455911a37b483c099ae7a6181861a986ff650864a34ce08442c61e2f8464c8406ea76d141cd69cb864bc03041ed1ce89c383ee97c7d92dde8ff126c80324128971e235f7427e396fcd2f49d28b54bd54261fd26f1b775890fc89f3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c000000000000000000000000000000010000000000000000000000000000000000000041",
+      "reason": "malformed",
+      "rule": "a length or count above the stated maximum, checked before any memory is allocated",
+      "type": "SessionGrant"
+    },
+    {
+      "case": "SignedBlock tx count 1001",
+      "error": "TooLong",
+      "nce": "0100000000000000000000000000000000000000000000000000000000000000000000000000000001202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f00000001606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f000001a2461351e8000003e9",
+      "reason": "malformed",
+      "rule": "a length or count above the stated maximum, checked before any memory is allocated",
+      "type": "SignedBlock"
+    },
+    {
+      "case": "memo not UTF-8 (ff)",
+      "error": "InvalidUtf8",
+      "nce": "03011111111111111111111111111111111111111111111111111111111111111111034e49530000000000000000000000000000000100000001ff",
+      "reason": "malformed",
+      "rule": "a string that is not well-formed UTF-8, and an AssetId, MarketId, network name or origin that breaks its grammar",
+      "type": "Payload"
+    },
+    {
+      "case": "memo overlong UTF-8 (c0 80)",
+      "error": "InvalidUtf8",
+      "nce": "03011111111111111111111111111111111111111111111111111111111111111111034e49530000000000000000000000000000000100000002c080",
+      "reason": "malformed",
+      "rule": "a string that is not well-formed UTF-8, and an AssetId, MarketId, network name or origin that breaks its grammar",
+      "type": "Payload"
+    },
+    {
+      "case": "memo UTF-16 surrogate (ed a0 80)",
+      "error": "InvalidUtf8",
+      "nce": "03011111111111111111111111111111111111111111111111111111111111111111034e49530000000000000000000000000000000100000003eda080",
+      "reason": "malformed",
+      "rule": "a string that is not well-formed UTF-8, and an AssetId, MarketId, network name or origin that breaks its grammar",
+      "type": "Payload"
+    },
+    {
+      "case": "AssetId length 0",
+      "error": "InvalidText",
+      "nce": "00",
+      "reason": "malformed",
+      "rule": "a string that is not well-formed UTF-8, and an AssetId, MarketId, network name or origin that breaks its grammar",
+      "type": "AssetId"
+    },
+    {
+      "case": "AssetId lower case",
+      "error": "InvalidText",
+      "nce": "036e6973",
+      "reason": "malformed",
+      "rule": "a string that is not well-formed UTF-8, and an AssetId, MarketId, network name or origin that breaks its grammar",
+      "type": "AssetId"
+    },
+    {
+      "case": "AssetId with a dash",
+      "error": "InvalidText",
+      "nce": "034e2d53",
+      "reason": "malformed",
+      "rule": "a string that is not well-formed UTF-8, and an AssetId, MarketId, network name or origin that breaks its grammar",
+      "type": "AssetId"
+    },
+    {
+      "case": "AssetId not UTF-8",
+      "error": "InvalidUtf8",
+      "nce": "01ff",
+      "reason": "malformed",
+      "rule": "a string that is not well-formed UTF-8, and an AssetId, MarketId, network name or origin that breaks its grammar",
+      "type": "AssetId"
+    },
+    {
+      "case": "MarketId without a dash",
+      "error": "InvalidText",
+      "nce": "064e4953555344",
+      "reason": "malformed",
+      "rule": "a string that is not well-formed UTF-8, and an AssetId, MarketId, network name or origin that breaks its grammar",
+      "type": "MarketId"
+    },
+    {
+      "case": "MarketId with two dashes",
+      "error": "InvalidText",
+      "nce": "094e49532d5553442d58",
+      "reason": "malformed",
+      "rule": "a string that is not well-formed UTF-8, and an AssetId, MarketId, network name or origin that breaks its grammar",
+      "type": "MarketId"
+    },
+    {
+      "case": "MarketId with equal parts",
+      "error": "InvalidText",
+      "nce": "074e49532d4e4953",
+      "reason": "malformed",
+      "rule": "a string that is not well-formed UTF-8, and an AssetId, MarketId, network name or origin that breaks its grammar",
+      "type": "MarketId"
+    },
+    {
+      "case": "MarketId with an empty part",
+      "error": "InvalidText",
+      "nce": "042d555344",
+      "reason": "malformed",
+      "rule": "a string that is not well-formed UTF-8, and an AssetId, MarketId, network name or origin that breaks its grammar",
+      "type": "MarketId"
+    },
+    {
+      "case": "network name with upper case",
+      "error": "InvalidText",
+      "nce": "010000000d4e6973636f612d6465766e6574",
+      "reason": "malformed",
+      "rule": "a string that is not well-formed UTF-8, and an AssetId, MarketId, network name or origin that breaks its grammar",
+      "type": "GenesisConfig"
+    },
+    {
+      "case": "network name starting with a dash",
+      "error": "InvalidText",
+      "nce": "01000000072d6465766e6574",
+      "reason": "malformed",
+      "rule": "a string that is not well-formed UTF-8, and an AssetId, MarketId, network name or origin that breaks its grammar",
+      "type": "GenesisConfig"
+    },
+    {
+      "case": "network name ending with a dash",
+      "error": "InvalidText",
+      "nce": "01000000076465766e65742d",
+      "reason": "malformed",
+      "rule": "a string that is not well-formed UTF-8, and an AssetId, MarketId, network name or origin that breaks its grammar",
+      "type": "GenesisConfig"
+    },
+    {
+      "case": "network name empty",
+      "error": "InvalidText",
+      "nce": "0100000000",
+      "reason": "malformed",
+      "rule": "a string that is not well-formed UTF-8, and an AssetId, MarketId, network name or origin that breaks its grammar",
+      "type": "GenesisConfig"
+    },
+    {
+      "case": "network name with an underscore",
+      "error": "InvalidText",
+      "nce": "010000000d6e6973636f615f6465766e6574",
+      "reason": "malformed",
+      "rule": "a string that is not well-formed UTF-8, and an AssetId, MarketId, network name or origin that breaks its grammar",
+      "type": "GenesisConfig"
+    },
+    {
+      "case": "origin with a trailing slash",
+      "error": "InvalidText",
+      "nce": "050403000000000000000000000000000000000000000000000000000000000000000000000016687474703a2f2f6c6f63616c686f73743a383738372f",
+      "reason": "malformed",
+      "rule": "a string that is not well-formed UTF-8, and an AssetId, MarketId, network name or origin that breaks its grammar",
+      "type": "Payload"
+    },
+    {
+      "case": "origin with upper case",
+      "error": "InvalidText",
+      "nce": "050403000000000000000000000000000000000000000000000000000000000000000000000015687474703a2f2f4c6f63616c686f73743a38373837",
+      "reason": "malformed",
+      "rule": "a string that is not well-formed UTF-8, and an AssetId, MarketId, network name or origin that breaks its grammar",
+      "type": "Payload"
+    },
+    {
+      "case": "origin with another scheme",
+      "error": "InvalidText",
+      "nce": "05040300000000000000000000000000000000000000000000000000000000000000000000000f6674703a2f2f6c6f63616c686f7374",
+      "reason": "malformed",
+      "rule": "a string that is not well-formed UTF-8, and an AssetId, MarketId, network name or origin that breaks its grammar",
+      "type": "Payload"
+    },
+    {
+      "case": "origin port with a leading zero",
+      "error": "InvalidText",
+      "nce": "050403000000000000000000000000000000000000000000000000000000000000000000000016687474703a2f2f6c6f63616c686f73743a3038373837",
+      "reason": "malformed",
+      "rule": "a string that is not well-formed UTF-8, and an AssetId, MarketId, network name or origin that breaks its grammar",
+      "type": "Payload"
+    },
+    {
+      "case": "origin port of 6 digits",
+      "error": "InvalidText",
+      "nce": "050403000000000000000000000000000000000000000000000000000000000000000000000017687474703a2f2f6c6f63616c686f73743a313233343536",
+      "reason": "malformed",
+      "rule": "a string that is not well-formed UTF-8, and an AssetId, MarketId, network name or origin that breaks its grammar",
+      "type": "Payload"
+    },
+    {
+      "case": "origin with a path",
+      "error": "InvalidText",
+      "nce": "05040300000000000000000000000000000000000000000000000000000000000000000000001768747470733a2f2f6e6973636f612e746573742f617070",
+      "reason": "malformed",
+      "rule": "a string that is not well-formed UTF-8, and an AssetId, MarketId, network name or origin that breaks its grammar",
+      "type": "Payload"
+    },
+    {
+      "case": "origin with an empty host",
+      "error": "InvalidText",
+      "nce": "050403000000000000000000000000000000000000000000000000000000000000000000000007687474703a2f2f",
+      "reason": "malformed",
+      "rule": "a string that is not well-formed UTF-8, and an AssetId, MarketId, network name or origin that breaks its grammar",
+      "type": "Payload"
+    },
+    {
+      "case": "ChainParams origin breaks the grammar",
+      "error": "InvalidText",
+      "nce": "000003e800000001034e49530000000000000000000000000000000000000000000000010000000e6c6f63616c686f73743a38373837",
+      "reason": "malformed",
+      "rule": "a string that is not well-formed UTF-8, and an AssetId, MarketId, network name or origin that breaks its grammar",
+      "type": "ChainParams"
+    },
+    {
+      "case": "ChainParams assets out of order",
+      "error": "NotSorted",
+      "nce": "000003e8000000020355534400000000000000000000000000000000034e495300000000000000000000000000000000",
+      "reason": "malformed",
+      "rule": "a list that this document says is sorted and that is not strictly ascending",
+      "type": "ChainParams"
+    },
+    {
+      "case": "ChainParams assets duplicated",
+      "error": "NotSorted",
+      "nce": "000003e800000002034e495300000000000000000000000000000000034e495300000000000000000000000000000001",
+      "reason": "malformed",
+      "rule": "a list that this document says is sorted and that is not strictly ascending",
+      "type": "ChainParams"
+    },
+    {
+      "case": "ChainParams markets out of order",
+      "error": "NotSorted",
+      "nce": "000003e800000001034e49530000000000000000000000000000000000000002074e49532d555344000000000000000100000000000000010000000000000001074254432d555344000000000000000100000000000000010000000000000001",
+      "reason": "malformed",
+      "rule": "a list that this document says is sorted and that is not strictly ascending",
+      "type": "ChainParams"
+    },
+    {
+      "case": "ChainParams link_origins out of order",
+      "error": "NotSorted",
+      "nce": "000003e800000001034e495300000000000000000000000000000000000000000000000200000015687474703a2f2f6c6f63616c686f73743a3837383700000015687474703a2f2f3132372e302e302e313a38373837",
+      "reason": "malformed",
+      "rule": "a list that this document says is sorted and that is not strictly ascending",
+      "type": "ChainParams"
+    },
+    {
+      "case": "AssetId prefix sorts first (NISX before NIS)",
+      "error": "NotSorted",
+      "nce": "000003e800000002044e49535800000000000000000000000000000000034e495300000000000000000000000000000000",
+      "reason": "malformed",
+      "rule": "a list that this document says is sorted and that is not strictly ascending",
+      "type": "ChainParams"
+    },
+    {
+      "case": "SessionGrant markets duplicated",
+      "error": "NotSorted",
+      "nce": "01000000000000000000000000000000000000000000000000000000000000000001222222222222222222222222222222222222222222222222222222222222222227e3aeb52f14ab40d7c3650e4958d93ab6258114c62e0f434f48d5ec942ae99d74e1fa22095f02cea057d9ca55c11b41dac0652cdbf1517a26c1b8e3239fa1e26c0c8bab539edd35eb6b1ea9a7160668aef5b415bacc7e898fb8366077475337ff0af04502e5e02dad95dc0a14193477e7c8ba3203661e16f27f141d2020fdbecef4405bc9105df2395b3787a47602264eb8a8d4c3584de42dc61671e02c1811e1cc4a93ad152a2132f481f72825ac9d9f038a34b9dfeb4322215fa9f752ac43c61d2336c935468d41eda38505d6b1434d1865dd5893c64bc84092a3eaef18da7358faa4a4f6439c83c68cbadd950ea30db26b8ea6791e8a445c843f13cc96c3f2ea98ee549d039269be42bd12253439db8c7ee7cd6f5de9c59f104d8f51d7d6605a93af170de5f2da0adc1697899cd0f7afd0edf7e19affe85b8a1b9a3057892de2fe365bfb0215477d61f801f7a70303766c4602366380689ac734a0258fb8649c3155d26c345c3c81fbd8262f27bd2eb9e8899f7046cf3a35c497504d50e6f65c2451690b1c912391a96a56767a553e8f3c8042ab6cb458c53e3c3de666f7a1b5382f7c730a6d2c6b00934edd9fb10c9de56d2dada0fa4029792874a8fd466b246e410b61f329380b15bdf2991e906292f9a4701f5418cbafefc1609e9b5c2bd4b53b6db4e7a5b1c196ba55e2e4d001ab3887790dc1ee0e5f6e3e38f2c0118d405004cbfd31d9fddc7eaa5f0830896e65339d5662c7c949c0bf3637dcab1d040a4ec244fd9149e1c0c3ac549dfa6eb9679e92c566b6237190fa3d841168b12ad6a9241efdce847c7093b5ffc5988f6630bf0690e62ccee5a27dcef1592f87400551286a6065970cdea163d9d56e7c19f6e2054c7ce707a97ebc7dc771da48d2f619fc26def0326d76beecc7b1b26e313b3363080d5fc864bd2a4e22160efbc874bd95eeef5ff3abba291e05fa6abdf8cb4bf471dce9928761788cc72dc9da9a984df9893b696d341910def2e9b487aaa1b1f2c9a0f0afd2d309ebb2dc9060b5c694c2743475a76f9222e90a886abf8aa6c24ced6846cdb44425a15b987f53355b06015de775c36fd73f9c52c3230943b923547f15800eaf09b42ff7f0c85167b0b0ba98c113a4ace7ed97e69dc5f33f302126bc0807f060a0c75697d0b159f2208c45ad43cf093fffc8053efed792bf4acb87ea8a50fe4c1255d1c5c41225f29f1f078971111975feae1def435f15f82b47308582f6a502f10f314b75d5bf60cbccae6066b254ee8f776f3212b060fff63003fad21ca351b12b73a086d00451a6fd945769adfdc4b9af0607265f76df719f274f778939bb0766294f92bbc525c15e034425ff02d70d335ab3c5e8beae7ef9b31f718b09d4104737851d9f2e3a51f0037e258d3bdcb918da88e015438a446a84ce509d4ec6cd68c6f114556f73f8dd873a141dd40fab39210db01785ca229e7af5152e6e4b22700570ec8166c21dbad71feb4090ee723ab97ba953580ab61a8857722cfac9da7b7f4fa8358d20f1c0b1da10c560ddc026f901b1762ddd5acbb37cf05fe5a599e581a1d704b5dd411abfeb00722c3cbea721aafb20ba1fdf21a9a9567e712a984383e684aa382173944c55e8b1551f96b9e65d988ccd4a1933fc3048b1b7f86e77ffd975e9a203ee75314e19811220a05d820a2132287151a565cc7294b7f9567bd6d38ed0338ae72804a3a59da2be03a2bb52b81379e68b79670dfa5564a296910eb4ea9bfb6fe9e87c0b2ff597d37e338d51f803832f78bc34f2a54487eef809de4f3848be768f72972e8b9ccd9daa327650e2ba651d1a5c6d8f610df2ad2e000cac68ef0e42ddcdd9fc4463b33a645f8fae92e9bebf95a6d06dbb0986b34f98088ef6b8b063eefc6aa5cc10504130d93426b29f3e3beff3e2b7c9ff8cec94a671b3804180bc2bf64e3316316b712b804591295c4dc859d481e8407c40e757ea5c264910bc9c2cbece4170f7366df8f5219db4ec7b822bd2e535051f8287e3edd362744dae47d3b7c1fe74ae17adb8595edb1210630e3a5653ba4358aefe270b09e7b76a96c2707a9b29fdb7771cacae7f7c78f2e2f18367a023609ff46590ed96f4dd6477ef20c3678d50412d17db22d0fd0374f0ae3b7caae317c84e6d1e61cd92e8374b50bcd60fb2b048b4e1a90e85a849170314cc45698e1abf1a98b9ac8617c4807977a6b9900197f6cda5ee8fd46680700c60440f8670649899060aaa019c9f840221ea35ed2ba6e127763e81a4ef8dd55f78d4d416161c1db0fac8524d6bbc089344b81b13919610e2dc0416a941db8324fc0baca501059a3fce2f77e99cb284c2a1807e73684ce0089919724c3e95afeb8ea787e248b18a586ed71a258748890c3e69a77e8269a88085f7d76205713d82dfa597d9417a0b26f90fa460273c7c92920e4c1f90af15b70d436f039c3f9d5f36446bf01d6bbea79351321c32a68b17e50144bd9261be0b1e4808f58730c482f134661c74079862b4f8c5d3a5d223cc5c71220bf14f00c2e3d9b1e5ad1ed6a0d24cd3477cb599432d89d5321bb89538a43b4e4345ad117387037aa348256c06abdea826100f7c8c3aa140a1dfd25afe928f86f317b455911a37b483c099ae7a6181861a986ff650864a34ce08442c61e2f8464c8406ea76d141cd69cb864bc03041ed1ce89c383ee97c7d92dde8ff126c80324128971e235f7427e396fcd2f49d28b54bd54261fd26f1b775890fc89f3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c000000000000000000000000000000010000000000000000000000000000000000000002074e49532d555344074e49532d55534400000001035553440000000000000000000000000000000a00000000000000000000000000000005",
+      "reason": "malformed",
+      "rule": "a list that this document says is sorted and that is not strictly ascending",
+      "type": "SessionGrant"
+    },
+    {
+      "case": "SessionGrant budgets out of order",
+      "error": "NotSorted",
+      "nce": "01000000000000000000000000000000000000000000000000000000000000000001222222222222222222222222222222222222222222222222222222222222222227e3aeb52f14ab40d7c3650e4958d93ab6258114c62e0f434f48d5ec942ae99d74e1fa22095f02cea057d9ca55c11b41dac0652cdbf1517a26c1b8e3239fa1e26c0c8bab539edd35eb6b1ea9a7160668aef5b415bacc7e898fb8366077475337ff0af04502e5e02dad95dc0a14193477e7c8ba3203661e16f27f141d2020fdbecef4405bc9105df2395b3787a47602264eb8a8d4c3584de42dc61671e02c1811e1cc4a93ad152a2132f481f72825ac9d9f038a34b9dfeb4322215fa9f752ac43c61d2336c935468d41eda38505d6b1434d1865dd5893c64bc84092a3eaef18da7358faa4a4f6439c83c68cbadd950ea30db26b8ea6791e8a445c843f13cc96c3f2ea98ee549d039269be42bd12253439db8c7ee7cd6f5de9c59f104d8f51d7d6605a93af170de5f2da0adc1697899cd0f7afd0edf7e19affe85b8a1b9a3057892de2fe365bfb0215477d61f801f7a70303766c4602366380689ac734a0258fb8649c3155d26c345c3c81fbd8262f27bd2eb9e8899f7046cf3a35c497504d50e6f65c2451690b1c912391a96a56767a553e8f3c8042ab6cb458c53e3c3de666f7a1b5382f7c730a6d2c6b00934edd9fb10c9de56d2dada0fa4029792874a8fd466b246e410b61f329380b15bdf2991e906292f9a4701f5418cbafefc1609e9b5c2bd4b53b6db4e7a5b1c196ba55e2e4d001ab3887790dc1ee0e5f6e3e38f2c0118d405004cbfd31d9fddc7eaa5f0830896e65339d5662c7c949c0bf3637dcab1d040a4ec244fd9149e1c0c3ac549dfa6eb9679e92c566b6237190fa3d841168b12ad6a9241efdce847c7093b5ffc5988f6630bf0690e62ccee5a27dcef1592f87400551286a6065970cdea163d9d56e7c19f6e2054c7ce707a97ebc7dc771da48d2f619fc26def0326d76beecc7b1b26e313b3363080d5fc864bd2a4e22160efbc874bd95eeef5ff3abba291e05fa6abdf8cb4bf471dce9928761788cc72dc9da9a984df9893b696d341910def2e9b487aaa1b1f2c9a0f0afd2d309ebb2dc9060b5c694c2743475a76f9222e90a886abf8aa6c24ced6846cdb44425a15b987f53355b06015de775c36fd73f9c52c3230943b923547f15800eaf09b42ff7f0c85167b0b0ba98c113a4ace7ed97e69dc5f33f302126bc0807f060a0c75697d0b159f2208c45ad43cf093fffc8053efed792bf4acb87ea8a50fe4c1255d1c5c41225f29f1f078971111975feae1def435f15f82b47308582f6a502f10f314b75d5bf60cbccae6066b254ee8f776f3212b060fff63003fad21ca351b12b73a086d00451a6fd945769adfdc4b9af0607265f76df719f274f778939bb0766294f92bbc525c15e034425ff02d70d335ab3c5e8beae7ef9b31f718b09d4104737851d9f2e3a51f0037e258d3bdcb918da88e015438a446a84ce509d4ec6cd68c6f114556f73f8dd873a141dd40fab39210db01785ca229e7af5152e6e4b22700570ec8166c21dbad71feb4090ee723ab97ba953580ab61a8857722cfac9da7b7f4fa8358d20f1c0b1da10c560ddc026f901b1762ddd5acbb37cf05fe5a599e581a1d704b5dd411abfeb00722c3cbea721aafb20ba1fdf21a9a9567e712a984383e684aa382173944c55e8b1551f96b9e65d988ccd4a1933fc3048b1b7f86e77ffd975e9a203ee75314e19811220a05d820a2132287151a565cc7294b7f9567bd6d38ed0338ae72804a3a59da2be03a2bb52b81379e68b79670dfa5564a296910eb4ea9bfb6fe9e87c0b2ff597d37e338d51f803832f78bc34f2a54487eef809de4f3848be768f72972e8b9ccd9daa327650e2ba651d1a5c6d8f610df2ad2e000cac68ef0e42ddcdd9fc4463b33a645f8fae92e9bebf95a6d06dbb0986b34f98088ef6b8b063eefc6aa5cc10504130d93426b29f3e3beff3e2b7c9ff8cec94a671b3804180bc2bf64e3316316b712b804591295c4dc859d481e8407c40e757ea5c264910bc9c2cbece4170f7366df8f5219db4ec7b822bd2e535051f8287e3edd362744dae47d3b7c1fe74ae17adb8595edb1210630e3a5653ba4358aefe270b09e7b76a96c2707a9b29fdb7771cacae7f7c78f2e2f18367a023609ff46590ed96f4dd6477ef20c3678d50412d17db22d0fd0374f0ae3b7caae317c84e6d1e61cd92e8374b50bcd60fb2b048b4e1a90e85a849170314cc45698e1abf1a98b9ac8617c4807977a6b9900197f6cda5ee8fd46680700c60440f8670649899060aaa019c9f840221ea35ed2ba6e127763e81a4ef8dd55f78d4d416161c1db0fac8524d6bbc089344b81b13919610e2dc0416a941db8324fc0baca501059a3fce2f77e99cb284c2a1807e73684ce0089919724c3e95afeb8ea787e248b18a586ed71a258748890c3e69a77e8269a88085f7d76205713d82dfa597d9417a0b26f90fa460273c7c92920e4c1f90af15b70d436f039c3f9d5f36446bf01d6bbea79351321c32a68b17e50144bd9261be0b1e4808f58730c482f134661c74079862b4f8c5d3a5d223cc5c71220bf14f00c2e3d9b1e5ad1ed6a0d24cd3477cb599432d89d5321bb89538a43b4e4345ad117387037aa348256c06abdea826100f7c8c3aa140a1dfd25afe928f86f317b455911a37b483c099ae7a6181861a986ff650864a34ce08442c61e2f8464c8406ea76d141cd69cb864bc03041ed1ce89c383ee97c7d92dde8ff126c80324128971e235f7427e396fcd2f49d28b54bd54261fd26f1b775890fc89f3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c000000000000000000000000000000010000000000000000000000000000000000000001074e49532d55534400000002035553440000000000000000000000000000000100000000000000000000000000000001034e49530000000000000000000000000000000100000000000000000000000000000001",
+      "reason": "malformed",
+      "rule": "a list that this document says is sorted and that is not strictly ascending",
+      "type": "SessionGrant"
+    },
+    {
+      "case": "AccountState balances out of order",
+      "error": "NotSorted",
+      "nce": "011111111111111111111111111111111111111111111111111111111111111111000000000000000000000000000000000000000002035553440000000000000000000000000000000100000000000000000000000000000000034e49530000000000000000000000000000000100000000000000000000000000000000",
+      "reason": "malformed",
+      "rule": "a list that this document says is sorted and that is not strictly ascending",
+      "type": "AccountState"
+    },
+    {
+      "case": "price 0",
+      "error": "OutOfRange",
+      "nce": "0000000000000000",
+      "reason": "malformed",
+      "rule": "a value outside the range its type or field states",
+      "type": "Price"
+    },
+    {
+      "case": "price 2^63",
+      "error": "OutOfRange",
+      "nce": "8000000000000000",
+      "reason": "malformed",
+      "rule": "a value outside the range its type or field states",
+      "type": "Price"
+    },
+    {
+      "case": "price 2^64 - 1",
+      "error": "OutOfRange",
+      "nce": "ffffffffffffffff",
+      "reason": "malformed",
+      "rule": "a value outside the range its type or field states",
+      "type": "Price"
+    },
+    {
+      "case": "quantity 0",
+      "error": "OutOfRange",
+      "nce": "0000000000000000",
+      "reason": "malformed",
+      "rule": "a value outside the range its type or field states",
+      "type": "Qty"
+    },
+    {
+      "case": "Address suite 2",
+      "error": "OutOfRange",
+      "nce": "020000000000000000000000000000000000000000000000000000000000000000",
+      "reason": "malformed",
+      "rule": "a value outside the range its type or field states",
+      "type": "Address"
+    },
+    {
+      "case": "Address suite 0",
+      "error": "OutOfRange",
+      "nce": "000000000000000000000000000000000000000000000000000000000000000000",
+      "reason": "malformed",
+      "rule": "a value outside the range its type or field states",
+      "type": "Address"
+    },
+    {
+      "case": "ChainParams block_interval_ms 0",
+      "error": "OutOfRange",
+      "nce": "00000000",
+      "reason": "malformed",
+      "rule": "a value outside the range its type or field states",
+      "type": "ChainParams"
+    },
+    {
+      "case": "ChainParams assets empty",
+      "error": "OutOfRange",
+      "nce": "000003e800000000",
+      "reason": "malformed",
+      "rule": "a value outside the range its type or field states",
+      "type": "ChainParams"
+    },
+    {
+      "case": "ChainParams link_sunset_height present",
+      "error": "OutOfRange",
+      "nce": "000003e800000001034e4953000000000000000000000000000000000000000000000000010000000000000064",
+      "reason": "malformed",
+      "rule": "a value outside the range its type or field states",
+      "type": "ChainParams"
+    },
+    {
+      "case": "MarketSpec price_tick 0",
+      "error": "OutOfRange",
+      "nce": "074e49532d555344000000000000000000000000000000010000000000000001",
+      "reason": "malformed",
+      "rule": "a value outside the range its type or field states",
+      "type": "MarketSpec"
+    },
+    {
+      "case": "MarketSpec qty_step 0",
+      "error": "OutOfRange",
+      "nce": "074e49532d555344000000000000000100000000000000000000000000000001",
+      "reason": "malformed",
+      "rule": "a value outside the range its type or field states",
+      "type": "MarketSpec"
+    },
+    {
+      "case": "MarketSpec min_qty 0",
+      "error": "OutOfRange",
+      "nce": "074e49532d555344000000000000000100000000000000010000000000000000",
+      "reason": "malformed",
+      "rule": "a value outside the range its type or field states",
+      "type": "MarketSpec"
+    },
+    {
+      "case": "SessionGrant expires_at_ms equal to not_before_ms",
+      "error": "OutOfRange",
+      "nce": "01000000000000000000000000000000000000000000000000000000000000000001222222222222222222222222222222222222222222222222222222222222222227e3aeb52f14ab40d7c3650e4958d93ab6258114c62e0f434f48d5ec942ae99d74e1fa22095f02cea057d9ca55c11b41dac0652cdbf1517a26c1b8e3239fa1e26c0c8bab539edd35eb6b1ea9a7160668aef5b415bacc7e898fb8366077475337ff0af04502e5e02dad95dc0a14193477e7c8ba3203661e16f27f141d2020fdbecef4405bc9105df2395b3787a47602264eb8a8d4c3584de42dc61671e02c1811e1cc4a93ad152a2132f481f72825ac9d9f038a34b9dfeb4322215fa9f752ac43c61d2336c935468d41eda38505d6b1434d1865dd5893c64bc84092a3eaef18da7358faa4a4f6439c83c68cbadd950ea30db26b8ea6791e8a445c843f13cc96c3f2ea98ee549d039269be42bd12253439db8c7ee7cd6f5de9c59f104d8f51d7d6605a93af170de5f2da0adc1697899cd0f7afd0edf7e19affe85b8a1b9a3057892de2fe365bfb0215477d61f801f7a70303766c4602366380689ac734a0258fb8649c3155d26c345c3c81fbd8262f27bd2eb9e8899f7046cf3a35c497504d50e6f65c2451690b1c912391a96a56767a553e8f3c8042ab6cb458c53e3c3de666f7a1b5382f7c730a6d2c6b00934edd9fb10c9de56d2dada0fa4029792874a8fd466b246e410b61f329380b15bdf2991e906292f9a4701f5418cbafefc1609e9b5c2bd4b53b6db4e7a5b1c196ba55e2e4d001ab3887790dc1ee0e5f6e3e38f2c0118d405004cbfd31d9fddc7eaa5f0830896e65339d5662c7c949c0bf3637dcab1d040a4ec244fd9149e1c0c3ac549dfa6eb9679e92c566b6237190fa3d841168b12ad6a9241efdce847c7093b5ffc5988f6630bf0690e62ccee5a27dcef1592f87400551286a6065970cdea163d9d56e7c19f6e2054c7ce707a97ebc7dc771da48d2f619fc26def0326d76beecc7b1b26e313b3363080d5fc864bd2a4e22160efbc874bd95eeef5ff3abba291e05fa6abdf8cb4bf471dce9928761788cc72dc9da9a984df9893b696d341910def2e9b487aaa1b1f2c9a0f0afd2d309ebb2dc9060b5c694c2743475a76f9222e90a886abf8aa6c24ced6846cdb44425a15b987f53355b06015de775c36fd73f9c52c3230943b923547f15800eaf09b42ff7f0c85167b0b0ba98c113a4ace7ed97e69dc5f33f302126bc0807f060a0c75697d0b159f2208c45ad43cf093fffc8053efed792bf4acb87ea8a50fe4c1255d1c5c41225f29f1f078971111975feae1def435f15f82b47308582f6a502f10f314b75d5bf60cbccae6066b254ee8f776f3212b060fff63003fad21ca351b12b73a086d00451a6fd945769adfdc4b9af0607265f76df719f274f778939bb0766294f92bbc525c15e034425ff02d70d335ab3c5e8beae7ef9b31f718b09d4104737851d9f2e3a51f0037e258d3bdcb918da88e015438a446a84ce509d4ec6cd68c6f114556f73f8dd873a141dd40fab39210db01785ca229e7af5152e6e4b22700570ec8166c21dbad71feb4090ee723ab97ba953580ab61a8857722cfac9da7b7f4fa8358d20f1c0b1da10c560ddc026f901b1762ddd5acbb37cf05fe5a599e581a1d704b5dd411abfeb00722c3cbea721aafb20ba1fdf21a9a9567e712a984383e684aa382173944c55e8b1551f96b9e65d988ccd4a1933fc3048b1b7f86e77ffd975e9a203ee75314e19811220a05d820a2132287151a565cc7294b7f9567bd6d38ed0338ae72804a3a59da2be03a2bb52b81379e68b79670dfa5564a296910eb4ea9bfb6fe9e87c0b2ff597d37e338d51f803832f78bc34f2a54487eef809de4f3848be768f72972e8b9ccd9daa327650e2ba651d1a5c6d8f610df2ad2e000cac68ef0e42ddcdd9fc4463b33a645f8fae92e9bebf95a6d06dbb0986b34f98088ef6b8b063eefc6aa5cc10504130d93426b29f3e3beff3e2b7c9ff8cec94a671b3804180bc2bf64e3316316b712b804591295c4dc859d481e8407c40e757ea5c264910bc9c2cbece4170f7366df8f5219db4ec7b822bd2e535051f8287e3edd362744dae47d3b7c1fe74ae17adb8595edb1210630e3a5653ba4358aefe270b09e7b76a96c2707a9b29fdb7771cacae7f7c78f2e2f18367a023609ff46590ed96f4dd6477ef20c3678d50412d17db22d0fd0374f0ae3b7caae317c84e6d1e61cd92e8374b50bcd60fb2b048b4e1a90e85a849170314cc45698e1abf1a98b9ac8617c4807977a6b9900197f6cda5ee8fd46680700c60440f8670649899060aaa019c9f840221ea35ed2ba6e127763e81a4ef8dd55f78d4d416161c1db0fac8524d6bbc089344b81b13919610e2dc0416a941db8324fc0baca501059a3fce2f77e99cb284c2a1807e73684ce0089919724c3e95afeb8ea787e248b18a586ed71a258748890c3e69a77e8269a88085f7d76205713d82dfa597d9417a0b26f90fa460273c7c92920e4c1f90af15b70d436f039c3f9d5f36446bf01d6bbea79351321c32a68b17e50144bd9261be0b1e4808f58730c482f134661c74079862b4f8c5d3a5d223cc5c71220bf14f00c2e3d9b1e5ad1ed6a0d24cd3477cb599432d89d5321bb89538a43b4e4345ad117387037aa348256c06abdea826100f7c8c3aa140a1dfd25afe928f86f317b455911a37b483c099ae7a6181861a986ff650864a34ce08442c61e2f8464c8406ea76d141cd69cb864bc03041ed1ce89c383ee97c7d92dde8ff126c80324128971e235f7427e396fcd2f49d28b54bd54261fd26f1b775890fc89f3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c000000000000000500000000000000050000000000000000000000000000000000000001074e49532d55534400000001035553440000000000000000000000000000000a00000000000000000000000000000005",
+      "reason": "malformed",
+      "rule": "a value outside the range its type or field states",
+      "type": "SessionGrant"
+    },
+    {
+      "case": "SessionGrant expires_at_ms before not_before_ms",
+      "error": "OutOfRange",
+      "nce": "01000000000000000000000000000000000000000000000000000000000000000001222222222222222222222222222222222222222222222222222222222222222227e3aeb52f14ab40d7c3650e4958d93ab6258114c62e0f434f48d5ec942ae99d74e1fa22095f02cea057d9ca55c11b41dac0652cdbf1517a26c1b8e3239fa1e26c0c8bab539edd35eb6b1ea9a7160668aef5b415bacc7e898fb8366077475337ff0af04502e5e02dad95dc0a14193477e7c8ba3203661e16f27f141d2020fdbecef4405bc9105df2395b3787a47602264eb8a8d4c3584de42dc61671e02c1811e1cc4a93ad152a2132f481f72825ac9d9f038a34b9dfeb4322215fa9f752ac43c61d2336c935468d41eda38505d6b1434d1865dd5893c64bc84092a3eaef18da7358faa4a4f6439c83c68cbadd950ea30db26b8ea6791e8a445c843f13cc96c3f2ea98ee549d039269be42bd12253439db8c7ee7cd6f5de9c59f104d8f51d7d6605a93af170de5f2da0adc1697899cd0f7afd0edf7e19affe85b8a1b9a3057892de2fe365bfb0215477d61f801f7a70303766c4602366380689ac734a0258fb8649c3155d26c345c3c81fbd8262f27bd2eb9e8899f7046cf3a35c497504d50e6f65c2451690b1c912391a96a56767a553e8f3c8042ab6cb458c53e3c3de666f7a1b5382f7c730a6d2c6b00934edd9fb10c9de56d2dada0fa4029792874a8fd466b246e410b61f329380b15bdf2991e906292f9a4701f5418cbafefc1609e9b5c2bd4b53b6db4e7a5b1c196ba55e2e4d001ab3887790dc1ee0e5f6e3e38f2c0118d405004cbfd31d9fddc7eaa5f0830896e65339d5662c7c949c0bf3637dcab1d040a4ec244fd9149e1c0c3ac549dfa6eb9679e92c566b6237190fa3d841168b12ad6a9241efdce847c7093b5ffc5988f6630bf0690e62ccee5a27dcef1592f87400551286a6065970cdea163d9d56e7c19f6e2054c7ce707a97ebc7dc771da48d2f619fc26def0326d76beecc7b1b26e313b3363080d5fc864bd2a4e22160efbc874bd95eeef5ff3abba291e05fa6abdf8cb4bf471dce9928761788cc72dc9da9a984df9893b696d341910def2e9b487aaa1b1f2c9a0f0afd2d309ebb2dc9060b5c694c2743475a76f9222e90a886abf8aa6c24ced6846cdb44425a15b987f53355b06015de775c36fd73f9c52c3230943b923547f15800eaf09b42ff7f0c85167b0b0ba98c113a4ace7ed97e69dc5f33f302126bc0807f060a0c75697d0b159f2208c45ad43cf093fffc8053efed792bf4acb87ea8a50fe4c1255d1c5c41225f29f1f078971111975feae1def435f15f82b47308582f6a502f10f314b75d5bf60cbccae6066b254ee8f776f3212b060fff63003fad21ca351b12b73a086d00451a6fd945769adfdc4b9af0607265f76df719f274f778939bb0766294f92bbc525c15e034425ff02d70d335ab3c5e8beae7ef9b31f718b09d4104737851d9f2e3a51f0037e258d3bdcb918da88e015438a446a84ce509d4ec6cd68c6f114556f73f8dd873a141dd40fab39210db01785ca229e7af5152e6e4b22700570ec8166c21dbad71feb4090ee723ab97ba953580ab61a8857722cfac9da7b7f4fa8358d20f1c0b1da10c560ddc026f901b1762ddd5acbb37cf05fe5a599e581a1d704b5dd411abfeb00722c3cbea721aafb20ba1fdf21a9a9567e712a984383e684aa382173944c55e8b1551f96b9e65d988ccd4a1933fc3048b1b7f86e77ffd975e9a203ee75314e19811220a05d820a2132287151a565cc7294b7f9567bd6d38ed0338ae72804a3a59da2be03a2bb52b81379e68b79670dfa5564a296910eb4ea9bfb6fe9e87c0b2ff597d37e338d51f803832f78bc34f2a54487eef809de4f3848be768f72972e8b9ccd9daa327650e2ba651d1a5c6d8f610df2ad2e000cac68ef0e42ddcdd9fc4463b33a645f8fae92e9bebf95a6d06dbb0986b34f98088ef6b8b063eefc6aa5cc10504130d93426b29f3e3beff3e2b7c9ff8cec94a671b3804180bc2bf64e3316316b712b804591295c4dc859d481e8407c40e757ea5c264910bc9c2cbece4170f7366df8f5219db4ec7b822bd2e535051f8287e3edd362744dae47d3b7c1fe74ae17adb8595edb1210630e3a5653ba4358aefe270b09e7b76a96c2707a9b29fdb7771cacae7f7c78f2e2f18367a023609ff46590ed96f4dd6477ef20c3678d50412d17db22d0fd0374f0ae3b7caae317c84e6d1e61cd92e8374b50bcd60fb2b048b4e1a90e85a849170314cc45698e1abf1a98b9ac8617c4807977a6b9900197f6cda5ee8fd46680700c60440f8670649899060aaa019c9f840221ea35ed2ba6e127763e81a4ef8dd55f78d4d416161c1db0fac8524d6bbc089344b81b13919610e2dc0416a941db8324fc0baca501059a3fce2f77e99cb284c2a1807e73684ce0089919724c3e95afeb8ea787e248b18a586ed71a258748890c3e69a77e8269a88085f7d76205713d82dfa597d9417a0b26f90fa460273c7c92920e4c1f90af15b70d436f039c3f9d5f36446bf01d6bbea79351321c32a68b17e50144bd9261be0b1e4808f58730c482f134661c74079862b4f8c5d3a5d223cc5c71220bf14f00c2e3d9b1e5ad1ed6a0d24cd3477cb599432d89d5321bb89538a43b4e4345ad117387037aa348256c06abdea826100f7c8c3aa140a1dfd25afe928f86f317b455911a37b483c099ae7a6181861a986ff650864a34ce08442c61e2f8464c8406ea76d141cd69cb864bc03041ed1ce89c383ee97c7d92dde8ff126c80324128971e235f7427e396fcd2f49d28b54bd54261fd26f1b775890fc89f3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c000000000000000500000000000000040000000000000000000000000000000000000001074e49532d55534400000001035553440000000000000000000000000000000a00000000000000000000000000000005",
+      "reason": "malformed",
+      "rule": "a value outside the range its type or field states",
+      "type": "SessionGrant"
+    },
+    {
+      "case": "SessionGrant lifetime MAX_GRANT_MS + 1",
+      "error": "OutOfRange",
+      "nce": "01000000000000000000000000000000000000000000000000000000000000000001222222222222222222222222222222222222222222222222222222222222222227e3aeb52f14ab40d7c3650e4958d93ab6258114c62e0f434f48d5ec942ae99d74e1fa22095f02cea057d9ca55c11b41dac0652cdbf1517a26c1b8e3239fa1e26c0c8bab539edd35eb6b1ea9a7160668aef5b415bacc7e898fb8366077475337ff0af04502e5e02dad95dc0a14193477e7c8ba3203661e16f27f141d2020fdbecef4405bc9105df2395b3787a47602264eb8a8d4c3584de42dc61671e02c1811e1cc4a93ad152a2132f481f72825ac9d9f038a34b9dfeb4322215fa9f752ac43c61d2336c935468d41eda38505d6b1434d1865dd5893c64bc84092a3eaef18da7358faa4a4f6439c83c68cbadd950ea30db26b8ea6791e8a445c843f13cc96c3f2ea98ee549d039269be42bd12253439db8c7ee7cd6f5de9c59f104d8f51d7d6605a93af170de5f2da0adc1697899cd0f7afd0edf7e19affe85b8a1b9a3057892de2fe365bfb0215477d61f801f7a70303766c4602366380689ac734a0258fb8649c3155d26c345c3c81fbd8262f27bd2eb9e8899f7046cf3a35c497504d50e6f65c2451690b1c912391a96a56767a553e8f3c8042ab6cb458c53e3c3de666f7a1b5382f7c730a6d2c6b00934edd9fb10c9de56d2dada0fa4029792874a8fd466b246e410b61f329380b15bdf2991e906292f9a4701f5418cbafefc1609e9b5c2bd4b53b6db4e7a5b1c196ba55e2e4d001ab3887790dc1ee0e5f6e3e38f2c0118d405004cbfd31d9fddc7eaa5f0830896e65339d5662c7c949c0bf3637dcab1d040a4ec244fd9149e1c0c3ac549dfa6eb9679e92c566b6237190fa3d841168b12ad6a9241efdce847c7093b5ffc5988f6630bf0690e62ccee5a27dcef1592f87400551286a6065970cdea163d9d56e7c19f6e2054c7ce707a97ebc7dc771da48d2f619fc26def0326d76beecc7b1b26e313b3363080d5fc864bd2a4e22160efbc874bd95eeef5ff3abba291e05fa6abdf8cb4bf471dce9928761788cc72dc9da9a984df9893b696d341910def2e9b487aaa1b1f2c9a0f0afd2d309ebb2dc9060b5c694c2743475a76f9222e90a886abf8aa6c24ced6846cdb44425a15b987f53355b06015de775c36fd73f9c52c3230943b923547f15800eaf09b42ff7f0c85167b0b0ba98c113a4ace7ed97e69dc5f33f302126bc0807f060a0c75697d0b159f2208c45ad43cf093fffc8053efed792bf4acb87ea8a50fe4c1255d1c5c41225f29f1f078971111975feae1def435f15f82b47308582f6a502f10f314b75d5bf60cbccae6066b254ee8f776f3212b060fff63003fad21ca351b12b73a086d00451a6fd945769adfdc4b9af0607265f76df719f274f778939bb0766294f92bbc525c15e034425ff02d70d335ab3c5e8beae7ef9b31f718b09d4104737851d9f2e3a51f0037e258d3bdcb918da88e015438a446a84ce509d4ec6cd68c6f114556f73f8dd873a141dd40fab39210db01785ca229e7af5152e6e4b22700570ec8166c21dbad71feb4090ee723ab97ba953580ab61a8857722cfac9da7b7f4fa8358d20f1c0b1da10c560ddc026f901b1762ddd5acbb37cf05fe5a599e581a1d704b5dd411abfeb00722c3cbea721aafb20ba1fdf21a9a9567e712a984383e684aa382173944c55e8b1551f96b9e65d988ccd4a1933fc3048b1b7f86e77ffd975e9a203ee75314e19811220a05d820a2132287151a565cc7294b7f9567bd6d38ed0338ae72804a3a59da2be03a2bb52b81379e68b79670dfa5564a296910eb4ea9bfb6fe9e87c0b2ff597d37e338d51f803832f78bc34f2a54487eef809de4f3848be768f72972e8b9ccd9daa327650e2ba651d1a5c6d8f610df2ad2e000cac68ef0e42ddcdd9fc4463b33a645f8fae92e9bebf95a6d06dbb0986b34f98088ef6b8b063eefc6aa5cc10504130d93426b29f3e3beff3e2b7c9ff8cec94a671b3804180bc2bf64e3316316b712b804591295c4dc859d481e8407c40e757ea5c264910bc9c2cbece4170f7366df8f5219db4ec7b822bd2e535051f8287e3edd362744dae47d3b7c1fe74ae17adb8595edb1210630e3a5653ba4358aefe270b09e7b76a96c2707a9b29fdb7771cacae7f7c78f2e2f18367a023609ff46590ed96f4dd6477ef20c3678d50412d17db22d0fd0374f0ae3b7caae317c84e6d1e61cd92e8374b50bcd60fb2b048b4e1a90e85a849170314cc45698e1abf1a98b9ac8617c4807977a6b9900197f6cda5ee8fd46680700c60440f8670649899060aaa019c9f840221ea35ed2ba6e127763e81a4ef8dd55f78d4d416161c1db0fac8524d6bbc089344b81b13919610e2dc0416a941db8324fc0baca501059a3fce2f77e99cb284c2a1807e73684ce0089919724c3e95afeb8ea787e248b18a586ed71a258748890c3e69a77e8269a88085f7d76205713d82dfa597d9417a0b26f90fa460273c7c92920e4c1f90af15b70d436f039c3f9d5f36446bf01d6bbea79351321c32a68b17e50144bd9261be0b1e4808f58730c482f134661c74079862b4f8c5d3a5d223cc5c71220bf14f00c2e3d9b1e5ad1ed6a0d24cd3477cb599432d89d5321bb89538a43b4e4345ad117387037aa348256c06abdea826100f7c8c3aa140a1dfd25afe928f86f317b455911a37b483c099ae7a6181861a986ff650864a34ce08442c61e2f8464c8406ea76d141cd69cb864bc03041ed1ce89c383ee97c7d92dde8ff126c80324128971e235f7427e396fcd2f49d28b54bd54261fd26f1b775890fc89f3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c00000000000000000000000005265c010000000000000000000000000000000000000001074e49532d55534400000001035553440000000000000000000000000000000a00000000000000000000000000000005",
+      "reason": "malformed",
+      "rule": "a value outside the range its type or field states",
+      "type": "SessionGrant"
+    },
+    {
+      "case": "SessionGrant markets empty",
+      "error": "OutOfRange",
+      "nce": "01000000000000000000000000000000000000000000000000000000000000000001222222222222222222222222222222222222222222222222222222222222222227e3aeb52f14ab40d7c3650e4958d93ab6258114c62e0f434f48d5ec942ae99d74e1fa22095f02cea057d9ca55c11b41dac0652cdbf1517a26c1b8e3239fa1e26c0c8bab539edd35eb6b1ea9a7160668aef5b415bacc7e898fb8366077475337ff0af04502e5e02dad95dc0a14193477e7c8ba3203661e16f27f141d2020fdbecef4405bc9105df2395b3787a47602264eb8a8d4c3584de42dc61671e02c1811e1cc4a93ad152a2132f481f72825ac9d9f038a34b9dfeb4322215fa9f752ac43c61d2336c935468d41eda38505d6b1434d1865dd5893c64bc84092a3eaef18da7358faa4a4f6439c83c68cbadd950ea30db26b8ea6791e8a445c843f13cc96c3f2ea98ee549d039269be42bd12253439db8c7ee7cd6f5de9c59f104d8f51d7d6605a93af170de5f2da0adc1697899cd0f7afd0edf7e19affe85b8a1b9a3057892de2fe365bfb0215477d61f801f7a70303766c4602366380689ac734a0258fb8649c3155d26c345c3c81fbd8262f27bd2eb9e8899f7046cf3a35c497504d50e6f65c2451690b1c912391a96a56767a553e8f3c8042ab6cb458c53e3c3de666f7a1b5382f7c730a6d2c6b00934edd9fb10c9de56d2dada0fa4029792874a8fd466b246e410b61f329380b15bdf2991e906292f9a4701f5418cbafefc1609e9b5c2bd4b53b6db4e7a5b1c196ba55e2e4d001ab3887790dc1ee0e5f6e3e38f2c0118d405004cbfd31d9fddc7eaa5f0830896e65339d5662c7c949c0bf3637dcab1d040a4ec244fd9149e1c0c3ac549dfa6eb9679e92c566b6237190fa3d841168b12ad6a9241efdce847c7093b5ffc5988f6630bf0690e62ccee5a27dcef1592f87400551286a6065970cdea163d9d56e7c19f6e2054c7ce707a97ebc7dc771da48d2f619fc26def0326d76beecc7b1b26e313b3363080d5fc864bd2a4e22160efbc874bd95eeef5ff3abba291e05fa6abdf8cb4bf471dce9928761788cc72dc9da9a984df9893b696d341910def2e9b487aaa1b1f2c9a0f0afd2d309ebb2dc9060b5c694c2743475a76f9222e90a886abf8aa6c24ced6846cdb44425a15b987f53355b06015de775c36fd73f9c52c3230943b923547f15800eaf09b42ff7f0c85167b0b0ba98c113a4ace7ed97e69dc5f33f302126bc0807f060a0c75697d0b159f2208c45ad43cf093fffc8053efed792bf4acb87ea8a50fe4c1255d1c5c41225f29f1f078971111975feae1def435f15f82b47308582f6a502f10f314b75d5bf60cbccae6066b254ee8f776f3212b060fff63003fad21ca351b12b73a086d00451a6fd945769adfdc4b9af0607265f76df719f274f778939bb0766294f92bbc525c15e034425ff02d70d335ab3c5e8beae7ef9b31f718b09d4104737851d9f2e3a51f0037e258d3bdcb918da88e015438a446a84ce509d4ec6cd68c6f114556f73f8dd873a141dd40fab39210db01785ca229e7af5152e6e4b22700570ec8166c21dbad71feb4090ee723ab97ba953580ab61a8857722cfac9da7b7f4fa8358d20f1c0b1da10c560ddc026f901b1762ddd5acbb37cf05fe5a599e581a1d704b5dd411abfeb00722c3cbea721aafb20ba1fdf21a9a9567e712a984383e684aa382173944c55e8b1551f96b9e65d988ccd4a1933fc3048b1b7f86e77ffd975e9a203ee75314e19811220a05d820a2132287151a565cc7294b7f9567bd6d38ed0338ae72804a3a59da2be03a2bb52b81379e68b79670dfa5564a296910eb4ea9bfb6fe9e87c0b2ff597d37e338d51f803832f78bc34f2a54487eef809de4f3848be768f72972e8b9ccd9daa327650e2ba651d1a5c6d8f610df2ad2e000cac68ef0e42ddcdd9fc4463b33a645f8fae92e9bebf95a6d06dbb0986b34f98088ef6b8b063eefc6aa5cc10504130d93426b29f3e3beff3e2b7c9ff8cec94a671b3804180bc2bf64e3316316b712b804591295c4dc859d481e8407c40e757ea5c264910bc9c2cbece4170f7366df8f5219db4ec7b822bd2e535051f8287e3edd362744dae47d3b7c1fe74ae17adb8595edb1210630e3a5653ba4358aefe270b09e7b76a96c2707a9b29fdb7771cacae7f7c78f2e2f18367a023609ff46590ed96f4dd6477ef20c3678d50412d17db22d0fd0374f0ae3b7caae317c84e6d1e61cd92e8374b50bcd60fb2b048b4e1a90e85a849170314cc45698e1abf1a98b9ac8617c4807977a6b9900197f6cda5ee8fd46680700c60440f8670649899060aaa019c9f840221ea35ed2ba6e127763e81a4ef8dd55f78d4d416161c1db0fac8524d6bbc089344b81b13919610e2dc0416a941db8324fc0baca501059a3fce2f77e99cb284c2a1807e73684ce0089919724c3e95afeb8ea787e248b18a586ed71a258748890c3e69a77e8269a88085f7d76205713d82dfa597d9417a0b26f90fa460273c7c92920e4c1f90af15b70d436f039c3f9d5f36446bf01d6bbea79351321c32a68b17e50144bd9261be0b1e4808f58730c482f134661c74079862b4f8c5d3a5d223cc5c71220bf14f00c2e3d9b1e5ad1ed6a0d24cd3477cb599432d89d5321bb89538a43b4e4345ad117387037aa348256c06abdea826100f7c8c3aa140a1dfd25afe928f86f317b455911a37b483c099ae7a6181861a986ff650864a34ce08442c61e2f8464c8406ea76d141cd69cb864bc03041ed1ce89c383ee97c7d92dde8ff126c80324128971e235f7427e396fcd2f49d28b54bd54261fd26f1b775890fc89f3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c00000000000000000000000000000001000000000000000000000000000000000000000000000001035553440000000000000000000000000000000a00000000000000000000000000000005",
+      "reason": "malformed",
+      "rule": "a value outside the range its type or field states",
+      "type": "SessionGrant"
+    },
+    {
+      "case": "SessionGrant budgets empty",
+      "error": "OutOfRange",
+      "nce": "01000000000000000000000000000000000000000000000000000000000000000001222222222222222222222222222222222222222222222222222222222222222227e3aeb52f14ab40d7c3650e4958d93ab6258114c62e0f434f48d5ec942ae99d74e1fa22095f02cea057d9ca55c11b41dac0652cdbf1517a26c1b8e3239fa1e26c0c8bab539edd35eb6b1ea9a7160668aef5b415bacc7e898fb8366077475337ff0af04502e5e02dad95dc0a14193477e7c8ba3203661e16f27f141d2020fdbecef4405bc9105df2395b3787a47602264eb8a8d4c3584de42dc61671e02c1811e1cc4a93ad152a2132f481f72825ac9d9f038a34b9dfeb4322215fa9f752ac43c61d2336c935468d41eda38505d6b1434d1865dd5893c64bc84092a3eaef18da7358faa4a4f6439c83c68cbadd950ea30db26b8ea6791e8a445c843f13cc96c3f2ea98ee549d039269be42bd12253439db8c7ee7cd6f5de9c59f104d8f51d7d6605a93af170de5f2da0adc1697899cd0f7afd0edf7e19affe85b8a1b9a3057892de2fe365bfb0215477d61f801f7a70303766c4602366380689ac734a0258fb8649c3155d26c345c3c81fbd8262f27bd2eb9e8899f7046cf3a35c497504d50e6f65c2451690b1c912391a96a56767a553e8f3c8042ab6cb458c53e3c3de666f7a1b5382f7c730a6d2c6b00934edd9fb10c9de56d2dada0fa4029792874a8fd466b246e410b61f329380b15bdf2991e906292f9a4701f5418cbafefc1609e9b5c2bd4b53b6db4e7a5b1c196ba55e2e4d001ab3887790dc1ee0e5f6e3e38f2c0118d405004cbfd31d9fddc7eaa5f0830896e65339d5662c7c949c0bf3637dcab1d040a4ec244fd9149e1c0c3ac549dfa6eb9679e92c566b6237190fa3d841168b12ad6a9241efdce847c7093b5ffc5988f6630bf0690e62ccee5a27dcef1592f87400551286a6065970cdea163d9d56e7c19f6e2054c7ce707a97ebc7dc771da48d2f619fc26def0326d76beecc7b1b26e313b3363080d5fc864bd2a4e22160efbc874bd95eeef5ff3abba291e05fa6abdf8cb4bf471dce9928761788cc72dc9da9a984df9893b696d341910def2e9b487aaa1b1f2c9a0f0afd2d309ebb2dc9060b5c694c2743475a76f9222e90a886abf8aa6c24ced6846cdb44425a15b987f53355b06015de775c36fd73f9c52c3230943b923547f15800eaf09b42ff7f0c85167b0b0ba98c113a4ace7ed97e69dc5f33f302126bc0807f060a0c75697d0b159f2208c45ad43cf093fffc8053efed792bf4acb87ea8a50fe4c1255d1c5c41225f29f1f078971111975feae1def435f15f82b47308582f6a502f10f314b75d5bf60cbccae6066b254ee8f776f3212b060fff63003fad21ca351b12b73a086d00451a6fd945769adfdc4b9af0607265f76df719f274f778939bb0766294f92bbc525c15e034425ff02d70d335ab3c5e8beae7ef9b31f718b09d4104737851d9f2e3a51f0037e258d3bdcb918da88e015438a446a84ce509d4ec6cd68c6f114556f73f8dd873a141dd40fab39210db01785ca229e7af5152e6e4b22700570ec8166c21dbad71feb4090ee723ab97ba953580ab61a8857722cfac9da7b7f4fa8358d20f1c0b1da10c560ddc026f901b1762ddd5acbb37cf05fe5a599e581a1d704b5dd411abfeb00722c3cbea721aafb20ba1fdf21a9a9567e712a984383e684aa382173944c55e8b1551f96b9e65d988ccd4a1933fc3048b1b7f86e77ffd975e9a203ee75314e19811220a05d820a2132287151a565cc7294b7f9567bd6d38ed0338ae72804a3a59da2be03a2bb52b81379e68b79670dfa5564a296910eb4ea9bfb6fe9e87c0b2ff597d37e338d51f803832f78bc34f2a54487eef809de4f3848be768f72972e8b9ccd9daa327650e2ba651d1a5c6d8f610df2ad2e000cac68ef0e42ddcdd9fc4463b33a645f8fae92e9bebf95a6d06dbb0986b34f98088ef6b8b063eefc6aa5cc10504130d93426b29f3e3beff3e2b7c9ff8cec94a671b3804180bc2bf64e3316316b712b804591295c4dc859d481e8407c40e757ea5c264910bc9c2cbece4170f7366df8f5219db4ec7b822bd2e535051f8287e3edd362744dae47d3b7c1fe74ae17adb8595edb1210630e3a5653ba4358aefe270b09e7b76a96c2707a9b29fdb7771cacae7f7c78f2e2f18367a023609ff46590ed96f4dd6477ef20c3678d50412d17db22d0fd0374f0ae3b7caae317c84e6d1e61cd92e8374b50bcd60fb2b048b4e1a90e85a849170314cc45698e1abf1a98b9ac8617c4807977a6b9900197f6cda5ee8fd46680700c60440f8670649899060aaa019c9f840221ea35ed2ba6e127763e81a4ef8dd55f78d4d416161c1db0fac8524d6bbc089344b81b13919610e2dc0416a941db8324fc0baca501059a3fce2f77e99cb284c2a1807e73684ce0089919724c3e95afeb8ea787e248b18a586ed71a258748890c3e69a77e8269a88085f7d76205713d82dfa597d9417a0b26f90fa460273c7c92920e4c1f90af15b70d436f039c3f9d5f36446bf01d6bbea79351321c32a68b17e50144bd9261be0b1e4808f58730c482f134661c74079862b4f8c5d3a5d223cc5c71220bf14f00c2e3d9b1e5ad1ed6a0d24cd3477cb599432d89d5321bb89538a43b4e4345ad117387037aa348256c06abdea826100f7c8c3aa140a1dfd25afe928f86f317b455911a37b483c099ae7a6181861a986ff650864a34ce08442c61e2f8464c8406ea76d141cd69cb864bc03041ed1ce89c383ee97c7d92dde8ff126c80324128971e235f7427e396fcd2f49d28b54bd54261fd26f1b775890fc89f3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c000000000000000000000000000000010000000000000000000000000000000000000001074e49532d55534400000000",
+      "reason": "malformed",
+      "rule": "a value outside the range its type or field states",
+      "type": "SessionGrant"
+    },
+    {
+      "case": "Budget limit 0",
+      "error": "OutOfRange",
+      "nce": "035553440000000000000000000000000000000000000000000000000000000000000000",
+      "reason": "malformed",
+      "rule": "a value outside the range its type or field states",
+      "type": "Budget"
+    },
+    {
+      "case": "Budget per_order_max 0",
+      "error": "OutOfRange",
+      "nce": "035553440000000000000000000000000000000a00000000000000000000000000000000",
+      "reason": "malformed",
+      "rule": "a value outside the range its type or field states",
+      "type": "Budget"
+    },
+    {
+      "case": "Budget per_order_max above limit",
+      "error": "OutOfRange",
+      "nce": "035553440000000000000000000000000000000a0000000000000000000000000000000b",
+      "reason": "malformed",
+      "rule": "a value outside the range its type or field states",
+      "type": "Budget"
+    },
+    {
+      "case": "AccountState entry with both balances 0",
+      "error": "OutOfRange",
+      "nce": "011111111111111111111111111111111111111111111111111111111111111111000000000000000000000000000000000000000001034e49530000000000000000000000000000000000000000000000000000000000000000",
+      "reason": "malformed",
+      "rule": "a value outside the range its type or field states",
+      "type": "AccountState"
+    },
+    {
+      "case": "TxBody version 0",
+      "error": "UnsupportedVersion",
+      "nce": "00",
+      "reason": "unsupported_version",
+      "rule": "a version field whose value is not the one this document states (unsupported_version)",
+      "type": "TxBody"
+    },
+    {
+      "case": "TxBody version 2",
+      "error": "UnsupportedVersion",
+      "nce": "02",
+      "reason": "unsupported_version",
+      "rule": "a version field whose value is not the one this document states (unsupported_version)",
+      "type": "TxBody"
+    },
+    {
+      "case": "TxBody version 2, rest of a valid body",
+      "error": "UnsupportedVersion",
+      "nce": "0200000000000000000000000000000000000000000000000000000000000000000122222222222222222222222222222222222222222222222222222222222222220000000000000001000001a24db46e0003011111111111111111111111111111111111111111111111111111111111111111034e495300000000000000000000000005f5e100000000036b6174",
+      "reason": "unsupported_version",
+      "rule": "a version field whose value is not the one this document states (unsupported_version)",
+      "type": "TxBody"
+    },
+    {
+      "case": "SignedTx version 2",
+      "error": "UnsupportedVersion",
+      "nce": "02",
+      "reason": "unsupported_version",
+      "rule": "a version field whose value is not the one this document states (unsupported_version)",
+      "type": "SignedTx"
+    },
+    {
+      "case": "GenesisConfig version 2",
+      "error": "UnsupportedVersion",
+      "nce": "02",
+      "reason": "unsupported_version",
+      "rule": "a version field whose value is not the one this document states (unsupported_version)",
+      "type": "GenesisConfig"
+    },
+    {
+      "case": "BlockHeader version 2",
+      "error": "UnsupportedVersion",
+      "nce": "0200000000000000000000000000000000000000000000000000000000000000000000000000000001202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f00000001606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f000001a2461351e8",
+      "reason": "unsupported_version",
+      "rule": "a version field whose value is not the one this document states (unsupported_version)",
+      "type": "BlockHeader"
+    },
+    {
+      "case": "SignedBlock version 2",
+      "error": "UnsupportedVersion",
+      "nce": "02",
+      "reason": "unsupported_version",
+      "rule": "a version field whose value is not the one this document states (unsupported_version)",
+      "type": "SignedBlock"
+    },
+    {
+      "case": "SessionGrant version 2",
+      "error": "UnsupportedVersion",
+      "nce": "02",
+      "reason": "unsupported_version",
+      "rule": "a version field whose value is not the one this document states (unsupported_version)",
+      "type": "SessionGrant"
+    },
+    {
+      "case": "SessionOpen version 2",
+      "error": "UnsupportedVersion",
+      "nce": "02",
+      "reason": "unsupported_version",
+      "rule": "a version field whose value is not the one this document states (unsupported_version)",
+      "type": "SessionOpen"
+    },
+    {
+      "case": "GrantRevoke version 2",
+      "error": "UnsupportedVersion",
+      "nce": "02",
+      "reason": "unsupported_version",
+      "rule": "a version field whose value is not the one this document states (unsupported_version)",
+      "type": "GrantRevoke"
+    },
+    {
+      "case": "OrderIntent version 2",
+      "error": "UnsupportedVersion",
+      "nce": "02",
+      "reason": "unsupported_version",
+      "rule": "a version field whose value is not the one this document states (unsupported_version)",
+      "type": "OrderIntent"
+    },
+    {
+      "case": "CancelIntent version 2",
+      "error": "UnsupportedVersion",
+      "nce": "02",
+      "reason": "unsupported_version",
+      "rule": "a version field whose value is not the one this document states (unsupported_version)",
+      "type": "CancelIntent"
+    }
+  ],
+  "created": "2026-12-06",
+  "cross_checked_with": [],
+  "name": "nce/reject",
+  "protocol": "PROTOCOL 7.2, 7.4, 7.5, 8.1, 8.2, 8.6, 10.1 and 13",
+  "source": "niscoa-kat"
+}

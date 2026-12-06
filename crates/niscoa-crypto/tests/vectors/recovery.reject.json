@@ -1,0 +1,120 @@
+{
+  "base": "recovery/kat case 0: public_key, message and signature. public_key and signature below are changes to those bytes: truncate_to, append (hex) and xor (index, mask) apply in that order. An empty object means unchanged. ctx is the context string the check uses.",
+  "cases": [
+    {
+      "case": "wrong signature length: one byte short",
+      "ctx": "niscoa/recover/v1",
+      "public_key": {},
+      "signature": {
+        "truncate_to": 29791
+      },
+      "typed_verify": "InvalidLength",
+      "verify": false
+    },
+    {
+      "case": "wrong signature length: trailing byte",
+      "ctx": "niscoa/recover/v1",
+      "public_key": {},
+      "signature": {
+        "append": "00"
+      },
+      "typed_verify": "InvalidLength",
+      "verify": false
+    },
+    {
+      "case": "wrong key length: one byte short",
+      "ctx": "niscoa/recover/v1",
+      "public_key": {
+        "truncate_to": 63
+      },
+      "signature": {},
+      "typed_verify": "InvalidLength",
+      "verify": false
+    },
+    {
+      "case": "tampered signature: randomizer R",
+      "ctx": "niscoa/recover/v1",
+      "public_key": {},
+      "signature": {
+        "xor": {
+          "index": 0,
+          "mask": 1
+        }
+      },
+      "typed_verify": false,
+      "verify": false
+    },
+    {
+      "case": "tampered signature: FORS part",
+      "ctx": "niscoa/recover/v1",
+      "public_key": {},
+      "signature": {
+        "xor": {
+          "index": 32,
+          "mask": 1
+        }
+      },
+      "typed_verify": false,
+      "verify": false
+    },
+    {
+      "case": "tampered signature: hypertree part",
+      "ctx": "niscoa/recover/v1",
+      "public_key": {},
+      "signature": {
+        "xor": {
+          "index": 29791,
+          "mask": 1
+        }
+      },
+      "typed_verify": false,
+      "verify": false
+    },
+    {
+      "case": "tampered public key: PK.root",
+      "ctx": "niscoa/recover/v1",
+      "public_key": {
+        "xor": {
+          "index": 63,
+          "mask": 1
+        }
+      },
+      "signature": {},
+      "typed_verify": false,
+      "verify": false
+    },
+    {
+      "case": "wrong ctx: niscoa/tx/v1",
+      "ctx": "niscoa/tx/v1",
+      "public_key": {},
+      "signature": {},
+      "typed_verify": "not applicable: the typed path has no ctx parameter",
+      "verify": false
+    },
+    {
+      "case": "wrong ctx: empty",
+      "ctx": "",
+      "public_key": {},
+      "signature": {},
+      "typed_verify": "not applicable: the typed path has no ctx parameter",
+      "verify": false
+    }
+  ],
+  "commitment_mismatch": {
+    "case": "public key that does not match the stored commitment",
+    "matches": false,
+    "recovery_commit_of_pk": "2bb3191da2834bcf95a61d1afa6caea2693edc92d2d64f32f3cd985b147fc076",
+    "recovery_pk": "37c928c635ef5def84c2a9dfa99b91af4f5438422052cb57d9f0252bbd68809807ec276a5fd8c67901d1ba32c2812549ebf0ff5ed6e6cd720df76fd1bc5a9d51",
+    "recovery_pk_from": "pk of ACVP SLH-DSA-keyGen-FIPS205 tgId 9 tcId 82",
+    "stored_recovery_commit": "c0991e89f7676674223e9818a15906a151cd6289fcc5687e85e41ad6f45dad83"
+  },
+  "created": "2026-12-06",
+  "cross_checked_with": [
+    "fips205 0.5.0 rejects every case (tests/differential.rs)",
+    "OpenSSL 4.1.1 rejects every case of the right lengths (tests/crosscheck/primitives.py)",
+    "Python 3.9 hashlib.sha3_256 for the commitment of the other key"
+  ],
+  "name": "recovery/reject",
+  "protocol": "PROTOCOL 4, 5, 8.3 and 13",
+  "source": "niscoa-kat"
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "chainId": "0000000000000000000000000000000000000000000000000000000000000000",
+  "account": "tnis1qy3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zykkakmj",
+  "nonce": 1,
+  "validUntilMs": 1796600000000,
+  "payload": {
+    "type": "transfer",
+    "to": "tnis1qyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zrq2459",
+    "asset": "NIS",
+    "amount": "1",
+    "memo": "kat"
+  }
+}

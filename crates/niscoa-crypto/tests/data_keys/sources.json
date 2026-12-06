@@ -1,0 +1,66 @@
+{
+ "retrieved": "2026-12-06",
+ "note": "Upstream data of the keys slice. It sits apart from tests/data because two of its sources (an Internet-Draft and the Unicode Character Database) are not git repositories, so they carry no commit.",
+ "files": [
+  {
+   "file": "rfc9106/section-5.3.txt",
+   "url": "https://www.rfc-editor.org/rfc/rfc9106.txt",
+   "commit": null,
+   "retrieved": "2026-12-06",
+   "upstream_sha256": "855c06f060379e34285e83a217e9069b5c72e161a1e54df9af5cd88dbb231f31",
+   "selection": "lines 1 to 8 (title block, the first line starts with a byte order mark) and 753 to 803 (section 5.3, Argon2id test vectors) of the text, verbatim",
+   "licence": "IETF Trust; code components under the Revised BSD Licence",
+   "sha256": "82d0aeeb93f9197a4ea539a513701f6439b01cc9effa7eb01b0779b9ad0ee830"
+  },
+  {
+   "file": "xchacha-draft-03/sections-2.2.1-A.3.1.txt",
+   "url": "https://www.ietf.org/archive/id/draft-irtf-cfrg-xchacha-03.txt",
+   "commit": null,
+   "retrieved": "2026-12-06",
+   "upstream_sha256": "fa796b50265eeee383d40e82fed880267c7835e1b3d64c50c4f06162adaa1cfd",
+   "selection": "lines 1 to 12 (title block, which starts with four blank lines), 242 to 276 (section 2.2.1, HChaCha20 test vector) and 789 to 835 (appendix A.3 and A.3.1, AEAD_XCHACHA20_POLY1305) of the text, verbatim",
+   "licence": "IETF Trust; code components under the Revised BSD Licence",
+   "sha256": "c91d297cfc586c37fa896218fe01410a414df4a456184f96cdaefda656af9301"
+  },
+  {
+   "file": "wycheproof/hkdf_sha512_test.json",
+   "url": "https://raw.githubusercontent.com/C2SP/wycheproof/c0cfeee0654850a5f407628a00381e6e685227cd/testvectors_v1/hkdf_sha512_test.json",
+   "commit": "c0cfeee0654850a5f407628a00381e6e685227cd",
+   "retrieved": "2026-12-06",
+   "upstream_sha256": "bb9a21f4e86041caf5d7792b030349f8ff289087f195b2fbc0fc0afc39deca6f",
+   "selection": "whole file, byte for byte",
+   "licence": "Apache-2.0",
+   "sha256": "bb9a21f4e86041caf5d7792b030349f8ff289087f195b2fbc0fc0afc39deca6f"
+  },
+  {
+   "file": "wycheproof/xchacha20_poly1305_test.json",
+   "url": "https://raw.githubusercontent.com/C2SP/wycheproof/c0cfeee0654850a5f407628a00381e6e685227cd/testvectors_v1/xchacha20_poly1305_test.json",
+   "commit": "c0cfeee0654850a5f407628a00381e6e685227cd",
+   "retrieved": "2026-12-06",
+   "upstream_sha256": "a79de072571b90eb40c3a63ce0c7f75dcb4b62323c8870228e1f61dcc61d63a9",
+   "selection": "whole file, byte for byte",
+   "licence": "Apache-2.0",
+   "sha256": "a79de072571b90eb40c3a63ce0c7f75dcb4b62323c8870228e1f61dcc61d63a9"
+  },
+  {
+   "file": "trezor-bip39/vectors.json",
+   "url": "https://raw.githubusercontent.com/trezor/python-mnemonic/b57a5ad77a981e743f4167ab2f7927a55c1e82a8/vectors.json",
+   "commit": "b57a5ad77a981e743f4167ab2f7927a55c1e82a8",
+   "retrieved": "2026-12-06",
+   "upstream_sha256": "fa3b937b7cff9c9b8ecd3aa011faeb8d6dd67993174b72326e83f4de8fdb30f8",
+   "selection": "whole file, byte for byte. BIP-39 (https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki) names this file as its test vectors. Every entry uses the passphrase TREZOR.",
+   "licence": "MIT",
+   "sha256": "fa3b937b7cff9c9b8ecd3aa011faeb8d6dd67993174b72326e83f4de8fdb30f8"
+  },
+  {
+   "file": "unicode-18/NormalizationTest-18.0.0-subset.txt",
+   "url": "https://www.unicode.org/Public/18.0.0/ucd/NormalizationTest.txt",
+   "commit": null,
+   "retrieved": "2026-12-06",
+   "upstream_sha256": "25a50d816764b04abfb4a646d3eb2b2a803284c3873d9a06757b94fe4513dde3",
+   "selection": "lines 1 to 93 (header, all of Part 0, the Part 1 heading) and the Part 1 lines of the code points used by keystore/password-nfkc: 98, 113, 142, 154, 1270, 1273, 1396, 1397, 1759, 1794, 2450, 14083, 14952, 14983, 15000, 15018, 15053 and 15093, verbatim and in file order",
+   "licence": "Unicode License v3",
+   "sha256": "cd8619769956fb73840954410319b5a88a316803910c9ca594371e50afe59f17"
+  }
+ ]
+}

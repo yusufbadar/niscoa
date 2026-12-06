@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "address": "tnis1qyqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqzmv3ha",
+      "payload": "010000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "created": "2026-12-06",
+  "cross_checked_with": [
+    "Python transcription of the BIP-350 reference checksum code (tests/crosscheck/primitives.py)",
+    "the string printed in PROTOCOL 9.3 and API 2.1"
+  ],
+  "name": "address/zero-payload",
+  "protocol": "PROTOCOL 5, 9.3 and 13",
+  "source": "niscoa-kat"
+}

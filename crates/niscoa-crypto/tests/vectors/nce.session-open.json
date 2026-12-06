@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "case": "open",
+      "json": {
+        "chainId": "0000000000000000000000000000000000000000000000000000000000000000",
+        "grantId": "2061080ae6e2af0cdc8ff12f173783ed7fd2c2b3a5ff4f7f2da2208e2699020c",
+        "issuedAtMs": 1796598000500,
+        "version": 1
+      },
+      "nce": "0100000000000000000000000000000000000000000000000000000000000000002061080ae6e2af0cdc8ff12f173783ed7fd2c2b3a5ff4f7f2da2208e2699020c000001a24d95eb74"
+    }
+  ],
+  "created": "2026-12-06",
+  "cross_checked_with": [
+    "tests/crosscheck/encoding.py: a separate NCE encoder in Python 3 (standard library only) encodes each case from its JSON form to the same bytes"
+  ],
+  "name": "nce/session-open",
+  "protocol": "PROTOCOL 10.2 and 13",
+  "source": "niscoa-kat"
+}

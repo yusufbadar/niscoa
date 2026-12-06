@@ -1,0 +1,252 @@
+{
+  "cases": [
+    {
+      "nce": "2a",
+      "type": "u8",
+      "value": "42"
+    },
+    {
+      "nce": "1234",
+      "type": "u16",
+      "value": "4660"
+    },
+    {
+      "nce": "000003e8",
+      "type": "u32",
+      "value": "1000"
+    },
+    {
+      "nce": "000001a246134e00",
+      "type": "u64",
+      "value": "1796472000000"
+    },
+    {
+      "nce": "ffffffffffffffff",
+      "type": "u64",
+      "value": "18446744073709551615"
+    },
+    {
+      "nce": "00000000000000000000000005f5e100",
+      "type": "u128",
+      "value": "100000000"
+    },
+    {
+      "nce": "00",
+      "type": "bool",
+      "value": false
+    },
+    {
+      "nce": "01",
+      "type": "bool",
+      "value": true
+    },
+    {
+      "nce": "deadbeef",
+      "type": "[4]",
+      "value": "deadbeef"
+    },
+    {
+      "nce": "00000000",
+      "type": "bytes(128)",
+      "value": ""
+    },
+    {
+      "nce": "00000003010203",
+      "type": "bytes(128)",
+      "value": "010203"
+    },
+    {
+      "nce": "00000000",
+      "type": "string(256)",
+      "value": ""
+    },
+    {
+      "nce": "000000036b6174",
+      "type": "string(256)",
+      "value": "kat"
+    },
+    {
+      "nce": "00000002c3a9",
+      "type": "string(256)",
+      "value": "é"
+    },
+    {
+      "nce": "00",
+      "type": "option<u64>",
+      "value": null
+    },
+    {
+      "nce": "010000000000000007",
+      "type": "option<u64>",
+      "value": "7"
+    },
+    {
+      "nce": "0000000200000000000000010000000000000002",
+      "type": "list<u64>(4)",
+      "value": [
+        "1",
+        "2"
+      ]
+    },
+    {
+      "nce": "00000000",
+      "type": "list<u64>(4)",
+      "value": []
+    },
+    {
+      "nce": "034e49530000000000000000000000174876e800",
+      "type": "struct AssetSpec",
+      "value": {
+        "asset": "NIS",
+        "faucetAmount": "1000"
+      }
+    },
+    {
+      "nce": "0a035553440000000000000000000000174876e800",
+      "type": "enum Payload",
+      "value": {
+        "amount": "1000",
+        "asset": "USD",
+        "type": "trading_deposit"
+      }
+    },
+    {
+      "nce": "01",
+      "type": "Side",
+      "value": "buy"
+    },
+    {
+      "nce": "02",
+      "type": "Side",
+      "value": "sell"
+    },
+    {
+      "nce": "01",
+      "type": "Tif",
+      "value": "gtc"
+    },
+    {
+      "nce": "02",
+      "type": "Tif",
+      "value": "ioc"
+    },
+    {
+      "nce": "02",
+      "type": "NetworkKind",
+      "value": "testnet"
+    },
+    {
+      "nce": "01",
+      "type": "LegacyScheme",
+      "value": "eip191"
+    },
+    {
+      "nce": "02",
+      "type": "LegacyScheme",
+      "value": "bip322_simple"
+    },
+    {
+      "nce": "04",
+      "type": "LegacyScheme",
+      "value": "solana_raw"
+    },
+    {
+      "nce": "01abababababababababababababababababababab",
+      "type": "LegacyId",
+      "value": "eip155:0xabababababababababababababababababababab"
+    },
+    {
+      "nce": "02cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "type": "LegacyId",
+      "value": "bip122:bc1qehxumnwdehxumnwdehxumnwdehxumnwd89muxv"
+    },
+    {
+      "nce": "030000000000000000000000000000000000000000000000000000000000000000",
+      "type": "LegacyId",
+      "value": "solana:11111111111111111111111111111111"
+    },
+    {
+      "nce": "011111111111111111111111111111111111111111111111111111111111111111",
+      "type": "Address",
+      "value": "tnis1qyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zrq2459"
+    },
+    {
+      "nce": "034e4953",
+      "type": "AssetId",
+      "value": "NIS"
+    },
+    {
+      "nce": "0141",
+      "type": "AssetId",
+      "value": "A"
+    },
+    {
+      "nce": "104142434445464748494a4b4c4d4e4f50",
+      "type": "AssetId",
+      "value": "ABCDEFGHIJKLMNOP"
+    },
+    {
+      "nce": "074e49532d555344",
+      "type": "MarketId",
+      "value": "NIS-USD"
+    },
+    {
+      "nce": "03412d42",
+      "type": "MarketId",
+      "value": "A-B"
+    },
+    {
+      "nce": "0000000000000001",
+      "type": "price",
+      "value": "0.00000001"
+    },
+    {
+      "nce": "7fffffffffffffff",
+      "type": "price",
+      "value": "92233720368.54775807"
+    },
+    {
+      "nce": "0000000000000001",
+      "type": "quantity",
+      "value": "0.00000001"
+    },
+    {
+      "nce": "ffffffffffffffff",
+      "type": "quantity",
+      "value": "184467440737.09551615"
+    },
+    {
+      "nce": "00000000000000000000000000000000",
+      "type": "amount",
+      "value": "0"
+    },
+    {
+      "nce": "ffffffffffffffffffffffffffffffff",
+      "type": "amount",
+      "value": "3402823669209384634633746074317.68211455"
+    },
+    {
+      "nce": "000000000000002a",
+      "type": "OrderId",
+      "value": "42"
+    },
+    {
+      "nce": "000001a246134e00",
+      "type": "time",
+      "value": 1796472000000
+    },
+    {
+      "nce": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+      "type": "hash",
+      "value": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a"
+    }
+  ],
+  "created": "2026-12-06",
+  "cross_checked_with": [
+    "expected bytes written by hand from the tables of PROTOCOL 7 (tests/nce.rs)",
+    "tests/crosscheck/encoding.py: a separate NCE encoder in Python 3 (int.to_bytes, its own bech32m, segwit and base58 decoders, decimal strings) encodes every case from its value to the same bytes"
+  ],
+  "name": "nce/primitives",
+  "protocol": "PROTOCOL 7.1, 7.2, 7.3 and 13",
+  "source": "niscoa-kat"
+}

@@ -43,14 +43,12 @@ niscoa-node = { path = "crates/niscoa-node", version = "0.1.0" }
 niscoa-wasm = { path = "crates/niscoa-wasm", version = "0.1.0" }
 niscoa-cli = { path = "crates/niscoa-cli", version = "0.1.0" }
 
-# ---- post-quantum (RustCrypto; unaudited implementations of FIPS 203/204/205) --------------------
-# Treat these versions as minimums: ml-dsa < 0.1.0, ml-kem < 0.3.4 and module-lattice < 0.2.4 carry
-# verifier and constant-time fixes, some without an advisory.
+# ---- post-quantum (RustCrypto; unaudited implementations of FIPS 204 and 205) --------------------
+# Treat these versions as minimums: ml-dsa < 0.1.0 and module-lattice < 0.2.4 (used through ml-dsa)
+# carry verifier and constant-time fixes, some without an advisory.
 ml-dsa = { version = "0.1.2", default-features = false, features = ["alloc", "rand_core", "zeroize"] }
-ml-kem = { version = "0.3.4", default-features = false, features = ["alloc", "zeroize"] }
 # slh-dsa must keep its default features: `default-features = false, features = ["alloc"]` does not compile.
 slh-dsa = { version = "0.2.0", features = ["zeroize"] }
-x-wing = { version = "0.1.1", features = ["zeroize"] }
 
 # ---- classical cryptography ----------------------------------------------------------------------
 ed25519-dalek = { version = "3.0.0", default-features = false, features = ["alloc", "fast", "zeroize", "rand_core"] }
@@ -81,6 +79,8 @@ rand = "0.10.4"
 getrandom = { version = "0.4.3", features = ["sys_rng"] }
 # Leave the `rand` feature off (it needs rand < 0.9): draw entropy with getrandom and use from_entropy.
 bip39 = { version = "3.0.0", default-features = false, features = ["alloc", "zeroize"] }
+# NFKC for keystore passwords. Already in the lock through bip39, with the same feature set.
+unicode-normalization = { version = "0.1.26", default-features = false }
 # Decode addresses with CheckedHrpstring::new::<Bech32m>; bech32::decode also accepts legacy Bech32.
 bech32 = { version = "0.12.0", default-features = false, features = ["alloc"] }
 # Do not enable `check`: it pulls sha2 0.10. Do Base58Check by hand with sha2 0.11.
@@ -141,7 +141,6 @@ tower = { version = "0.5.3", features = ["util"] }
 http-body-util = "0.1.5"
 # Second implementations for differential tests. Dev-dependencies only: they sit on the previous
 # RustCrypto generation (rand_core 0.6, sha2 0.10, getrandom 0.2) and would duplicate nine crates.
-fips203 = "0.5.0"
 fips204 = "0.5.0"
 fips205 = "0.5.0"
 

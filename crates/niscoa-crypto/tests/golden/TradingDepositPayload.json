@@ -1,0 +1,5 @@
+{
+  "type": "trading_deposit",
+  "asset": "USD",
+  "amount": "1000"
+}

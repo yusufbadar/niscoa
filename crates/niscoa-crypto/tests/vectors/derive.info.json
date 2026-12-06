@@ -1,0 +1,89 @@
+{
+  "cases": [
+    {
+      "account_index": 0,
+      "generation": 0,
+      "info": "6e6973636f612f76312f000000002f000000002f6d6c64736138372f7869",
+      "label": "mldsa87/xi",
+      "length": 30
+    },
+    {
+      "account_index": 1,
+      "generation": 2,
+      "info": "6e6973636f612f76312f000000012f000000022f656432353531392f73656564",
+      "label": "ed25519/seed",
+      "length": 32
+    },
+    {
+      "account_index": 0,
+      "generation": 0,
+      "info": "6e6973636f612f76312f000000002f000000002f656432353531392f73656564",
+      "label": "ed25519/seed",
+      "length": 32
+    },
+    {
+      "account_index": 0,
+      "generation": 0,
+      "info": "6e6973636f612f76312f000000002f000000002f736c686473612d736861322d323536732f73656564",
+      "label": "slhdsa-sha2-256s/seed",
+      "length": 41
+    },
+    {
+      "account_index": 0,
+      "generation": 1,
+      "info": "6e6973636f612f76312f000000002f000000012f6d6c64736138372f7869",
+      "label": "mldsa87/xi",
+      "length": 30
+    },
+    {
+      "account_index": 1,
+      "generation": 0,
+      "info": "6e6973636f612f76312f000000012f000000002f736c686473612d736861322d323536732f73656564",
+      "label": "slhdsa-sha2-256s/seed",
+      "length": 41
+    },
+    {
+      "account_index": 16909060,
+      "generation": 84281096,
+      "info": "6e6973636f612f76312f010203042f050607082f6d6c64736138372f7869",
+      "label": "mldsa87/xi",
+      "length": 30
+    },
+    {
+      "account_index": 2147483647,
+      "generation": 2147483648,
+      "info": "6e6973636f612f76312f7fffffff2f800000002f656432353531392f73656564",
+      "label": "ed25519/seed",
+      "length": 32
+    },
+    {
+      "account_index": 4294967295,
+      "generation": 4294967295,
+      "info": "6e6973636f612f76312fffffffff2fffffffff2f6d6c64736138372f7869",
+      "label": "mldsa87/xi",
+      "length": 30
+    },
+    {
+      "account_index": 4294967295,
+      "generation": 4294967295,
+      "info": "6e6973636f612f76312fffffffff2fffffffff2f656432353531392f73656564",
+      "label": "ed25519/seed",
+      "length": 32
+    },
+    {
+      "account_index": 4294967295,
+      "generation": 4294967295,
+      "info": "6e6973636f612f76312fffffffff2fffffffff2f736c686473612d736861322d323536732f73656564",
+      "label": "slhdsa-sha2-256s/seed",
+      "length": 41
+    }
+  ],
+  "created": "2026-12-06",
+  "cross_checked_with": [
+    "the two worked examples printed in PROTOCOL 6.1",
+    "Python struct.pack('>I', ...) (tests/crosscheck/keys.py)"
+  ],
+  "name": "derive/info",
+  "protocol": "PROTOCOL 6.1 and 13",
+  "source": "niscoa-kat"
+}

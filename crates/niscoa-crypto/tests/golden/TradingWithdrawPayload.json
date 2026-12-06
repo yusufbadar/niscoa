@@ -1,0 +1,5 @@
+{
+  "type": "trading_withdraw",
+  "asset": "USD",
+  "amount": "250"
+}

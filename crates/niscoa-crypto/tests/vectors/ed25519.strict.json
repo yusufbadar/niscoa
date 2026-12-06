@@ -1,0 +1,115 @@
+{
+  "cases": [
+    {
+      "case": "small-order A and small-order R",
+      "expected": "reject",
+      "message": "8c93255d71dcab10e8f379c26200f3c7bd5f09d9bc3068d3ef4edeb4853022b6",
+      "public_key": "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa",
+      "signature": "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a0000000000000000000000000000000000000000000000000000000000000000",
+      "source": "ed25519-speccheck cases.json case 0"
+    },
+    {
+      "case": "small-order A",
+      "expected": "reject",
+      "message": "9bd9f44f4dcc75bd531b56b2cd280b0bb38fc1cd6d1230e14861d861de092e79",
+      "public_key": "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa",
+      "signature": "f7badec5b8abeaf699583992219b7b223f1df3fbbea919844e3f7c554a43dd43a5bb704786be79fc476f91d3f3f89b03984d8068dcf1bb7dfc6637b45450ac04",
+      "source": "ed25519-speccheck cases.json case 1"
+    },
+    {
+      "case": "small-order R",
+      "expected": "reject",
+      "message": "aebf3f2601a0c8c5d39cc7d8911642f740b78168218da8471772b35f9d35b9ab",
+      "public_key": "f7badec5b8abeaf699583992219b7b223f1df3fbbea919844e3f7c554a43dd43",
+      "signature": "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa8c4bd45aecaca5b24fb97bc10ac27ac8751a7dfe1baff8b953ec9f5833ca260e",
+      "source": "ed25519-speccheck cases.json case 2"
+    },
+    {
+      "case": "S not below L",
+      "expected": "reject",
+      "message": "85e241a07d148b41e47d62c63f830dc7a6851a0b1f33ae4bb2f507fb6cffec40",
+      "public_key": "442aad9f089ad9e14647b1ef9099a1ff4798d78589e66f28eca69c11f582a623",
+      "signature": "e96f66be976d82e60150baecff9906684aebb1ef181f67a7189ac78ea23b6c0e547f7690a0e2ddcd04d87dbc3490dc19b3b3052f7ff0538cb68afb369ba3a514",
+      "source": "ed25519-speccheck cases.json case 6"
+    },
+    {
+      "case": "S far above L",
+      "expected": "reject",
+      "message": "85e241a07d148b41e47d62c63f830dc7a6851a0b1f33ae4bb2f507fb6cffec40",
+      "public_key": "442aad9f089ad9e14647b1ef9099a1ff4798d78589e66f28eca69c11f582a623",
+      "signature": "8ce5b96c8f26d0ab6c47958c9e68b937104cd36e13c33566acd2fe8d38aa19427e71f98a473474f2f13f06f97c20d58cc3f54b8bd0d272f42b695dd7e89a8c22",
+      "source": "ed25519-speccheck cases.json case 7"
+    },
+    {
+      "case": "non-canonical R, reduced for the hash",
+      "expected": "reject",
+      "message": "9bedc267423725d473888631ebf45988bad3db83851ee85c85e241a07d148b41",
+      "public_key": "f7badec5b8abeaf699583992219b7b223f1df3fbbea919844e3f7c554a43dd43",
+      "signature": "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff03be9678ac102edcd92b0210bb34d7428d12ffc5df5f37e359941266a4e35f0f",
+      "source": "ed25519-speccheck cases.json case 8"
+    },
+    {
+      "case": "non-canonical R, not reduced for the hash",
+      "expected": "reject",
+      "message": "9bedc267423725d473888631ebf45988bad3db83851ee85c85e241a07d148b41",
+      "public_key": "f7badec5b8abeaf699583992219b7b223f1df3fbbea919844e3f7c554a43dd43",
+      "signature": "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffca8c5b64cd208982aa38d4936621a4775aa233aa0505711d8fdcfdaa943d4908",
+      "source": "ed25519-speccheck cases.json case 9"
+    },
+    {
+      "case": "non-canonical A, reduced for the hash",
+      "expected": "reject",
+      "message": "e96b7021eb39c1a163b6da4e3093dcd3f21387da4cc4572be588fafae23c155b",
+      "public_key": "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "signature": "a9d55260f765261eb9b84e106f665e00b867287a761990d7135963ee0a7d59dca5bb704786be79fc476f91d3f3f89b03984d8068dcf1bb7dfc6637b45450ac04",
+      "source": "ed25519-speccheck cases.json case 10"
+    },
+    {
+      "case": "non-canonical A, not reduced for the hash",
+      "expected": "reject",
+      "message": "39a591f5321bbe07fd5a23dc2f39d025d74526615746727ceefd6e82ae65c06f",
+      "public_key": "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "signature": "a9d55260f765261eb9b84e106f665e00b867287a761990d7135963ee0a7d59dca5bb704786be79fc476f91d3f3f89b03984d8068dcf1bb7dfc6637b45450ac04",
+      "source": "ed25519-speccheck cases.json case 11"
+    },
+    {
+      "case": "control: unchanged",
+      "expected": "accept",
+      "message": "",
+      "public_key": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "signature": "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b",
+      "source": "RFC 8032 section 7.1 TEST 1"
+    },
+    {
+      "case": "S + L",
+      "expected": "reject",
+      "message": "",
+      "public_key": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "signature": "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901554c8c7872aa064e049dbb3013fbf29380d25bf5f0595bbe24655141438e7a101b",
+      "source": "RFC 8032 section 7.1 TEST 1 with L added to S"
+    },
+    {
+      "case": "A = 01 00..00 80: x = 0 with the sign bit set",
+      "expected": "reject",
+      "message": "",
+      "public_key": "0100000000000000000000000000000000000000000000000000000000000080",
+      "signature": "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b",
+      "source": "RFC 8032 section 7.1 TEST 1 signature"
+    },
+    {
+      "case": "A = f0 ff..ff 7f: y = p + 3",
+      "expected": "reject",
+      "message": "",
+      "public_key": "f0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "signature": "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b",
+      "source": "RFC 8032 section 7.1 TEST 1 signature"
+    }
+  ],
+  "cross_checked_with": [
+    "ed25519-speccheck README table: a verifier that refuses small order and non-canonical encodings and checks S below L rejects cases 0 to 2 and 6 to 11 (the Dalek strict and LibSodium rows)"
+  ],
+  "name": "ed25519/strict",
+  "protocol": "PROTOCOL 3.3 and 13",
+  "retrieved": "2026-12-06",
+  "source": "https://github.com/novifinancial/ed25519-speccheck (cases.json) and RFC 8032 section 7.1"
+}

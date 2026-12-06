@@ -1,0 +1,157 @@
+{
+  "cases": [
+    {
+      "case": "account key of composite/account-kat",
+      "ed25519_part": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "kind": "account",
+      "length": 2624,
+      "ml_dsa_part_sha3_256": "f85fd04b0e65c0c21f8e4806e9c95580f28f9f4b8cf97b6a2ed8481dc391226f",
+      "result": "well-formed"
+    },
+    {
+      "case": "session key of composite/session-kat",
+      "ed25519_part": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+      "kind": "session",
+      "length": 1984,
+      "ml_dsa_part_sha3_256": "d353e49a2d72452586aa17f6fb6d1679ba77baf1d8dd7664f619725674f97bb2",
+      "result": "well-formed"
+    },
+    {
+      "case": "account key: ML-DSA part all zero, Ed25519 part RFC 8032 TEST 1",
+      "ed25519_part": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "kind": "account",
+      "length": 2624,
+      "ml_dsa_part_sha3_256": "02305dd14592196437d7d1099aa0435ac5d7316a99ce7a1a08b797a4f9170b65",
+      "result": "well-formed"
+    },
+    {
+      "case": "session key: ML-DSA part all ff, Ed25519 part RFC 8032 TEST 2",
+      "ed25519_part": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+      "kind": "session",
+      "length": 1984,
+      "ml_dsa_part_sha3_256": "e957fd75db5fe26f5cc646a7dcdeaa6ec4373eb211819db5db7d594f8f2783fd",
+      "result": "well-formed"
+    },
+    {
+      "case": "account key, Ed25519 part y = p + 3 (f0 ff..ff 7f)",
+      "ed25519_part": "f0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "kind": "account",
+      "length": 2624,
+      "ml_dsa_part_sha3_256": "f85fd04b0e65c0c21f8e4806e9c95580f28f9f4b8cf97b6a2ed8481dc391226f",
+      "result": "invalid_key"
+    },
+    {
+      "case": "account key, Ed25519 part the identity",
+      "ed25519_part": "0100000000000000000000000000000000000000000000000000000000000000",
+      "kind": "account",
+      "length": 2624,
+      "ml_dsa_part_sha3_256": "f85fd04b0e65c0c21f8e4806e9c95580f28f9f4b8cf97b6a2ed8481dc391226f",
+      "result": "invalid_key"
+    },
+    {
+      "case": "account key, Ed25519 part of order 8",
+      "ed25519_part": "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa",
+      "kind": "account",
+      "length": 2624,
+      "ml_dsa_part_sha3_256": "f85fd04b0e65c0c21f8e4806e9c95580f28f9f4b8cf97b6a2ed8481dc391226f",
+      "result": "invalid_key"
+    },
+    {
+      "case": "account key, Ed25519 part x = 0 with sign bit set",
+      "ed25519_part": "0100000000000000000000000000000000000000000000000000000000000080",
+      "kind": "account",
+      "length": 2624,
+      "ml_dsa_part_sha3_256": "f85fd04b0e65c0c21f8e4806e9c95580f28f9f4b8cf97b6a2ed8481dc391226f",
+      "result": "invalid_key"
+    },
+    {
+      "case": "account key, Ed25519 part y = 2 (not on the curve)",
+      "ed25519_part": "0200000000000000000000000000000000000000000000000000000000000000",
+      "kind": "account",
+      "length": 2624,
+      "ml_dsa_part_sha3_256": "f85fd04b0e65c0c21f8e4806e9c95580f28f9f4b8cf97b6a2ed8481dc391226f",
+      "result": "invalid_key"
+    },
+    {
+      "case": "session key, Ed25519 part y = p + 3 (f0 ff..ff 7f)",
+      "ed25519_part": "f0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "kind": "session",
+      "length": 1984,
+      "ml_dsa_part_sha3_256": "d353e49a2d72452586aa17f6fb6d1679ba77baf1d8dd7664f619725674f97bb2",
+      "result": "invalid_key"
+    },
+    {
+      "case": "session key, Ed25519 part the identity",
+      "ed25519_part": "0100000000000000000000000000000000000000000000000000000000000000",
+      "kind": "session",
+      "length": 1984,
+      "ml_dsa_part_sha3_256": "d353e49a2d72452586aa17f6fb6d1679ba77baf1d8dd7664f619725674f97bb2",
+      "result": "invalid_key"
+    },
+    {
+      "case": "session key, Ed25519 part of order 8",
+      "ed25519_part": "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa",
+      "kind": "session",
+      "length": 1984,
+      "ml_dsa_part_sha3_256": "d353e49a2d72452586aa17f6fb6d1679ba77baf1d8dd7664f619725674f97bb2",
+      "result": "invalid_key"
+    },
+    {
+      "case": "session key, Ed25519 part x = 0 with sign bit set",
+      "ed25519_part": "0100000000000000000000000000000000000000000000000000000000000080",
+      "kind": "session",
+      "length": 1984,
+      "ml_dsa_part_sha3_256": "d353e49a2d72452586aa17f6fb6d1679ba77baf1d8dd7664f619725674f97bb2",
+      "result": "invalid_key"
+    },
+    {
+      "case": "session key, Ed25519 part y = 2 (not on the curve)",
+      "ed25519_part": "0200000000000000000000000000000000000000000000000000000000000000",
+      "kind": "session",
+      "length": 1984,
+      "ml_dsa_part_sha3_256": "d353e49a2d72452586aa17f6fb6d1679ba77baf1d8dd7664f619725674f97bb2",
+      "result": "invalid_key"
+    },
+    {
+      "case": "account key one byte short",
+      "ed25519_part": "d6d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f70751",
+      "kind": "account",
+      "length": 2623,
+      "ml_dsa_part_sha3_256": "05be518b3f0343e0402fd39bacf8b1f65b9576d95a65609281461da34554f7b0",
+      "result": "InvalidLength"
+    },
+    {
+      "case": "account key with a trailing byte",
+      "ed25519_part": "5a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a00",
+      "kind": "account",
+      "length": 2625,
+      "ml_dsa_part_sha3_256": "5b4a6865e4ec38ebe3be0eccf42cad637fc542d41f7333bd526137b88d6e7668",
+      "result": "InvalidLength"
+    },
+    {
+      "case": "session key one byte short",
+      "ed25519_part": "9f3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af466",
+      "kind": "session",
+      "length": 1983,
+      "ml_dsa_part_sha3_256": "cb17b9330c5ec4f3d1455d499612af52e086be39ba2973d2f13f8214c214fff7",
+      "result": "InvalidLength"
+    },
+    {
+      "case": "session-length key read as an account key",
+      "ed25519_part": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+      "kind": "account",
+      "length": 1984,
+      "ml_dsa_part_sha3_256": "d353e49a2d72452586aa17f6fb6d1679ba77baf1d8dd7664f619725674f97bb2",
+      "result": "InvalidLength"
+    }
+  ],
+  "created": "2026-12-06",
+  "cross_checked_with": [
+    "curve25519-dalek CompressedEdwardsY::decompress accepts f0 ff..ff 7f as a point that is not of small order, so the canonical decoder is what refuses it (tests/keys.rs)",
+    "Python: y = 2 gives no square root of (y^2 - 1) / (d y^2 + 1) mod p (tests/crosscheck/primitives.py)"
+  ],
+  "name": "key/well-formed",
+  "note": "Keys are built from the account and session keys of composite/account-kat and composite/session-kat, or from a filled ML-DSA part. The ML-DSA part is stored as its SHA3-256 (any bytes are accepted for it) and the Ed25519 part in full. A wrong length fails from_bytes.",
+  "protocol": "PROTOCOL 3.4 and 13",
+  "source": "niscoa-kat"
+}

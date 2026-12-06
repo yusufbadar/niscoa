@@ -1,0 +1,94 @@
+
+
+
+
+(No Working Group)                                        S. Arciszewski
+Internet-Draft                            Paragon Initiative Enterprises
+Intended status: Informational                          January 10, 2020
+Expires: July 13, 2020
+
+
+       XChaCha: eXtended-nonce ChaCha and AEAD_XChaCha20_Poly1305
+                       draft-irtf-cfrg-xchacha-03
+2.2.1.  Test Vector for the HChaCha20 Block Function
+
+   o  Key = 00:01:02:03:04:05:06:07:08:09:0a:0b:0c:0d:0e:0f:10:11:12:13:
+      14:15:16:17:18:19:1a:1b:1c:1d:1e:1f.  The key is a sequence of
+      octets with no particular structure before we copy it into the
+      HChaCha state.
+
+   o  Nonce = (00:00:00:09:00:00:00:4a:00:00:00:00:31:41:59:27)
+
+   After setting up the HChaCha state, it looks like this:
+
+                    61707865 3320646e 79622d32 6b206574
+                    03020100 07060504 0b0a0908 0f0e0d0c
+                    13121110 17161514 1b1a1918 1f1e1d1c
+                    09000000 4a000000 00000000 27594131
+
+                     ChaCha state with the key setup.
+
+   After running 20 rounds (10 column rounds interleaved with 10
+   "diagonal rounds"), the HChaCha state looks like this:
+
+                    423b4182 fe7bb227 50420ed3 737d878a
+                    0aa76448 7954cdf3 846acd37 7b3c58ad
+                    77e35583 83e77c12 e0076a2d bc6cd0e5
+                    d5e4f9a0 53a8748a 13c42ec1 dcecd326
+
+                       HChaCha state after 20 rounds
+
+   HChaCha20 will then return only the first and last rows, in little
+   endian, resulting in the following 256-bit key:
+
+                    82413b42 27b27bfe d30e4250 8a877d73
+                    a0f9e4d5 8a74a853 c12ec413 26d3ecdc
+
+                        Resultant HChaCha20 subkey
+A.3.  Developer-Friendly Test Vectors
+
+   For the sake of usability, the above test vectors have been
+   reproduced in a format more readily usable by implementors.
+
+   All values below are hex-encoded, as per RFC 4648 [RFC4648].
+
+A.3.1.  AEAD_XCHACHA20_POLY1305
+
+   Plaintext:
+
+     4c616469657320616e642047656e746c656d656e206f662074686520636c6173
+     73206f66202739393a204966204920636f756c64206f6666657220796f75206f
+     6e6c79206f6e652074697020666f7220746865206675747572652c2073756e73
+     637265656e20776f756c642062652069742e
+
+   AAD:
+
+                         50515253c0c1c2c3c4c5c6c7
+
+
+   Key:
+
+     808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f
+
+   IV:
+
+             404142434445464748494a4b4c4d4e4f5051525354555657
+
+   32-bit fixed-common part:
+
+                                 00000000
+
+   Poly1305 Key:
+
+     7b191f80f361f099094f6f4b8fb97df847cc6873a8f2b190dd73807183f907d5
+
+   Ciphertext:
+
+     bd6d179d3e83d43b9576579493c0e939572a1700252bfaccbed2902c21396cbb
+     731c7f1b0b4aa6440bf3a82f4eda7e39ae64c6708c54c216cb96b72e1213b452
+     2f8c9ba40db5d945b11b69b982c1bb9e3f3fac2bc369488f76b2383565d3fff9
+     21f9664c97637da9768812f615c68b13b52e
+
+   Tag:
+
+                     c0875924c1c7987947deafd8780acf49

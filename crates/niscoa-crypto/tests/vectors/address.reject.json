@@ -1,0 +1,92 @@
+{
+  "cases": [
+    {
+      "case": "upper case",
+      "error": "NotLowerCase",
+      "text": "TNIS1QYQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQZMV3HA"
+    },
+    {
+      "case": "mixed case: one upper-case data character",
+      "error": "NotLowerCase",
+      "text": "tnis1qyqqqQqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqzmv3ha"
+    },
+    {
+      "case": "mixed case: upper-case hrp",
+      "error": "NotLowerCase",
+      "text": "TNIS1qyqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqzmv3ha"
+    },
+    {
+      "case": "original bech32 checksum (constant 1)",
+      "error": "NotBech32m",
+      "text": "tnis1qyqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqh8uajl"
+    },
+    {
+      "case": "one changed data character",
+      "error": "NotBech32m",
+      "text": "tnis1qyqqqqqqqqqqqqqpqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqzmv3ha"
+    },
+    {
+      "case": "one changed checksum character",
+      "error": "NotBech32m",
+      "text": "tnis1qyqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqzmv3hq"
+    },
+    {
+      "case": "no separator",
+      "error": "NotBech32m",
+      "text": "tnisqyqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqzmv3ha"
+    },
+    {
+      "case": "empty",
+      "error": "NotBech32m",
+      "text": ""
+    },
+    {
+      "case": "wrong hrp: tnix",
+      "error": "WrongHrp",
+      "text": "tnix1qyqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqfqpyx2"
+    },
+    {
+      "case": "nis hrp (63 characters)",
+      "error": "WrongHrp",
+      "text": "nis1qyqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqf5g0gg"
+    },
+    {
+      "case": "wrong length: 32-byte payload",
+      "error": "WrongLength",
+      "text": "tnis1qyqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq8dnerh"
+    },
+    {
+      "case": "wrong length: 34-byte payload",
+      "error": "WrongLength",
+      "text": "tnis1qyqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq2vhgg0"
+    },
+    {
+      "case": "wrong length: a trailing character",
+      "error": "WrongLength",
+      "text": "tnis1qyqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqzmv3haq"
+    },
+    {
+      "case": "non-zero padding bit",
+      "error": "NonZeroPadding",
+      "text": "tnis1qyqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqpldcy20"
+    },
+    {
+      "case": "unknown suite id 0x02",
+      "error": "UnknownSuite",
+      "text": "tnis1qgqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq9n6ejd"
+    },
+    {
+      "case": "unknown suite id 0x00",
+      "error": "UnknownSuite",
+      "text": "tnis1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqcyew52"
+    }
+  ],
+  "created": "2026-12-06",
+  "cross_checked_with": [
+    "Python transcription of the BIP-350 reference checksum code builds every text from its case description (tests/crosscheck/primitives.py)"
+  ],
+  "name": "address/reject",
+  "order": "checks run in this order: longer than 64 bytes (WrongLength), any upper-case character (NotLowerCase), bech32m checksum (NotBech32m), hrp (WrongHrp), length other than 64 (WrongLength), padding (NonZeroPadding), suite id (UnknownSuite)",
+  "protocol": "PROTOCOL 5 and 13",
+  "source": "niscoa-kat"
+}

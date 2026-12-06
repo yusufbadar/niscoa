@@ -1,0 +1,1975 @@
+{
+  "cases": [
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 1",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 2",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 3",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 4",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 5",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 6",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 7",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 8",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 9",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "InvalidSignature"
+      ],
+      "id": "wycheproof tcId 10",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidSignature"
+      ],
+      "id": "wycheproof tcId 11",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidSignature"
+      ],
+      "id": "wycheproof tcId 12",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidSignature"
+      ],
+      "id": "wycheproof tcId 13",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidSignature"
+      ],
+      "id": "wycheproof tcId 14",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidSignature"
+      ],
+      "id": "wycheproof tcId 15",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidSignature"
+      ],
+      "id": "wycheproof tcId 16",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidSignature"
+      ],
+      "id": "wycheproof tcId 17",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidSignature"
+      ],
+      "id": "wycheproof tcId 18",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidSignature"
+      ],
+      "id": "wycheproof tcId 19",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidSignature"
+      ],
+      "id": "wycheproof tcId 20",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidSignature"
+      ],
+      "id": "wycheproof tcId 21",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidSignature"
+      ],
+      "id": "wycheproof tcId 22",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidSignature"
+      ],
+      "id": "wycheproof tcId 23",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidSignature"
+      ],
+      "id": "wycheproof tcId 24",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidSignature"
+      ],
+      "id": "wycheproof tcId 25",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidSignature"
+      ],
+      "id": "wycheproof tcId 26",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidSignature"
+      ],
+      "id": "wycheproof tcId 27",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidSignature"
+      ],
+      "id": "wycheproof tcId 28",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidSignature"
+      ],
+      "id": "wycheproof tcId 29",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "TruncatedSignature"
+      ],
+      "id": "wycheproof tcId 30",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "TruncatedSignature"
+      ],
+      "id": "wycheproof tcId 31",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "TruncatedSignature"
+      ],
+      "id": "wycheproof tcId 32",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "SignatureWithGarbage"
+      ],
+      "id": "wycheproof tcId 33",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "SignatureWithGarbage"
+      ],
+      "id": "wycheproof tcId 34",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "SignatureWithGarbage"
+      ],
+      "id": "wycheproof tcId 35",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "SignatureWithGarbage"
+      ],
+      "id": "wycheproof tcId 36",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "SignatureWithGarbage"
+      ],
+      "id": "wycheproof tcId 37",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "CompressedSignature"
+      ],
+      "id": "wycheproof tcId 38",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "CompressedSignature"
+      ],
+      "id": "wycheproof tcId 39",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "CompressedSignature"
+      ],
+      "id": "wycheproof tcId 40",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "CompressedSignature"
+      ],
+      "id": "wycheproof tcId 41",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidEncoding"
+      ],
+      "id": "wycheproof tcId 42",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidEncoding"
+      ],
+      "id": "wycheproof tcId 43",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidEncoding"
+      ],
+      "id": "wycheproof tcId 44",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidEncoding"
+      ],
+      "id": "wycheproof tcId 45",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidEncoding"
+      ],
+      "id": "wycheproof tcId 46",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidEncoding"
+      ],
+      "id": "wycheproof tcId 47",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidEncoding"
+      ],
+      "id": "wycheproof tcId 48",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidEncoding"
+      ],
+      "id": "wycheproof tcId 49",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidEncoding"
+      ],
+      "id": "wycheproof tcId 50",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidEncoding"
+      ],
+      "id": "wycheproof tcId 51",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidEncoding"
+      ],
+      "id": "wycheproof tcId 52",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidEncoding"
+      ],
+      "id": "wycheproof tcId 53",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidEncoding"
+      ],
+      "id": "wycheproof tcId 54",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidEncoding"
+      ],
+      "id": "wycheproof tcId 55",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidEncoding"
+      ],
+      "id": "wycheproof tcId 56",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidEncoding"
+      ],
+      "id": "wycheproof tcId 57",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidEncoding"
+      ],
+      "id": "wycheproof tcId 58",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidEncoding"
+      ],
+      "id": "wycheproof tcId 59",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidEncoding"
+      ],
+      "id": "wycheproof tcId 60",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidEncoding"
+      ],
+      "id": "wycheproof tcId 61",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "InvalidEncoding"
+      ],
+      "id": "wycheproof tcId 62",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "SignatureMalleability"
+      ],
+      "id": "wycheproof tcId 63",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "SignatureMalleability"
+      ],
+      "id": "wycheproof tcId 64",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "SignatureMalleability"
+      ],
+      "id": "wycheproof tcId 65",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "SignatureMalleability"
+      ],
+      "id": "wycheproof tcId 66",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "SignatureMalleability"
+      ],
+      "id": "wycheproof tcId 67",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "SignatureMalleability"
+      ],
+      "id": "wycheproof tcId 68",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "SignatureMalleability"
+      ],
+      "id": "wycheproof tcId 69",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "SignatureMalleability"
+      ],
+      "id": "wycheproof tcId 70",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 71",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 72",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 73",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 74",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 75",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 76",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 77",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 78",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 79",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 80",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 81",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 82",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 83",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 84",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "InvalidKtv"
+      ],
+      "id": "wycheproof tcId 85",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 86",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 87",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 88",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 89",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 90",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 91",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 92",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 93",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 94",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 95",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 96",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 97",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 98",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 99",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 100",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 101",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 102",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 103",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 104",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 105",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 106",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 107",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 108",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 109",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 110",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 111",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 112",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 113",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 114",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 115",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 116",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 117",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Ktv"
+      ],
+      "id": "wycheproof tcId 118",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 119",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 120",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 121",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 122",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 123",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 124",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 125",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 126",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 127",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 128",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 129",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 130",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 131",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 132",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 133",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 134",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 135",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 136",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 137",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 138",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 139",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 140",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 141",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 142",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 143",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 144",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 145",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 146",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 147",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 148",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 149",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "TinkOverflow"
+      ],
+      "id": "wycheproof tcId 150",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "InvalidEncoding"
+      ],
+      "id": "wycheproof tcId 151",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "flags": [
+        "SmallOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 152",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has small order",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "SmallOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 153",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has small order",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "SmallOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 154",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has small order",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "SmallOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 155",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has small order",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "SmallOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 156",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has small order",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "SmallOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 157",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has small order",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "SmallOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 158",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has small order",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "SmallOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 159",
+      "ours": "reject",
+      "rule": "upstream acceptable, ours reject: A has small order",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "MixedOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 160",
+      "ours": "accept",
+      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "MixedOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 161",
+      "ours": "accept",
+      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "MixedOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 162",
+      "ours": "accept",
+      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "MixedOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 163",
+      "ours": "accept",
+      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "MixedOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 164",
+      "ours": "accept",
+      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "MixedOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 165",
+      "ours": "accept",
+      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "MixedOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 166",
+      "ours": "accept",
+      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "MixedOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 167",
+      "ours": "accept",
+      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "MixedOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 168",
+      "ours": "accept",
+      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "MixedOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 169",
+      "ours": "accept",
+      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "MixedOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 170",
+      "ours": "accept",
+      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "MixedOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 171",
+      "ours": "accept",
+      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "MixedOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 172",
+      "ours": "accept",
+      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "MixedOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 173",
+      "ours": "accept",
+      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "MixedOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 174",
+      "ours": "accept",
+      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "MixedOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 175",
+      "ours": "accept",
+      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "MixedOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 176",
+      "ours": "accept",
+      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "MixedOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 177",
+      "ours": "accept",
+      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "MixedOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 178",
+      "ours": "accept",
+      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "MixedOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 179",
+      "ours": "accept",
+      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "MixedOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 180",
+      "ours": "accept",
+      "rule": "upstream acceptable, ours accept: A has mixed order; the cofactorless equation holds and PROTOCOL 3.3 has no torsion check",
+      "upstream": "acceptable"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 181",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 182",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 183",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 184",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 185",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 186",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 187",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 188",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 189",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 190",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 191",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 192",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 193",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 194",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 195",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 196",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 197",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 198",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 199",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 200",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 201",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 202",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 203",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 204",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 205",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 206",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 207",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 208",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "Valid"
+      ],
+      "id": "wycheproof tcId 209",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "valid"
+    },
+    {
+      "flags": [
+        "MixedOrderPublicKey"
+      ],
+      "id": "wycheproof tcId 210",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "invalid"
+    },
+    {
+      "id": "speccheck case 0",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "reject (Dalek strict and LibSodium rows)"
+    },
+    {
+      "id": "speccheck case 1",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "reject (Dalek strict and LibSodium rows)"
+    },
+    {
+      "id": "speccheck case 2",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "reject (Dalek strict and LibSodium rows)"
+    },
+    {
+      "id": "speccheck case 3",
+      "ours": "accept",
+      "rule": null,
+      "upstream": "accept (Dalek strict and LibSodium rows)"
+    },
+    {
+      "id": "speccheck case 4",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "reject (Dalek strict and LibSodium rows)"
+    },
+    {
+      "id": "speccheck case 5",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "reject (Dalek strict and LibSodium rows)"
+    },
+    {
+      "id": "speccheck case 6",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "reject (Dalek strict and LibSodium rows)"
+    },
+    {
+      "id": "speccheck case 7",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "reject (Dalek strict and LibSodium rows)"
+    },
+    {
+      "id": "speccheck case 8",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "reject (Dalek strict and LibSodium rows)"
+    },
+    {
+      "id": "speccheck case 9",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "reject (Dalek strict and LibSodium rows)"
+    },
+    {
+      "id": "speccheck case 10",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "reject (Dalek strict and LibSodium rows)"
+    },
+    {
+      "id": "speccheck case 11",
+      "ours": "reject",
+      "rule": null,
+      "upstream": "reject (Dalek strict and LibSodium rows)"
+    }
+  ],
+  "differences": 29,
+  "name": "ed25519/edge-cases",
+  "note": "Bytes are in tests/data. Wrong signature lengths are rejected before any curve work, as the composite and SolanaRaw verifiers do. rule is set where our result differs from the upstream valid or invalid result, or where upstream says acceptable.",
+  "protocol": "PROTOCOL 3.3 and 13",
+  "retrieved": "2026-12-06",
+  "source": [
+    "https://github.com/C2SP/wycheproof testvectors_v1/ed25519_test.json (tests/data/wycheproof)",
+    "https://github.com/novifinancial/ed25519-speccheck cases.json (tests/data/speccheck)"
+  ]
+}

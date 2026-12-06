@@ -1,0 +1,33 @@
+{
+  "cases": [
+    {
+      "case": "all",
+      "json": {
+        "account": "tnis1q90vcdv2wqaqupvhh73wfxsm03lm0v39x33pyzqvfegvz7dhdcjucq3jmh3",
+        "chainId": "0000000000000000000000000000000000000000000000000000000000000000",
+        "grantId": null,
+        "issuedAtMs": 1796599500000,
+        "version": 1
+      },
+      "nce": "010000000000000000000000000000000000000000000000000000000000000000015ecc358a703a0e0597bfa2e49a1b7c7fb7b225346212080c4e50c179b76e25cc00000001a24daccce0"
+    },
+    {
+      "case": "one",
+      "json": {
+        "account": "tnis1q90vcdv2wqaqupvhh73wfxsm03lm0v39x33pyzqvfegvz7dhdcjucq3jmh3",
+        "chainId": "0000000000000000000000000000000000000000000000000000000000000000",
+        "grantId": "2061080ae6e2af0cdc8ff12f173783ed7fd2c2b3a5ff4f7f2da2208e2699020c",
+        "issuedAtMs": 1796599500000,
+        "version": 1
+      },
+      "nce": "010000000000000000000000000000000000000000000000000000000000000000015ecc358a703a0e0597bfa2e49a1b7c7fb7b225346212080c4e50c179b76e25cc012061080ae6e2af0cdc8ff12f173783ed7fd2c2b3a5ff4f7f2da2208e2699020c000001a24daccce0"
+    }
+  ],
+  "created": "2026-12-06",
+  "cross_checked_with": [
+    "tests/crosscheck/encoding.py: a separate NCE encoder in Python 3 (standard library only) encodes each case from its JSON form to the same bytes"
+  ],
+  "name": "nce/grant-revoke",
+  "protocol": "PROTOCOL 10.4 and 13",
+  "source": "niscoa-kat"
+}

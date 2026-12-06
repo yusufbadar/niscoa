@@ -1,12 +1,14 @@
 [package]
 name = "niscoa-crypto"
-description = "Niscoa suite S1: composite and recovery signatures, KEM, addresses, key derivation, keystore and the canonical encoding."
+description = "Niscoa suite S1: composite and recovery signatures, addresses, key derivation, keystore and the canonical encoding."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
+# Not for crates.io. This makes an accidental `cargo publish` fail.
+publish = false
 
 [lints]
 workspace = true
@@ -22,35 +24,39 @@ wasm-js = ["getrandom/wasm_js"]
 niscoa-types = { workspace = true }
 
 ml-dsa = { workspace = true }
-# Used through x-wing; listed so this manifest holds ml-kem at 0.3.4 or later.
-ml-kem = { workspace = true }
 slh-dsa = { workspace = true }
-x-wing = { workspace = true }
 ed25519-dalek = { workspace = true }
-# Used through ed25519-dalek and x-wing; listed so this manifest holds the 5.1.0 floor (RUSTSEC-2026-0620).
+# Strict Ed25519 decoding (`decompress_rfc8032`); listed so this manifest holds the 5.1.0 floor
+# (RUSTSEC-2026-0620).
 curve25519-dalek = { workspace = true }
 
-sha2 = { workspace = true }
+# `zeroize` wipes SHA-512 states on drop, among them the HMAC state that holds the HKDF PRK in
+# `derive`. It also turns on `digest/zeroize`, which wipes the block buffers.
+sha2 = { workspace = true, features = ["zeroize"] }
 sha3 = { workspace = true }
 hkdf = { workspace = true }
-argon2 = { workspace = true }
-chacha20poly1305 = { workspace = true }
+# `zeroize` wipes the Argon2 blocks and the AEAD key. The features add to the workspace set.
+argon2 = { workspace = true, features = ["zeroize"] }
+chacha20poly1305 = { workspace = true, features = ["zeroize"] }
+unicode-normalization = { workspace = true }
 zeroize = { workspace = true }
 subtle = { workspace = true }
 rand_core = { workspace = true }
 getrandom = { workspace = true }
 
-bip39 = { workspace = true }
 bech32 = { workspace = true }
+# The normalised text of a Solana `LegacyId` (PROTOCOL 9.2), which is its JSON form (API 1.2).
+bs58 = { workspace = true }
 hex = { workspace = true }
 serde = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
-# Differential tests against a second implementation (native only; these use getrandom 0.2).
-fips203 = { workspace = true }
+# Second implementations for differential tests (native only; these use getrandom 0.2).
+# `acvp-internal` exposes fips205's `sign_internal`, so a test can build the FIPS 205 prefix by hand.
 fips204 = { workspace = true }
-fips205 = { workspace = true }
-shake = { workspace = true }
+fips205 = { workspace = true, features = ["acvp-internal"] }
+# BIP-39 is the wallet's job (ARCHITECTURE 3.2). This crate only tests the pinned version.
+bip39 = { workspace = true }
 proptest = { workspace = true }
 serde_json = { workspace = true }
