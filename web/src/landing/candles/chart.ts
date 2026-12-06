@@ -14,8 +14,9 @@
  * it. Coming back on screen never skips a pending delay, and at most 8 sockets
  * open in any minute whatever the venue or the visitor does.
  *
- * Drawing: the empty grid shows at once, then the first candles fade in over
- * it. After that the last candle moves with each update, the chart slides one
+ * Drawing: the empty grid shows at once. When the chart is in view, the
+ * labels fade in and the candles unveil from left to right, once per page
+ * load (a reconnect shows its candles at once). After that the last candle moves with each update, the chart slides one
  * step when a candle closes, and a thin line follows the last price. Under
  * reduced motion everything appears at once. A draw happens only when the
  * data, the size, the colours or the pointer change, or while one of those
@@ -87,7 +88,11 @@ const SAMPLE_HISTORY = 240;
 const SAMPLE_TICK_MS = 900;
 const MAX_CATCH_UP = 30; // candles a returning chart slides through before it fades in again
 
-const REVEAL_MS = 420; // the first candles fade in over the empty grid
+const REVEAL_MS = 650; // the first candles unveil from left to right over the empty grid
+const REVEAL_IN_VIEW = 0.85; // the unveil waits until the plot's top is above this share of the viewport
+
+// The unveil plays once per page load, whatever the number of charts or reconnects.
+let unveiled = false;
 const FONT_WAIT_MS = 600; // the first candles wait this long at most for the axis font
 const SETTLE_PX = 0.5; // an easing value this close to its target, in device pixels, snaps to it
 // Connect a screen ahead. Draw from a quarter screen ahead, so the first frame is on the canvas when it scrolls in.
@@ -260,8 +265,8 @@ export function createCandleChart(root: HTMLElement, options: CandleChartOptions
     shown = last ? { ...last } : undefined;
     shownRange = undefined;
     slideStart = -Infinity;
-    // The fade starts at the first draw, so it plays on screen even when the data came first.
-    revealPending = true;
+    // The unveil starts at the first draw in view, so it plays on screen even when the data came first.
+    revealPending = !unveiled;
     revealStart = -Infinity;
     requestFrame();
   }
@@ -762,7 +767,16 @@ export function createCandleChart(root: HTMLElement, options: CandleChartOptions
       return moving;
     }
     if (revealPending) {
+      // Drawing starts a little ahead of the screen: hold the empty grid until the plot is in view.
+      const box = canvas.getBoundingClientRect();
+      if (!reducedMotion && (box.top > window.innerHeight * REVEAL_IN_VIEW || box.bottom < 0)) {
+        const right = width - (Math.ceil(3.6 * fontSize) + px(16));
+        drawEmptyGrid(ctx, right, top, plotBottom, 1);
+        setReading(false);
+        return true;
+      }
       revealPending = false;
+      unveiled = true;
       revealStart = reducedMotion ? -Infinity : now;
     }
     const revealT = clamp01((now - revealStart) / REVEAL_MS);
@@ -863,8 +877,11 @@ export function createCandleChart(root: HTMLElement, options: CandleChartOptions
     // Candles, clipped to the plot.
     ctx.save();
     ctx.beginPath();
-    ctx.rect(plotLeft, 0, plotRight - plotLeft, plotBottom + 1);
+    // While unveiling, the clip's right edge sweeps from left to right.
+    const clipRight = revealing ? plotLeft + (plotRight - plotLeft) * easeOutCubic(revealT) : plotRight;
+    ctx.rect(plotLeft, 0, clipRight - plotLeft, plotBottom + 1);
     ctx.clip();
+    ctx.globalAlpha = 1;
 
     const firstOnScreen = from;
     const upFill = cssColour(colours.up);
