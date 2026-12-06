@@ -1,0 +1,2 @@
+# The app is one page with its own routes under /app/.
+/app/* /app/index.html 200
