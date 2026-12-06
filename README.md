@@ -16,3 +16,7 @@ Early devnet draft, under active construction. Nothing here has been audited, th
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): crates, interfaces, node API, web app, and what is real versus simulated.
 
 The Rust workspace and the web app are being added in the commits that follow.
+
+## Licence
+
+Apache License 2.0. See [LICENSE](LICENSE).

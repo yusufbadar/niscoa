@@ -1,0 +1,21 @@
+[package]
+name = "niscoa-types"
+description = "Fixed-point numbers, identifiers and shared enums for Niscoa. No cryptography, no I/O."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+postcard = { workspace = true }
+proptest = { workspace = true }
+serde_json = { workspace = true }

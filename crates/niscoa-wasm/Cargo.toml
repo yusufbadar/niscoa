@@ -1,0 +1,47 @@
+[package]
+name = "niscoa-wasm"
+description = "WebAssembly facade for the Niscoa web app: wallet, signing and the terminal engine."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+niscoa-types = { workspace = true }
+niscoa-crypto = { workspace = true }
+niscoa-wallet = { workspace = true }
+niscoa-ledger = { workspace = true }
+niscoa-book = { workspace = true }
+niscoa-paper = { workspace = true }
+niscoa-feed = { workspace = true }
+
+wasm-bindgen = { workspace = true }
+js-sys = { workspace = true }
+serde-wasm-bindgen = { workspace = true }
+console_error_panic_hook = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+hex = { workspace = true }
+thiserror = { workspace = true }
+zeroize = { workspace = true }
+
+# This crate is the top of the wasm build, so it is the one place that selects getrandom's browser
+# backend. Unified features give the same backend to every Niscoa crate built with it.
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+getrandom = { workspace = true, features = ["wasm_js"] }
+
+[dev-dependencies]
+wasm-bindgen-test = { workspace = true }
+
+# wasm-pack would otherwise download a prebuilt binaryen. Build with:
+#   wasm-pack build --release --target bundler --mode no-install
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false

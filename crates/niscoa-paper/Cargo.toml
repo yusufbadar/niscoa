@@ -1,0 +1,25 @@
+[package]
+name = "niscoa-paper"
+description = "Niscoa paper account: queue-aware simulated fills, positions, P&L, journal and statistics."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+niscoa-types = { workspace = true }
+niscoa-book = { workspace = true }
+
+# Export and import of the event-sourced journal.
+postcard = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+serde_json = { workspace = true }

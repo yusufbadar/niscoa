@@ -1,0 +1,48 @@
+[package]
+name = "niscoa-cli"
+description = "The `niscoa` command line: wallet, links, chain queries, transactions, market data and orders."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "niscoa"
+path = "src/main.rs"
+
+[dependencies]
+niscoa-types = { workspace = true }
+niscoa-crypto = { workspace = true }
+niscoa-wallet = { workspace = true }
+niscoa-ledger = { workspace = true }
+niscoa-book = { workspace = true }
+# `native`: the CLI connects to Bitfinex itself for `market` and `stream`.
+niscoa-feed = { workspace = true, features = ["native"] }
+
+clap = { workspace = true }
+tokio = { workspace = true }
+futures-util = { workspace = true }
+# Node REST client and Bitfinex public REST.
+reqwest = { workspace = true }
+rustls = { workspace = true }
+
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+hex = { workspace = true }
+# Secrets arrive by stdin, file or environment and are held in SecretString; never in argv.
+secrecy = { workspace = true }
+zeroize = { workspace = true }
+
+[dev-dependencies]
+# Pins the JSON output contracts and the `schema` catalog.
+insta = { workspace = true }
+tempfile = { workspace = true }

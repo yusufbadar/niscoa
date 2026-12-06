@@ -1,0 +1,181 @@
+# Niscoa workspace. See docs/ARCHITECTURE.md section 2 for the layout and the dependency direction.
+#
+# Every third-party crate is declared once in [workspace.dependencies]; member crates opt in with
+# `workspace = true`. Versions and feature sets were verified to build for the host target and for
+# wasm32-unknown-unknown. Cargo.lock is committed: several of the pins below are days old, so review
+# the lock diff before any `cargo update`.
+
+[workspace]
+resolver = "3"
+members = [
+    "crates/niscoa-types",
+    "crates/niscoa-crypto",
+    "crates/niscoa-wallet",
+    "crates/niscoa-ledger",
+    "crates/niscoa-book",
+    "crates/niscoa-paper",
+    "crates/niscoa-feed",
+    "crates/niscoa-node",
+    "crates/niscoa-wasm",
+    "crates/niscoa-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+# Highest minimum among the dependencies below (parking_lot 0.13). Resolver 3 prefers dependency
+# versions that support this compiler, so keep it at or above every pinned crate's own rust-version.
+rust-version = "1.95"
+license = "Apache-2.0"
+repository = "https://github.com/yusufbadar/niscoa"
+authors = ["The Niscoa Authors"]
+
+[workspace.dependencies]
+# ---- workspace members -------------------------------------------------------------------------
+niscoa-types = { path = "crates/niscoa-types", version = "0.1.0" }
+niscoa-crypto = { path = "crates/niscoa-crypto", version = "0.1.0" }
+niscoa-wallet = { path = "crates/niscoa-wallet", version = "0.1.0" }
+niscoa-ledger = { path = "crates/niscoa-ledger", version = "0.1.0" }
+niscoa-book = { path = "crates/niscoa-book", version = "0.1.0" }
+niscoa-paper = { path = "crates/niscoa-paper", version = "0.1.0" }
+niscoa-feed = { path = "crates/niscoa-feed", version = "0.1.0" }
+niscoa-node = { path = "crates/niscoa-node", version = "0.1.0" }
+niscoa-wasm = { path = "crates/niscoa-wasm", version = "0.1.0" }
+niscoa-cli = { path = "crates/niscoa-cli", version = "0.1.0" }
+
+# ---- post-quantum (RustCrypto; unaudited implementations of FIPS 203/204/205) --------------------
+# Treat these versions as minimums: ml-dsa < 0.1.0, ml-kem < 0.3.4 and module-lattice < 0.2.4 carry
+# verifier and constant-time fixes, some without an advisory.
+ml-dsa = { version = "0.1.2", default-features = false, features = ["alloc", "rand_core", "zeroize"] }
+ml-kem = { version = "0.3.4", default-features = false, features = ["alloc", "zeroize"] }
+# slh-dsa must keep its default features: `default-features = false, features = ["alloc"]` does not compile.
+slh-dsa = { version = "0.2.0", features = ["zeroize"] }
+x-wing = { version = "0.1.1", features = ["zeroize"] }
+
+# ---- classical cryptography ----------------------------------------------------------------------
+ed25519-dalek = { version = "3.0.0", default-features = false, features = ["alloc", "fast", "zeroize", "rand_core"] }
+x25519-dalek = { version = "3.0.0", default-features = false, features = ["precomputed-tables", "zeroize", "static_secrets"] }
+# Transitive through the dalek crates. Declared so a member can hold the floor: RUSTSEC-2026-0620
+# affects 1.1.0 through 5.0.0.
+curve25519-dalek = { version = "5.1.0", default-features = false }
+# `precomputed-tables` needs `std` in k256 0.14.
+k256 = { version = "0.14.0", default-features = false, features = ["std", "ecdsa", "schnorr", "precomputed-tables"] }
+sha2 = { version = "0.11.3", default-features = false }
+# sha3 0.12 has Keccak256 but no SHAKE; SHAKE lives in the `shake` crate.
+sha3 = { version = "0.12.0", default-features = false }
+shake = { version = "0.1.0", default-features = false }
+blake3 = { version = "1.8.9", default-features = false }
+hmac = { version = "0.13.0", default-features = false }
+hkdf = { version = "0.13.0", default-features = false }
+pbkdf2 = { version = "0.13.0", default-features = false, features = ["hmac"] }
+argon2 = { version = "0.6.0", default-features = false, features = ["alloc"] }
+chacha20poly1305 = { version = "0.11.0", default-features = false, features = ["alloc"] }
+ripemd = { version = "0.2.0", default-features = false }
+zeroize = { version = "1.9.2", features = ["derive"] }
+subtle = { version = "2.6.1", default-features = false }
+secrecy = "0.10.3"
+rand_core = "0.10.1"
+rand = "0.10.4"
+# On wasm32-unknown-unknown getrandom 0.4 needs the `wasm_js` feature. niscoa-wasm (the cdylib) turns
+# it on; library crates do not.
+getrandom = { version = "0.4.3", features = ["sys_rng"] }
+# Leave the `rand` feature off (it needs rand < 0.9): draw entropy with getrandom and use from_entropy.
+bip39 = { version = "3.0.0", default-features = false, features = ["alloc", "zeroize"] }
+# Decode addresses with CheckedHrpstring::new::<Bech32m>; bech32::decode also accepts legacy Bech32.
+bech32 = { version = "0.12.0", default-features = false, features = ["alloc"] }
+# Do not enable `check`: it pulls sha2 0.10. Do Base58Check by hand with sha2 0.11.
+bs58 = { version = "0.5.1", default-features = false, features = ["alloc"] }
+hex = { version = "0.4.3", default-features = false, features = ["alloc"] }
+base64 = { version = "0.23.1", default-features = false, features = ["alloc"] }
+
+# ---- data, errors, utilities ---------------------------------------------------------------------
+serde = { version = "1.0.229", features = ["derive"] }
+# `raw_value` keeps Bitfinex number tokens verbatim for exact parsing and the book checksum.
+serde_json = { version = "1.0.154", features = ["raw_value"] }
+# postcard is transport and storage framing only; signed and hashed bytes use the canonical encoding.
+postcard = { version = "1.2.0", default-features = false, features = ["alloc"] }
+thiserror = "2.0.21"
+anyhow = "1.0.105"
+rustc-hash = "2.1.4"
+crc32fast = "1.5.6"
+# RFC 3339 timestamps in wallet-link statements. No clock access: time is always an argument.
+time = { version = "0.3.55", default-features = false, features = ["alloc", "formatting", "parsing"] }
+# UI and tooling layers only. Protocol amounts are the integer types in niscoa-types.
+rust_decimal = { version = "1.43.0", features = ["serde-with-str", "macros"] }
+dashmap = "6.2.1"
+parking_lot = "0.13.0"
+redb = "5.0.1"
+
+# ---- async, server, command line -----------------------------------------------------------------
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "net", "time", "sync", "signal"] }
+axum = { version = "0.8.9", features = ["ws", "macros"] }
+tower-http = { version = "0.7.1", features = ["cors", "trace", "compression-gzip", "fs", "timeout"] }
+tokio-tungstenite = { version = "0.30.0", features = ["rustls-tls-webpki-roots"] }
+# tokio-tungstenite selects no TLS provider. Call
+# `rustls::crypto::aws_lc_rs::default_provider().install_default()` once at start-up.
+rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std", "tls12", "logging"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "http2", "json", "gzip"] }
+futures-util = { version = "0.3.34", default-features = false, features = ["sink", "std"] }
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
+clap = { version = "4.6.10", features = ["derive", "env"] }
+# Binaries only; libraries stay allocator-neutral.
+mimalloc = "0.1.52"
+
+# ---- WebAssembly ---------------------------------------------------------------------------------
+# The wasm-bindgen CLI used by wasm-pack must equal the wasm-bindgen version in Cargo.lock.
+wasm-bindgen = "0.2.130"
+wasm-bindgen-futures = "0.4.80"
+js-sys = "0.3.107"
+web-sys = "0.3.107"
+serde-wasm-bindgen = "0.6.5"
+console_error_panic_hook = "0.1.7"
+
+# ---- test and bench only -------------------------------------------------------------------------
+proptest = "1.12.0"
+criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
+insta = { version = "1.49.0", features = ["json"] }
+tempfile = "3.27.0"
+wasm-bindgen-test = "0.3.80"
+tower = { version = "0.5.3", features = ["util"] }
+http-body-util = "0.1.5"
+# Second implementations for differential tests. Dev-dependencies only: they sit on the previous
+# RustCrypto generation (rand_core 0.6, sha2 0.10, getrandom 0.2) and would duplicate nine crates.
+fips203 = "0.5.0"
+fips204 = "0.5.0"
+fips205 = "0.5.0"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+# niscoa-types, niscoa-book, niscoa-paper and niscoa-ledger also deny clippy::float_arithmetic with a
+# crate attribute (a crate that inherits this table cannot add its own lint entries).
+
+[workspace.lints.cargo]
+# [workspace.dependencies] is the catalogue of vetted versions, so entries no member uses yet are
+# expected. `unused_dependencies` stays at its default (warn): a member should drop what it does not use.
+unused_workspace_dependencies = "allow"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+
+# Optimise dependencies (not workspace members) in dev and test builds so the lattice and hash-based
+# signature code is usable under `cargo test`.
+[profile.dev.package."*"]
+opt-level = 1
+
+# The one member that needs it too. The PQC crates are generic over their parameter sets, so their
+# hot loops are compiled in the crate that names the parameter set, at that crate's opt-level.
+# Measured on this workspace (Apple arm64, dependencies at opt-level 1 in both runs): one
+# SLH-DSA-SHA2-256s signature takes 5.3 s with niscoa-crypto at opt-level 0 and 0.26 s at opt-level 1.
+# Keep parameter-set generics inside niscoa-crypto (non-generic public functions) so that crates
+# depending on it get the optimised code.
+[profile.dev.package.niscoa-crypto]
+opt-level = 1

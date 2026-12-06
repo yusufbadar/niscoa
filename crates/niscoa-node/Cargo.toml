@@ -1,0 +1,54 @@
+[package]
+name = "niscoa-node"
+description = "Niscoa devnet node: REST and WebSocket server, sequencer and matching for devnet markets."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "niscoa-node"
+path = "src/main.rs"
+
+[dependencies]
+niscoa-types = { workspace = true }
+niscoa-crypto = { workspace = true }
+niscoa-wallet = { workspace = true }
+niscoa-ledger = { workspace = true }
+niscoa-book = { workspace = true }
+# MarketEvent is the WebSocket wire shape for both venues; `native` backs the optional market proxy.
+niscoa-feed = { workspace = true, features = ["native"] }
+
+tokio = { workspace = true }
+axum = { workspace = true }
+tower-http = { workspace = true }
+futures-util = { workspace = true }
+# Outbound HTTPS for `--market-proxy`.
+reqwest = { workspace = true }
+rustls = { workspace = true }
+
+clap = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+postcard = { workspace = true }
+hex = { workspace = true }
+parking_lot = { workspace = true }
+# Session ids, tokens and faucet nonces.
+getrandom = { workspace = true }
+# Seeded random walk of the devnet liquidity bot.
+rand = { workspace = true }
+zeroize = { workspace = true }
+
+[dev-dependencies]
+http-body-util = { workspace = true }
+tempfile = { workspace = true }
+tower = { workspace = true }
