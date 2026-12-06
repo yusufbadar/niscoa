@@ -4,7 +4,8 @@ import { SPHERE_AREA } from './index';
 import { CLEAR, EXTENT, FADE, stageFor } from './layout';
 import { matchHomes } from './match';
 import { BOX, DEFAULT_ORDER, evaluatePicture, LOOKS, PICTURE_KINDS, THIRD_PICTURES, WIND } from './pictures';
-import { createPointerField, envelope, LIFE, POINTER_ROWS, POINTER_SAMPLES } from './pointer';
+import { createPointerField, envelope, LIFE, MIN_STRENGTH, POINTER_ROWS, POINTER_SAMPLES } from './pointer';
+import { VERTEX_SHADER } from './shaders';
 
 describe('hero layout', () => {
   // Canvas sizes and the lines measured on the landing page at the viewports the brief names.
@@ -259,6 +260,63 @@ describe('hero travels', () => {
   });
 });
 
+/**
+ * The shader's stir on the CPU: stirHalf in shaders.ts line for line, summed
+ * over the samples as stirFrom does. Returns the stir (CSS px, before the
+ * second pass and the soft limit) at a place, from the pointer texels at
+ * `time` (s), for a stir spread `sigma` (CSS px).
+ */
+function stirField(texels: Float32Array, time: number, sigma: number): (x: number, y: number) => [number, number] {
+  const spread = 1 / (2 * sigma * sigma);
+  const fade = 1.25 * sigma; // STIR_FADE in index.ts
+  const cut = 4 * sigma; // STIR_CUT in index.ts
+  const step = (t: number): number => t * t * t * (t * (t * 6 - 15) + 10);
+  const slope = (t: number): number => 30 * (t * (1 - t)) ** 2;
+  const unit = (t: number): number => Math.min(1, Math.max(0, t));
+  const S = POINTER_SAMPLES;
+  const half = (x: number, y: number, a: [number, number], b: [number, number], n: number, s: number, out: number[]): void => {
+    if (n < 0.5 || s <= 0) return;
+    const lx = (b[0] - a[0]) / n; // along
+    const ly = (b[1] - a[1]) / n;
+    const u = (x - a[0]) * lx + (y - a[1]) * ly;
+    const v = -(x - a[0]) * ly + (y - a[1]) * lx; // across is (-ly, lx)
+    if (u < -fade || u > n + fade || Math.abs(v) > cut) return;
+    const p = unit((u + fade) / (2 * fade));
+    const q = unit((u - n + fade) / (2 * fade));
+    const e = step(p) - step(q);
+    const de = (slope(p) - slope(q)) / (2 * fade);
+    const h = v * v * spread;
+    const g = Math.exp(-h) * s;
+    const forward = g * (1 - 2 * h) * e;
+    const side = v * g * de;
+    out[0]! += lx * forward + ly * side;
+    out[1]! += ly * forward - lx * side;
+  };
+  return (x, y) => {
+    const out = [0, 0];
+    for (let i = 0; i < S; i++) {
+      const made = (2 * S + i) * 4;
+      const strength = texels[made]!;
+      const born = texels[made + 1]!;
+      const push = texels[made + 2]!;
+      const end = texels[made + 3]!;
+      if (strength <= 0 || time - end >= LIFE) continue;
+      const start: [number, number] = [texels[i * 4]!, texels[i * 4 + 1]!];
+      const stop: [number, number] = [texels[i * 4 + 2]!, texels[i * 4 + 3]!];
+      const bend: [number, number] = [texels[(S + i) * 4]!, texels[(S + i) * 4 + 1]!];
+      const n1 = Math.hypot(bend[0] - start[0], bend[1] - start[1]);
+      const n2 = Math.hypot(stop[0] - bend[0], stop[1] - bend[1]);
+      const at = born + (end - born) * (n1 / Math.max(n1 + n2, 1e-3));
+      const part = [0, 0];
+      half(x, y, start, bend, n1, strength * envelope(time - 0.5 * (born + at)), part);
+      half(x, y, bend, stop, n2, strength * envelope(time - 0.5 * (at + end)), part);
+      out[0]! += push * part[0]!;
+      out[1]! += push * part[1]!;
+    }
+    return [out[0]!, out[1]!];
+  };
+}
+
 describe('hero pointer', () => {
   /** A pointer field driven by hand: pointer events at 60 Hz on a fake window and canvas. */
   const drive = (path: (k: number) => [number, number], ms: number) => {
@@ -385,6 +443,101 @@ describe('hero pointer', () => {
       expect(texels[bend]!).toBeGreaterThanOrEqual(Math.min(texels[i * 4]!, texels[i * 4 + 2]!));
       expect(texels[bend]!).toBeLessThanOrEqual(Math.max(texels[i * 4]!, texels[i * 4 + 2]!));
     }
+  });
+
+  it('keeps the stir through a turn back within a piece and bends where the stroke turned', () => {
+    // Out and back about every 150 ms, in whole pixels: each piece ends about where it began.
+    const ms = 1200;
+    const at = (seconds: number): [number, number] => [
+      Math.round(600 + 70 * Math.sin((2 * Math.PI * seconds) / 0.3)),
+      Math.round(300 + 6 * Math.sin((2 * Math.PI * seconds) / 0.6)),
+    ];
+    const { texels } = drive((k) => at((k * ms) / 1000), ms);
+    let pieces = 0;
+    let turns = 0;
+    for (let i = 0; i < POINTER_SAMPLES; i++) {
+      const made = (2 * POINTER_SAMPLES + i) * 4;
+      const born = texels[made + 1]!;
+      const end = texels[made + 3]!;
+      // Every piece of the stroke (a slot never used ends at 0), whatever its strength.
+      if (end <= 0) continue;
+      pieces++;
+      expect(texels[made]!).toBeGreaterThanOrEqual(MIN_STRENGTH);
+      // The open piece at the end of the stroke may be a step or two of the path.
+      if (end - born < 0.12) continue;
+      // Where the pointer was while this piece was drawn (drive() moves it at 60 Hz).
+      const points: [number, number][] = [];
+      for (let now = 0; now <= ms; now += 1000 / 60) {
+        if (now / 1000 >= born - 1e-4 && now / 1000 <= end + 1e-4) points.push(at(now / 1000));
+      }
+      const bend: [number, number] = [texels[(POINTER_SAMPLES + i) * 4]!, texels[(POINTER_SAMPLES + i) * 4 + 1]!];
+      // The bend lies on the travelled path.
+      let near = Infinity;
+      for (let k = 1; k < points.length; k++) {
+        const [ax, ay] = points[k - 1]!;
+        const [bx, by] = points[k]!;
+        const length2 = (bx - ax) ** 2 + (by - ay) ** 2;
+        const t = length2 > 0 ? Math.min(1, Math.max(0, ((bend[0] - ax) * (bx - ax) + (bend[1] - ay) * (by - ay)) / length2)) : 0;
+        near = Math.min(near, Math.hypot(bend[0] - ax - t * (bx - ax), bend[1] - ay - t * (by - ay)));
+      }
+      expect(near).toBeLessThan(0.5);
+      // A piece that went out and came most of the way back bends at the
+      // turn: about as far from its start as the path went.
+      const [sx, sy] = [texels[i * 4]!, texels[i * 4 + 1]!];
+      const farthest = Math.max(...points.map(([x, y]) => Math.hypot(x - sx, y - sy)));
+      if (Math.hypot(texels[i * 4 + 2]! - sx, texels[i * 4 + 3]! - sy) > 0.5 * farthest) continue;
+      expect(Math.hypot(bend[0] - sx, bend[1] - sy)).toBeGreaterThan(0.8 * farthest);
+      turns++;
+    }
+    expect(pieces).toBeGreaterThanOrEqual(7);
+    expect(turns).toBeGreaterThanOrEqual(3);
+  });
+
+  it('stirs with no seam: the field is continuous across the ends of every half', () => {
+    // The CPU copy below follows these lines of the shader.
+    for (const line of [
+      'vec2 stirHalf(vec2 css, vec2 a, vec2 b, float n, float s) {',
+      'float e = stirStep(p) - stirStep(q);',
+      'float de = (stirSlope(p) - stirSlope(q)) / (2.0 * fade);',
+      'float g = exp(-h) * s;',
+      'return along * (g * (1.0 - 2.0 * h) * e) - across * (v * g * de);',
+      'float s1 = made.x * stirEnvelope(uTime - 0.5 * (made.y + at));',
+      'float s2 = made.x * stirEnvelope(uTime - 0.5 * (at + made.w));',
+    ]) {
+      expect(VERTEX_SHADER).toContain(line);
+    }
+    // A slow diagonal stroke in whole pixels, as a mouse sends it, read as it ends.
+    const { texels, now } = drive((k) => [Math.round(400 + 300 * k), Math.round(200 + 150 * k)], 1500);
+    const sigma = 59; // CSS px, the stir's spread on the landing page at 1440 x 900
+    const field = stirField(texels, now / 1000, sigma);
+    let checked = 0;
+    for (let i = 0; i < POINTER_SAMPLES; i++) {
+      const made = (2 * POINTER_SAMPLES + i) * 4;
+      if (texels[made]! <= 0 || now / 1000 - texels[made + 3]! >= LIFE) continue;
+      const start: [number, number] = [texels[i * 4]!, texels[i * 4 + 1]!];
+      const bend: [number, number] = [texels[(POINTER_SAMPLES + i) * 4]!, texels[(POINTER_SAMPLES + i) * 4 + 1]!];
+      const end: [number, number] = [texels[i * 4 + 2]!, texels[i * 4 + 3]!];
+      for (const [a, b] of [[start, bend], [bend, end]] as const) {
+        const n = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (n < 0.5) continue;
+        const along = [(b[0] - a[0]) / n, (b[1] - a[1]) / n] as const;
+        // Just before and just after u = 0 and u = n, across the whole band: no
+        // step (the cut there before jumped by up to about 0.5 px on this stroke).
+        for (const u of [0, n]) {
+          for (let v = -3 * sigma; v <= 3 * sigma; v += sigma / 4) {
+            const x = a[0] + along[0] * u - along[1] * v;
+            const y = a[1] + along[1] * u + along[0] * v;
+            const before = field(x - along[0] * 0.01, y - along[1] * 0.01);
+            const after = field(x + along[0] * 0.01, y + along[1] * 0.01);
+            expect(Math.hypot(after[0] - before[0], after[1] - before[1])).toBeLessThan(0.05);
+            checked++;
+          }
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(100);
+    // And the stroke does stir: a few px on its path.
+    expect(Math.hypot(...field(550, 275))).toBeGreaterThan(2);
   });
 
   it('rises softly over 0.24 s and settles home over 1.4 s with no overshoot', () => {

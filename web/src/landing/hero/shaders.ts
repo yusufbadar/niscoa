@@ -187,23 +187,21 @@ vec4 held(vec4 h, vec4 look, float line, out float light) {
 // Pointer: a soft stir, as of a spoon drawn slowly through a liquid. Along
 // the pointer's recent path the grains drift a little with its motion, and a
 // little way out to each side they drift back, so the cloud turns in two
-// slow eddies, one each side of the path. The stir is the curl of one
-// smooth stream function (see stirHalf), so it has no divergence: it never
-// opens a lane or packs grains into a ridge, and neighbouring grains move
-// nearly the same way. It rises over STIR_RISE s from when the pointer
-// passed each point of the path and settles back over STIR_SETTLE s, as
+// slow eddies, one each side of the path. The stir is the curl of smooth
+// stream functions (see stirHalf), so it has no divergence: it never opens a
+// lane or packs grains into a ridge, and neighbouring grains move nearly the
+// same way. Each half of a piece of the path rises over STIR_RISE s from
+// when the pointer passed its middle and settles back over STIR_SETTLE s, as
 // envelope() in pointer.ts.
 const float STIR_RISE = ${glslFloat(RISE)};
 const float STIR_SETTLE = ${glslFloat(SETTLE)};
 const float STIR_LIFE = ${glslFloat(LIFE)};
 
-// The envelope (x) and how fast it changes, per s (y), at this age.
-vec2 stirEnvelope(float age) {
+// The envelope at this age.
+float stirEnvelope(float age) {
   float a = clamp(age / STIR_RISE, 0.0, 1.0);
   float b = clamp((age - STIR_RISE) / STIR_SETTLE, 0.0, 1.0);
-  float rise = a * a * (3.0 - 2.0 * a);
-  float fall = 1.0 - b * b * (3.0 - 2.0 * b);
-  return vec2(rise * fall, 6.0 * (a * (1.0 - a) / STIR_RISE * fall - rise * b * (1.0 - b) / STIR_SETTLE));
+  return a * a * (3.0 - 2.0 * a) * (1.0 - b * b * (3.0 - 2.0 * b));
 }
 
 // A quintic step from 0 to 1 and its slope.
@@ -215,17 +213,20 @@ float stirSlope(float t) {
   return 30.0 * m * m;
 }
 
-// The stir of one straight half of a piece of path, from a to b, n long,
-// passed by the pointer from time ta to tb. In the half's own frame (u along
-// it, v across it) the stream function is psi = v G(v) E(u) S(u). G is a
-// Gaussian across the path, E fades the band in and out over uStir.y at the
-// half's ends, so the halves of a stroke join into one even band, and S is
-// the envelope at the time the pointer passed u. The stir is d psi / dv
-// along the half minus d psi / du across it: forward on the path, slightly
-// back past one sigma to each side, and a little across where the band
-// begins, ends or is still rising.
-vec2 stirHalf(vec2 css, vec2 a, vec2 b, float n, float ta, float tb, float strength) {
-  if (n < 0.5) return vec2(0.0);
+// The stir of one straight half of a piece of path, from a to b, n long, at
+// strength s. In the half's own frame (u along it, v across it) the stream
+// function is psi = s v G(v) E(u). G is a Gaussian across the path and E
+// fades the band in and out over uStir.y at the half's ends, so the halves
+// of a stroke join into one even band. The stir is d psi / dv along the
+// half minus d psi / du across it: forward on the path, slightly back past
+// one sigma to each side, and a little across where the band begins or
+// ends. Both are smooth everywhere, also across the half's ends, so the
+// stir has no seam. s is one number for the whole half: a strength that
+// changed along the half would turn the grains sideways where it changed
+// fastest, which on a slow stroke is a short way behind the pointer, and
+// they would part there.
+vec2 stirHalf(vec2 css, vec2 a, vec2 b, float n, float s) {
+  if (n < 0.5 || s <= 0.0) return vec2(0.0);
   vec2 along = (b - a) / n;
   vec2 across = vec2(-along.y, along.x);
   vec2 r = css - a;
@@ -233,18 +234,13 @@ vec2 stirHalf(vec2 css, vec2 a, vec2 b, float n, float ta, float tb, float stren
   float v = dot(r, across);
   float fade = uStir.y;
   if (u < -fade || u > n + fade || abs(v) > uStir.z) return vec2(0.0);
-  vec2 env = stirEnvelope(uTime - mix(ta, tb, clamp(u / n, 0.0, 1.0)));
-  if (env.x <= 0.0 && env.y == 0.0) return vec2(0.0);
-  float s = strength * env.x;
-  // How S changes along the half, where its time runs from ta to tb.
-  float ds = -strength * env.y * (tb - ta) / n * step(0.0, u) * step(u, n);
   float p = clamp((u + fade) / (2.0 * fade), 0.0, 1.0);
   float q = clamp((u - n + fade) / (2.0 * fade), 0.0, 1.0);
   float e = stirStep(p) - stirStep(q);
   float de = (stirSlope(p) - stirSlope(q)) / (2.0 * fade);
   float h = v * v * uStir.x;
-  float g = exp(-h);
-  return along * (g * (1.0 - 2.0 * h) * e * s) - across * (v * g * (de * s + e * ds));
+  float g = exp(-h) * s;
+  return along * (g * (1.0 - 2.0 * h) * e) - across * (v * g * de);
 }
 
 // Pointer sample i: adds the stir of both halves of its piece at this grain.
@@ -258,7 +254,11 @@ void stirFrom(int i, vec2 css, inout vec2 stir) {
   float n2 = distance(bend, seg.zw);
   // When the pointer was at the bend, by length along the piece.
   float at = mix(made.y, made.w, n1 / max(n1 + n2, 1e-3));
-  stir += made.z * (stirHalf(css, seg.xy, bend, n1, made.y, at, made.x) + stirHalf(css, bend, seg.zw, n2, at, made.w, made.x));
+  // Each half by when the pointer passed its middle.
+  float s1 = made.x * stirEnvelope(uTime - 0.5 * (made.y + at));
+  float s2 = made.x * stirEnvelope(uTime - 0.5 * (at + made.w));
+  if (s1 + s2 <= 0.0) return;
+  stir += made.z * (stirHalf(css, seg.xy, bend, n1, s1) + stirHalf(css, bend, seg.zw, n2, s2));
 }
 
 float quintic(float t) {
@@ -390,6 +390,7 @@ void main() {
   // visited, and none at all while the pointer rests.
   if (uPointerCount > 0) {
     // The whole object leans and turns a pixel or two with the stroke.
+    vec2 home = css;
     vec2 off = css - uFrame.xy;
     css = uFrame.xy + uLean.xy + off + uLean.z * vec2(-off.y, off.x);
     vec2 stir = vec2(0.0);
@@ -401,10 +402,11 @@ void main() {
     vec2 mid = css + (0.5 * pushScale) * stir;
     stir = vec2(0.0);
     for (int s = 0; s < ${POINTER_SAMPLES}; s++) stirFrom(s, mid, stir);
-    stir *= pushScale;
-    // A soft limit: about linear for small stirs, never past the limit.
-    float q = dot(stir, stir) * uPushInv2;
-    css += stir * inversesqrt(sqrt(1.0 + q * q));
+    // A soft limit on the whole move, lean and turn included: about linear
+    // for small moves, never past the limit.
+    vec2 move = css - home + stir * pushScale;
+    float q = dot(move, move) * uPushInv2;
+    css = home + move * inversesqrt(sqrt(1.0 + q * q));
   }
 
   // Fade to nothing before the clear zone around the header, the words and

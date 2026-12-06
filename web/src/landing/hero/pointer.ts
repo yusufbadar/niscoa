@@ -6,8 +6,12 @@
  * Each sample is a short piece of the pointer's path, so a fast stroke
  * stirs a continuous band instead of a row of beads, and few samples cover
  * a long stroke. A piece is two straight halves that meet at its bend, the
- * point of the path farthest from the line between its ends, so a fast
- * curve or circle stays round instead of being cut short by straight chords.
+ * point of the path with the longest way from the piece's start to it and
+ * on to its end, so a fast curve or circle stays round instead of being cut
+ * short by straight chords, and a stroke that turns back within a piece
+ * bends where it turned. A piece stirs by how fast the pointer travelled
+ * along its path, not by the line between its ends, so turning back never
+ * drops the stir for a moment.
  *
  * The newest piece is open: every move carries its end to the pointer, so
  * the stir keeps up with the pointer and nothing of a stroke is lost when
@@ -17,14 +21,14 @@
  * (under RECYCLE of its stir): it is reused for the newest.
  *
  * A piece records when the pointer was at its start and at its end. The
- * shader works out when the pointer passed each point of the path, and the
- * stir there rises over RISE s from then and settles back over SETTLE s,
- * both with a smooth start and end and no overshoot. So the grains start to
- * swirl just behind the pointer and ease home in the order it passed them,
- * and an open piece that grows never moves the grains it reaches all at
- * once. Only the columns of the texture that changed are handed to the GPU.
- * Samples live in a fixed pool: moving the pointer and drawing a frame
- * allocate nothing.
+ * shader works out when the pointer passed the middle of each half, and the
+ * stir of that half rises over RISE s from then and settles back over
+ * SETTLE s, both with a smooth start and end and no overshoot. So the
+ * grains start to swirl just behind the pointer and ease home in the order
+ * it passed them, and an open piece that grows never moves the grains it
+ * reaches all at once. Only the columns of the texture that changed are
+ * handed to the GPU. Samples live in a fixed pool: moving the pointer and
+ * drawing a frame allocate nothing.
  */
 
 /** Most samples alive at once (the shader visits them only while one is live). */
@@ -35,13 +39,14 @@ export const POINTER_ROWS = 3;
 const SLOW = 30; // CSS px per second, at or below this a move stirs nothing
 const MIN_SPEED = 90; // CSS px per second, from here a move stirs at least MIN_STRENGTH
 const FULL_SPEED = 900; // CSS px per second, above this the stir stops growing
-const MIN_STRENGTH = 0.8; // a slow pass stirs almost as much as a fast one
+export const MIN_STRENGTH = 0.8; // a slow pass stirs almost as much as a fast one
 const MIN_GAP = 150; // ms a piece spans before it closes, so a whole sample life of motion fits in the pool
 export const RISE = 0.24; // s
 export const SETTLE = 1.4; // s
 export const LIFE = RISE + SETTLE; // s
 const RECYCLE = 0.03; // a full ring reuses its oldest sample once its stir is under this share
 const TRAIL = 32; // path points kept for the piece being drawn, to find the bend
+const BEND_MIN = 2; // CSS px, a path this much longer than the line between its ends bends fully
 
 const smooth = (t: number): number => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
@@ -118,6 +123,9 @@ export function createPointerField(
   // Path points since the start of the piece being drawn.
   const trail = new Float64Array(TRAIL * 2);
   let trailCount = 0;
+  let travelled = 0; // CSS px along the path since the start of the piece being drawn
+  let lastX = 0; // the pointer at the last move
+  let lastY = 0;
 
   const slotIndex = (k: number): number => (head + k) % POINTER_SAMPLES;
 
@@ -131,6 +139,9 @@ export function createPointerField(
     anchorY = y;
     anchorT = t;
     trailCount = 0;
+    travelled = 0;
+    lastX = x;
+    lastY = y;
     open = -1;
   };
 
@@ -172,11 +183,16 @@ export function createPointerField(
       trail[trailCount * 2 + 1] = y;
       trailCount++;
     }
+    travelled += Math.hypot(x - lastX, y - lastY);
+    lastX = x;
+    lastY = y;
     const sx = x - anchorX;
     const sy = y - anchorY;
     const length = Math.hypot(sx, sy);
     const span = Math.max(1, now - anchorT);
-    const strength = strengthOf(length / (span / 1000));
+    // By the way travelled, not the line between the ends, so a stroke that
+    // turns back within a piece keeps its stir.
+    const strength = strengthOf(travelled / (span / 1000));
     if (open < 0 && strength > 0) open = take(now);
     if (open >= 0) {
       // The open piece now ends at the pointer.
@@ -190,23 +206,29 @@ export function createPointerField(
       pool[o + STRENGTH] = strength;
       pool[o + BORN] = anchorT;
       pool[o + END] = now;
-      // The bend: the path point farthest from the line between the ends
-      // (the middle of that line when the path was straight).
-      let bendX = (anchorX + x) / 2;
-      let bendY = (anchorY + y) / 2;
-      let farthest = 0;
+      // The bend: the path point with the longest way from the start to it
+      // and on to the end, so it stays on the path also where the stroke
+      // turned back. While that way is less than BEND_MIN longer than the
+      // line between the ends (a path about straight), the bend eases
+      // toward the middle of that line, so it never jumps.
+      const midX = (anchorX + x) / 2;
+      const midY = (anchorY + y) / 2;
+      let bendX = midX;
+      let bendY = midY;
+      let longest = length;
       for (let k = 0; k < trailCount; k++) {
         const px = trail[k * 2]!;
         const py = trail[k * 2 + 1]!;
-        const off = Math.abs((px - anchorX) * sy - (py - anchorY) * sx);
-        if (off > farthest) {
-          farthest = off;
+        const way = Math.hypot(px - anchorX, py - anchorY) + Math.hypot(x - px, y - py);
+        if (way > longest) {
+          longest = way;
           bendX = px;
           bendY = py;
         }
       }
-      pool[o + BEND_X] = bendX;
-      pool[o + BEND_Y] = bendY;
+      const bent = smooth((longest - length) / BEND_MIN);
+      pool[o + BEND_X] = midX + bent * (bendX - midX);
+      pool[o + BEND_Y] = midY + bent * (bendY - midY);
       dirty |= 1 << open;
       if (strength > 0) onActivity();
     }
