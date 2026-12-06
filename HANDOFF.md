@@ -21,10 +21,9 @@ Post-quantum currency plus an open source trading platform. Users trade with the
 | CI | `.github/workflows/ci.yml` with SHA-pinned actions, dependabot. Toolchain pinned to Rust 1.100.1. |
 | Security | Audit run 1 (Cloudflare security-audit-skill) leads all fixed in code. |
 
-## Watch on the first CI run
+## CI
 
-- The crypto residue test (`crates/niscoa-crypto/tests/residue.rs`) only searches on Linux, so its first real run is in CI. Its scrub sizes were measured on Apple silicon. If it fails on x86_64, raise the sizes in `src/scrub.rs`.
-- The advisories workflow (`cargo-deny`) has not run yet.
+CI and the daily advisories check both pass on GitHub (first green run 2026-12-06, including the crypto residue test on Linux).
 
 ## Next, in order
 
