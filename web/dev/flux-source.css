@@ -1,0 +1,106 @@
+/* FluxLines behind the open source block. Development only, not built. */
+@import url("../src/landing/landing.css");
+@import url("./flux-common.css");
+
+.flux-source {
+  position: relative;
+  isolation: isolate;
+}
+
+.flux-source > .container {
+  position: relative;
+  z-index: 1;
+}
+
+/* The band: the lines fill the whole section, edge to edge, and fade out at
+   its top and bottom so the band has no hard edge on the page. */
+.flux-source__band {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 28%, #000 72%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 28%, #000 72%, transparent);
+}
+
+/* --- field: the plate floats on the band --------------------------------
+   landing.css now gives the plate 40rem itself. The rules below keep that
+   width here if it changes, and add room under the plate for the band. */
+
+[data-variant="field"] .flux-source {
+  padding-block: var(--gap-l);
+}
+
+[data-variant="field"] .source__plate {
+  max-width: 40rem;
+  margin-inline: auto;
+}
+
+/* On a phone the plate keeps a wider margin, so the lines show at its sides. */
+@media (max-width: 39.99rem) {
+  [data-variant="field"] .source__plate {
+    margin-inline: var(--space-4);
+  }
+}
+
+/* --- open: no plate, the text sits on the lines -------------------------
+   The lines are dimmest behind the text: the mask holds them at 30 percent
+   in the middle of the band and lets them up to full strength at the sides. */
+
+[data-variant="open"] .flux-source {
+  padding-block: var(--gap-l);
+}
+
+[data-variant="open"] .flux-source__band {
+  -webkit-mask-image:
+    linear-gradient(to bottom, transparent, #000 24%, #000 76%, transparent),
+    radial-gradient(ellipse 38rem 16rem at 50% 50%, rgb(0 0 0 / 0.3) 55%, #000 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to bottom, transparent, #000 24%, #000 76%, transparent),
+    radial-gradient(ellipse 38rem 16rem at 50% 50%, rgb(0 0 0 / 0.3) 55%, #000 100%);
+  mask-composite: intersect;
+}
+
+[data-variant="open"] .source__plate {
+  background: transparent;
+  color: var(--c-text);
+  --focus-ring-color: var(--c-text);
+  --focus-ring: var(--focus-ring-width) solid var(--c-text);
+}
+
+[data-variant="open"] .source__plate .section__text {
+  color: var(--c-soft);
+}
+
+[data-variant="open"] .button--ink {
+  background: var(--c-text);
+  color: var(--c-ground);
+}
+
+[data-variant="open"] .button--ink:hover {
+  background: var(--c-soft);
+}
+
+[data-variant="open"] .source__plate .text-link {
+  color: var(--c-text);
+  text-decoration-color: var(--c-line-strong);
+}
+
+/* --- ink: the plate as it is, ink lines inside it, behind the text ------ */
+
+[data-variant="ink"] .source__plate {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+[data-variant="ink"] .source__plate > :not(.flux-source__ink) {
+  position: relative;
+  z-index: 1;
+}
+
+.flux-source__ink {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}

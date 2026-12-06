@@ -1,0 +1,103 @@
+/*
+ * Island placeholders (see islands.ts). The page gives each placeholder its
+ * final size (height, or aspect-ratio with a width). Nothing here sizes it, so
+ * a canvas that loads, or fails, never moves the layout.
+ *
+ * States, set by the loader on the placeholder:
+ *   no attribute   scripting off: the static fallback shows
+ *   pending        waiting or loading: the fallback shows
+ *   ready          the canvas is on screen: the fallback fades out
+ *   fallback       a check failed or something threw: the fallback stays
+ *
+ * The fallback stays in the accessibility tree (opacity, not visibility), so
+ * it is where any text that matters belongs. Keep it free of links and buttons.
+ * The canvas root is aria-hidden.
+ */
+
+.island {
+  position: relative;
+  overflow: hidden;
+  contain: layout paint;
+}
+
+.island__root {
+  position: absolute;
+  inset: 0;
+  opacity: 1;
+  transition: opacity 600ms var(--ease-out, ease-out);
+}
+
+.island[data-island="pending"] > .island__root {
+  opacity: 0;
+}
+
+.island__fallback {
+  transition: opacity 600ms var(--ease-out, ease-out);
+}
+
+.island[data-island="ready"] > .island__fallback {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Ready while off screen (the loader mounts a screen ahead): the canvas
+   shows at once. A fade there would run where nobody sees it, or still be
+   running when the island scrolls in. The fade plays only for an island
+   that becomes ready in view. ShapeWaves' own canvas fade goes with it. */
+.island[data-island-fade="none"] > .island__root,
+.island[data-island-fade="none"] > .island__fallback,
+.island[data-island-fade="none"] .shape-waves__canvas {
+  transition: none;
+}
+
+/* ShapeWaves waiting for its intro to come into view (islands/shape-waves.tsx):
+   the canvas is hidden, so the box shows the root's background colour, which
+   is also the intro's first frame. It shows again at once, with no fade. */
+.shape-waves.shape-waves--waiting[data-ready] .shape-waves__canvas {
+  opacity: 0;
+}
+
+.shape-waves--gated .shape-waves__canvas {
+  transition: none;
+}
+
+/* The ShapeWaves fallback: the wordmark, centred in its box. */
+.island__wordmark {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--c-muted);
+  font-family: var(--font-wordmark);
+  font-weight: 500;
+  letter-spacing: var(--tracking-wordmark);
+  line-height: 1;
+}
+
+/* ShapeWaves with letters: "fill" (islands/shape-waves.tsx): the text in
+   the top colour on a ground, blended "darken" over the field of shapes, so
+   the shapes show inside the glyphs and the ground everywhere else. The page
+   sets the ground (the island's background colour) and the font size. */
+.shape-waves-letters {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  background: var(--c-ground);
+  color: var(--c-text);
+  font-family: var(--font-wordmark);
+  font-weight: 500;
+  letter-spacing: var(--tracking-wordmark);
+  line-height: 1;
+  mix-blend-mode: darken;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .island__root,
+  .island__fallback {
+    transition: none;
+  }
+}

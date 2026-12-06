@@ -1,0 +1,7 @@
+/* dev/hero-third.html: the landing page's header and hero, laid out by the
+   page's own CSS, with only the grains drawn unless ?words asks for the rest. */
+
+html:not(.hero-third--words) .site-header,
+html:not(.hero-third--words) .hero__copy {
+  visibility: hidden;
+}

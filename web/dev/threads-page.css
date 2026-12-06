@@ -1,0 +1,112 @@
+/*
+ * Threads placements on the landing page copy (dev/threads-*.html,
+ * placed by threads-page.ts). Development only. The page's own styles come
+ * from landing.css. Nothing here changes the page's layout: every strand is
+ * absolutely placed in space the page already has, so it never moves text.
+ */
+
+/* An element that holds a strand. */
+.threads-host {
+  position: relative;
+}
+
+/* A strand: two mirrored halves of threads. The box's top and height are
+   set by script. It never takes pointer events, so every word and button
+   under or around it keeps its clicks. */
+.threads-strand {
+  position: absolute;
+  inset-inline: 0;
+  top: var(--threads-top, 0);
+  height: var(--threads-height, 0);
+  display: flex;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.threads-strand[data-placed] {
+  visibility: visible;
+}
+
+.threads-strand > .island {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* The component is tight at its left end and frays toward its right end.
+   One canvas: it fills one half and the browser shows its mirror image in
+   the other (tight at both edges: the left half, reflected to the right;
+   tight in the middle: the right half, reflected to the left). */
+.threads-strand__cell {
+  position: relative;
+  flex: none;
+  width: 50%;
+  height: 100%;
+}
+
+.threads-strand__cell > .island {
+  position: absolute;
+  inset: 0;
+}
+
+.threads-strand[data-tight="edges"] > .threads-strand__cell {
+  -webkit-box-reflect: right;
+}
+
+.threads-strand[data-tight="middle"] > .threads-strand__cell {
+  margin-inline-start: 50%;
+  -webkit-box-reflect: left;
+}
+
+/* Two canvases, where boxes cannot be reflected: one half is mirrored. */
+.threads-strand[data-tight="edges"] > .threads-strand__half--end,
+.threads-strand[data-tight="middle"] > .threads-strand__half--start {
+  transform: scaleX(-1);
+}
+
+/* Horizon: over the grain canvas (an opaque canvas, so the threads cannot
+   sit under it). Lighten keeps whichever is brighter, so lit grains cover
+   the threads and the threads show on the dark ground between them. The
+   ends melt into the page edges, and the threads thin out over the object. */
+.threads-strand--horizon {
+  mix-blend-mode: lighten;
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 16%, #000 84%, transparent),
+    radial-gradient(circle at 50% 50%, rgb(0 0 0 / 0.35) calc(var(--threads-radius, 0px) * 0.55), #000 calc(var(--threads-radius, 0px) * 1.25));
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent, #000 16%, #000 84%, transparent),
+    radial-gradient(circle at 50% 50%, rgb(0 0 0 / 0.35) calc(var(--threads-radius, 0px) * 0.55), #000 calc(var(--threads-radius, 0px) * 1.25));
+  mask-composite: intersect;
+}
+
+/* Under and thread: on the plain ground. The far ends melt into the page and
+   the box's top and bottom fade, so no thread has a hard end. */
+.threads-strand--under,
+.threads-strand--thread {
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 22%, #000 78%, transparent),
+    linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent, #000 22%, #000 78%, transparent),
+    linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent);
+  mask-composite: intersect;
+}
+
+/* The divider spans the content column, not the whole window. */
+.threads-strand--thread {
+  inset-inline: max(0px, calc((100% - var(--page-max)) / 2));
+}
+
+/* Timing switches (?blend=off, ?mask=off). */
+[data-threads-blend="off"] .threads-strand,
+[data-threads-mask="off"] .threads-strand {
+  mix-blend-mode: normal;
+}
+
+[data-threads-mask="off"] .threads-strand {
+  -webkit-mask-image: none;
+  mask-image: none;
+}

@@ -1,0 +1,707 @@
+/* Hallmark · part of the landing page: the stamp, direction and overrides are in src/landing/landing.css and .hallmark/direction.json */
+/* Hallmark · waive 3 · each step is a browser frame of the app above its own h3 link, a sequence from account to trade, not icon tiles · the owner asked for How it works as one browser-style frame per step, each with a drawn miniature of that step of the app (brief 0.H) */
+/* Hallmark · waive 80 · div.how-create__photo stands for the account screen photo inside a drawn miniature of that screen · the owner allows no photographs on the landing page and asked for drawn miniatures of the app, with the photo's place drawn as rock and surf (brief 0.H) */
+/*
+ * How it works (section#how in index.html). One browser-style frame per step,
+ * each holding a drawn miniature of that step in the app, then the step's
+ * heading and line. Imported by landing.css.
+ *
+ * Under 48rem: one column, each frame above its words.
+ * 48rem to 60rem: each step is a row, the frame beside its words.
+ * From 60rem: three steps in a row.
+ *
+ * Each step is one link: the heading's link stretches over the whole step, so
+ * the frame is part of the target but holds nothing focusable. The frames are
+ * aria-hidden and inert. Nothing here moves.
+ */
+
+.how-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12);
+  max-width: 30rem;
+  margin: var(--space-12) auto 0;
+  padding: 0;
+  list-style: none;
+}
+
+.how-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.how-step__words {
+  margin-block-start: var(--space-5);
+}
+
+.how-step__title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-h3);
+}
+
+.how-step__link {
+  color: var(--c-text);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: var(--hairline);
+  text-underline-offset: 0.25em;
+  transition: text-decoration-color var(--dur-1) var(--ease-out);
+}
+
+/* The link's target covers the whole step, frame included. */
+.how-step__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.how-step__link:focus-visible {
+  outline: none;
+}
+
+.how-step__link:focus-visible::after {
+  outline: var(--focus-ring);
+  outline-offset: var(--space-2);
+}
+
+.how-step__nowrap {
+  white-space: nowrap;
+}
+
+/* A right arrow leaves the page for the app, a down arrow goes to a section
+   further down. It brightens with the step. */
+.how-step__arrow {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-inline-start: 0.35em;
+  vertical-align: -0.02em;
+  fill: none;
+  stroke: var(--c-dim);
+  stroke-width: 1.5;
+  transition: stroke var(--dur-1) var(--ease-out);
+}
+
+.how-step__text {
+  margin: var(--space-2) 0 0;
+  color: var(--c-dim);
+  text-wrap: pretty;
+}
+
+.how-step:hover .how-step__link,
+.how-step__link:focus-visible {
+  text-decoration-color: var(--c-muted);
+}
+
+.how-step:hover .how-step__arrow,
+.how-step__link:focus-visible .how-step__arrow {
+  stroke: var(--c-text);
+}
+
+.how-step:hover .how-frame {
+  border-color: var(--c-line-strong);
+}
+
+.how-step:hover .how-frame__address {
+  color: var(--c-soft);
+}
+
+/* --- The browser frame -------------------------------------------------------
+   Dark chrome on the dark page: a surface bar with three dots and the step's
+   app route, then the view at a locked 4:3, so nothing inside reflows. Long
+   routes lose their middle, never their end. */
+
+.how-frame {
+  border: var(--hairline) solid var(--c-line);
+  background: var(--c-surface);
+  transition: border-color var(--dur-1) var(--ease-out);
+}
+
+.how-frame__bar {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) 2.25rem;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--space-8);
+  padding-inline: var(--space-3);
+  border-block-end: var(--hairline) solid var(--c-line);
+}
+
+.how-frame__dots {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.how-frame__dots i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--c-line-strong);
+}
+
+.how-frame__address {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  width: 100%;
+  max-width: 15rem;
+  min-width: 0;
+  height: 1.25rem;
+  padding-inline: var(--space-2);
+  background: var(--c-ground);
+  color: var(--c-dim);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-variant-ligatures: none;
+  line-height: 1;
+  white-space: nowrap;
+  transition: color var(--dur-1) var(--ease-out);
+}
+
+.how-frame__start {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.how-frame__end {
+  flex: none;
+}
+
+.how-frame__view {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  container-type: inline-size;
+  background: var(--c-ground);
+}
+
+/* --- Miniatures -------------------------------------------------------------
+   Each is drawn on a 300 by 225 grid. One unit (--u) is 1/300 of the view's
+   width, so a drawing scales as one piece. Edges stay one CSS pixel. The
+   smallest text is 8.25 units: about 10.5px at 1440 and 8px at 1024. */
+
+.how-mini {
+  --u: calc(100cqi / 300);
+  position: absolute;
+  inset: 0;
+  color: var(--c-text);
+  font-size: calc(var(--u) * 10);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.how-mini svg {
+  display: block;
+}
+
+/* The app's top bar: the symbol and four tabs as bars, the current one lit
+   and underlined (Trade, Wallet, Port, Explorer). */
+.how-mini__bar {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 14);
+  height: calc(var(--u) * 18);
+  padding-inline: calc(var(--u) * 10);
+  border-block-end: var(--hairline) solid var(--c-line);
+}
+
+.how-mini__logo {
+  width: calc(var(--u) * 9);
+  height: calc(var(--u) * 9);
+  fill: var(--c-text);
+}
+
+.how-mini__nav {
+  display: flex;
+  align-self: stretch;
+  gap: calc(var(--u) * 10);
+}
+
+.how-mini__nav i {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: calc(var(--u) * 17);
+}
+
+.how-mini__nav i:nth-child(2) { width: calc(var(--u) * 19); }
+.how-mini__nav i:nth-child(3) { width: calc(var(--u) * 14); }
+.how-mini__nav i:nth-child(4) { width: calc(var(--u) * 22); }
+
+.how-mini__nav i::before {
+  content: "";
+  width: 100%;
+  height: calc(var(--u) * 2.5);
+  background: var(--c-line-strong);
+}
+
+.how-mini__nav[data-active="1"] i:nth-child(1)::before,
+.how-mini__nav[data-active="2"] i:nth-child(2)::before,
+.how-mini__nav[data-active="3"] i:nth-child(3)::before {
+  background: var(--c-dim);
+}
+
+.how-mini__nav[data-active="1"] i:nth-child(1)::after,
+.how-mini__nav[data-active="2"] i:nth-child(2)::after,
+.how-mini__nav[data-active="3"] i:nth-child(3)::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: calc(var(--u) * 1.5);
+  background: var(--c-text);
+}
+
+.how-mini__body {
+  position: absolute;
+  inset: calc(var(--u) * 18) 0 0;
+}
+
+.how-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: var(--weight-medium);
+}
+
+.how-button--filled {
+  background: var(--c-text);
+  color: var(--c-ground);
+}
+
+.how-button--outline {
+  border: var(--hairline) solid var(--c-line-strong);
+  color: var(--c-soft);
+}
+
+/* 1. The account screen: the column of choices on the surface, and the
+   photo's place drawn as rock and surf. The sea is a #2c3038 block, the foam
+   steps through the ramp to #f5f5f7 at the rock's edge. */
+
+.how-create {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 160) minmax(0, 1fr);
+}
+
+.how-create__column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 7);
+  border-inline-end: var(--hairline) solid var(--c-line);
+  background: var(--c-surface);
+  color: var(--c-text);
+}
+
+.how-create__title {
+  margin-block-end: calc(var(--u) * 7);
+  font-size: calc(var(--u) * 13);
+  letter-spacing: -0.02em;
+}
+
+.how-create__button {
+  width: calc(var(--u) * 128);
+  height: calc(var(--u) * 22);
+}
+
+.how-create__link {
+  margin-block-start: calc(var(--u) * 5);
+  color: var(--c-dim);
+  text-decoration: underline;
+  text-decoration-color: var(--c-line-strong);
+  text-underline-offset: 0.25em;
+}
+
+.how-create__photo {
+  padding: calc(var(--u) * 12) calc(var(--u) * 14);
+}
+
+.how-surf {
+  width: 100%;
+  height: 100%;
+  outline: var(--hairline) solid var(--c-line);
+}
+
+.how-surf__sea { fill: var(--c-line); }
+.how-surf__strong { fill: var(--c-line-strong); }
+.how-surf__muted { fill: var(--c-muted); }
+.how-surf__dim { fill: var(--c-dim); }
+.how-surf__text { fill: var(--c-text); }
+.how-surf__rock { fill: var(--c-ground); }
+
+.how-surf__swell,
+.how-surf__crack {
+  fill: none;
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.how-surf__swell { stroke: var(--c-line-strong); }
+.how-surf__crack { stroke: var(--c-surface); }
+
+/* 2. The link screen: Ethereum linked, Solana selected and signing, Bitcoin
+   still to link. A line joins the selected row to the wallet's request,
+   which opens with the first line of the link statement (PROTOCOL.md 9.3).
+   The request is a #2c3038 card, not a light plate: the security plate sits
+   less than one screen below. */
+
+.how-port__rows {
+  position: absolute;
+  inset: calc(var(--u) * 52) auto auto calc(var(--u) * 10);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 7);
+  width: calc(var(--u) * 130);
+}
+
+.how-port__row {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 6);
+  height: calc(var(--u) * 30);
+  padding-inline: calc(var(--u) * 9);
+  border: var(--hairline) solid var(--c-line);
+  background: var(--c-surface);
+  font-size: calc(var(--u) * 10.5);
+}
+
+.how-port__row--selected {
+  border-color: var(--c-line-strong);
+  background: var(--c-line);
+}
+
+.how-port__mark {
+  flex: none;
+  width: calc(var(--u) * 10);
+  height: calc(var(--u) * 10);
+  fill: var(--c-soft);
+}
+
+.how-port__state,
+.how-port__tag {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 3);
+  margin-inline-start: auto;
+  font-size: calc(var(--u) * 9.5);
+}
+
+.how-port__state {
+  color: var(--c-dim);
+}
+
+.how-port__row--selected .how-port__state {
+  color: var(--c-soft);
+}
+
+.how-port__check {
+  width: calc(var(--u) * 9);
+  height: calc(var(--u) * 9);
+  fill: none;
+  stroke: var(--c-dim);
+  stroke-width: 1.5;
+  stroke-linecap: square;
+}
+
+.how-port__tag {
+  height: calc(var(--u) * 16);
+  padding-inline: calc(var(--u) * 6);
+  border: var(--hairline) solid var(--c-line-strong);
+  color: var(--c-text);
+}
+
+.how-port__wire {
+  position: absolute;
+  inset: calc(var(--u) * 104) auto auto calc(var(--u) * 140);
+  width: calc(var(--u) * 16);
+  height: var(--hairline);
+  background: var(--c-line-strong);
+}
+
+.how-port__card {
+  position: absolute;
+  inset: calc(var(--u) * 46) auto auto calc(var(--u) * 156);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 8);
+  width: calc(var(--u) * 136);
+  padding: calc(var(--u) * 9);
+  border: var(--hairline) solid var(--c-line-strong);
+  background: var(--c-line);
+  color: var(--c-text);
+}
+
+.how-port__card-title {
+  font-size: calc(var(--u) * 11);
+  font-weight: var(--weight-medium);
+}
+
+.how-port__message {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 5);
+  padding: calc(var(--u) * 7) calc(var(--u) * 5);
+  background: var(--c-ground);
+}
+
+.how-port__statement {
+  margin-block-end: calc(var(--u) * 1);
+  color: var(--c-soft);
+  font-family: var(--font-mono);
+  font-size: calc(var(--u) * 8.25);
+  font-variant-ligatures: none;
+}
+
+.how-port__message i {
+  height: calc(var(--u) * 2.5);
+  background: var(--c-line-strong);
+}
+
+.how-port__message i:nth-of-type(1) { width: 78%; }
+.how-port__message i:nth-of-type(2) { width: 94%; }
+.how-port__message i:nth-of-type(3) { width: 56%; }
+
+.how-port__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--u) * 6);
+  margin-block-start: calc(var(--u) * 2);
+}
+
+.how-port__actions .how-button {
+  height: calc(var(--u) * 20);
+}
+
+.how-port__cancel {
+  border: var(--hairline) solid var(--c-muted);
+  color: var(--c-soft);
+}
+
+/* 3. The trading terminal on paper money: the chart, the book and the order
+   ticket on surface panels. Candles as on the landing chart: up #f5f5f7,
+   down #707684, wicks #b9b9bb, grid #2c3038. */
+
+.how-trade {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 190) calc(var(--u) * 88);
+  grid-template-rows: calc(var(--u) * 18) calc(var(--u) * 98) calc(var(--u) * 71);
+  gap: calc(var(--u) * 6);
+  padding: 0 calc(var(--u) * 8);
+}
+
+.how-trade__head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--u) * 7);
+  padding-inline: calc(var(--u) * 2);
+}
+
+.how-trade__pair {
+  font-size: calc(var(--u) * 10.5);
+  font-weight: var(--weight-medium);
+}
+
+.how-trade__tag {
+  padding: calc(var(--u) * 1.5) calc(var(--u) * 5);
+  border: var(--hairline) solid var(--c-line-strong);
+  color: var(--c-dim);
+  font-size: calc(var(--u) * 9);
+}
+
+.how-trade__panel {
+  min-width: 0;
+  min-height: 0;
+  border: var(--hairline) solid var(--c-line);
+  background: var(--c-surface);
+  color: var(--c-text);
+}
+
+.how-trade__chart {
+  grid-row: 2 / 4;
+}
+
+.how-trade__chart svg {
+  width: 100%;
+  height: 100%;
+}
+
+.how-chart__grid,
+.how-chart__last,
+.how-chart__wicks {
+  fill: none;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.how-chart__grid { stroke: var(--c-line); }
+.how-chart__last { stroke: var(--c-line-strong); stroke-dasharray: 3 3; }
+.how-chart__wicks { stroke: var(--c-dim); }
+.how-chart__up { fill: var(--c-text); }
+.how-chart__down { fill: var(--c-muted); }
+
+/* The book: four asks, the last price, four bids. Each level is a depth bar
+   from the right and a price bar from the left. */
+.how-trade__book {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(var(--u) * 3);
+  padding: calc(var(--u) * 7);
+}
+
+.how-book__side {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 2.5);
+}
+
+.how-book__side i {
+  position: relative;
+  height: calc(var(--u) * 6.5);
+  background: linear-gradient(to left, var(--c-line) var(--depth), transparent var(--depth));
+}
+
+.how-book__side i::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--u) * 2) auto auto 0;
+  width: calc(var(--u) * 24);
+  height: calc(var(--u) * 2.5);
+  background: var(--c-muted);
+}
+
+.how-book__side--bids i::before {
+  background: var(--c-soft);
+}
+
+/* Depth stays under 64%, clear of the price bars. */
+.how-book__side i:nth-child(1) { --depth: 60%; }
+.how-book__side i:nth-child(2) { --depth: 38%; }
+.how-book__side i:nth-child(3) { --depth: 46%; }
+.how-book__side i:nth-child(4) { --depth: 18%; }
+.how-book__side--bids i:nth-child(1) { --depth: 24%; }
+.how-book__side--bids i:nth-child(2) { --depth: 52%; }
+.how-book__side--bids i:nth-child(3) { --depth: 34%; }
+.how-book__side--bids i:nth-child(4) { --depth: 62%; }
+
+.how-book__mid {
+  display: flex;
+  align-items: center;
+  height: calc(var(--u) * 10);
+  border-block: var(--hairline) solid var(--c-line);
+}
+
+.how-book__mid i {
+  width: calc(var(--u) * 32);
+  height: calc(var(--u) * 3.5);
+  background: var(--c-text);
+}
+
+.how-trade__ticket {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(var(--u) * 5);
+  padding: calc(var(--u) * 7);
+}
+
+.how-ticket__sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: var(--hairline) solid var(--c-line);
+  font-size: calc(var(--u) * 9);
+}
+
+.how-ticket__side {
+  display: grid;
+  place-items: center;
+  height: calc(var(--u) * 14);
+  color: var(--c-dim);
+}
+
+.how-ticket__side--on {
+  background: var(--c-line);
+  color: var(--c-text);
+}
+
+.how-ticket__field {
+  display: flex;
+  align-items: center;
+  height: calc(var(--u) * 14);
+  padding-inline: calc(var(--u) * 6);
+  border: var(--hairline) solid var(--c-line);
+  background: var(--c-ground);
+}
+
+.how-ticket__field i {
+  width: calc(var(--u) * 24);
+  height: calc(var(--u) * 2.5);
+  background: var(--c-line-strong);
+}
+
+.how-ticket__submit {
+  height: calc(var(--u) * 16);
+  font-size: calc(var(--u) * 9.5);
+}
+
+/* --- 48rem: each step a row, the frame beside its words --------------------- */
+
+@media (min-width: 48rem) {
+  .how-steps {
+    gap: var(--space-10);
+    max-width: 46rem;
+    margin-block-start: var(--space-14);
+  }
+
+  .how-step {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: center;
+    column-gap: var(--space-8);
+  }
+
+  .how-step__words {
+    margin: 0;
+  }
+}
+
+/* --- 60rem: three steps in a row -------------------------------------------- */
+
+@media (min-width: 60rem) {
+  .how-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(var(--space-5), 2vw, var(--space-8));
+    max-width: none;
+  }
+
+  .how-step {
+    display: flex;
+    align-items: stretch;
+  }
+
+  .how-step__words {
+    margin-block-start: var(--space-5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .how-frame,
+  .how-frame__address,
+  .how-step__link,
+  .how-step__arrow {
+    transition: none;
+  }
+}

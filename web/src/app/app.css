@@ -1,0 +1,33 @@
+/*
+ * App stylesheet entry.
+ *
+ * Order: the layer order, the brand tokens and the figures class, then the Astryx
+ * reset, the prebuilt component CSS and the built Niscoa theme.
+ *
+ * Cascade rules for this app:
+ *   - Astryx lives in the layers reset < astryx-base < astryx-theme.
+ *   - Unlayered CSS beats every layer whatever its specificity. So app CSS is
+ *     unlayered, uses class selectors only, and never styles bare elements.
+ *   - Anything reset-like goes inside `@layer reset`.
+ */
+@layer reset, astryx-base, astryx-theme;
+
+@import '../styles/tokens.css';
+/* The `.num` class for numbers that must line up in columns. */
+@import '../styles/figures.css';
+@import '@astryxdesign/core/reset.css';
+@import '@astryxdesign/core/astryx.css';
+@import './theme/niscoa.css';
+
+@layer reset {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  /* The shell fills the viewport; its content region scrolls, the page does not. */
+  body {
+    overflow: hidden;
+  }
+}

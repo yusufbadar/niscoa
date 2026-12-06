@@ -1,0 +1,61 @@
+/* FluxLines in the docs index header slot. Development only, not built. */
+@import url("../src/docs/docs.css");
+@import url("./flux-common.css");
+
+/* The header as the docs job had it when this page was made: text, lede,
+   status line and a 16rem by 14rem visual slot from 64rem. docs.css has
+   since dropped the slot, the lede and the status line, so this page keeps
+   its own copy of those rules. */
+.docs-index__head {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.docs-index__lede {
+  margin: var(--space-5) 0 var(--space-6);
+  color: var(--c-soft);
+  font-size: var(--text-lg);
+  line-height: var(--leading-body);
+  text-wrap: pretty;
+}
+
+.docs-status {
+  display: inline-block;
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  background: var(--c-plate);
+  color: var(--c-ink);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-dense);
+}
+
+.flux-docs__slot {
+  display: none;
+  contain: strict;
+  height: 14rem;
+}
+
+@media (min-width: 64rem) {
+  .docs-index__head {
+    grid-template-columns: minmax(0, 1fr) 16rem;
+    align-items: start;
+  }
+
+  .flux-docs__slot {
+    display: block;
+  }
+}
+
+/* tile: the slot is a raised panel, surface fill and a line edge, like the
+   document cards under it. */
+[data-variant="tile"] .flux-docs__slot {
+  border: var(--hairline) solid var(--c-line);
+  background: var(--c-surface);
+}
+
+/* soft: no frame. The lines fade out toward every edge of the slot. */
+[data-variant="soft"] .flux-docs__slot {
+  -webkit-mask-image: radial-gradient(closest-side, #000 50%, transparent);
+  mask-image: radial-gradient(closest-side, #000 50%, transparent);
+}

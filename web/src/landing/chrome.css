@@ -1,0 +1,310 @@
+/* Hallmark · part of the landing page: the stamp, direction and overrides are in src/landing/landing.css and .hallmark/direction.json */
+/*
+ * The page chrome the landing page and the docs pages share: the page frame,
+ * the skip link, the header, the buttons and the footer's links and status
+ * line. Imported by landing.css and by src/docs/docs.css, so the docs pages
+ * carry these rules and the tokens, and nothing of the landing sections.
+ */
+@import url("../styles/tokens.css");
+
+:root {
+  /* Section heads 30px to 44px (the docs titles use it too). */
+  --section-title-size: clamp(1.875rem, 1.5rem + 1.5vw, 2.75rem);
+
+  /* Controls */
+  --control-height: var(--space-12);
+  --control-height-small: 2.25rem;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+body {
+  min-height: 100dvh;
+  font-size: var(--text-md);
+  line-height: var(--leading-body);
+}
+
+/* The page frame: 75rem of content between fluid gutters. */
+.container {
+  width: 100%;
+  max-width: calc(var(--page-max) + 2 * var(--page-gutter));
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
+}
+
+.sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* --- Skip link ---------------------------------------------------------- */
+
+.skip-link {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-2);
+  z-index: var(--z-skip-link);
+  padding: var(--space-2) var(--space-3);
+  background: var(--c-text);
+  color: var(--c-ground);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  transform: translateY(-300%);
+}
+
+.skip-link:focus-visible {
+  transform: none;
+}
+
+/* The skip link's target takes focus, so the next Tab starts in the page.
+   It is not a control, so it shows no ring. */
+main[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* --- Header ------------------------------------------------------------- */
+
+.site-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--z-header);
+  height: var(--header-height);
+  border-block-end: var(--hairline) solid transparent;
+  background: var(--c-ground);
+  color: var(--c-text);
+  transition: border-color var(--dur-2) var(--ease-out);
+}
+
+/* Set by main.ts once the page has scrolled. */
+.site-header[data-scrolled] {
+  border-block-end-color: var(--c-line);
+}
+
+.site-header__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: 100%;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  color: var(--c-text);
+  text-decoration: none;
+}
+
+.brand__symbol {
+  display: block;
+  flex: none;
+  fill: currentColor;
+}
+
+.brand__wordmark {
+  font-size: var(--text-xl);
+  line-height: 1;
+}
+
+/* Text links join the header at 48rem. Below that the two actions stay. */
+.site-nav {
+  display: none;
+}
+
+.site-nav__link {
+  padding-block: var(--space-2);
+  color: var(--c-dim);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--dur-1) var(--ease-out);
+}
+
+.site-nav__link:hover {
+  color: var(--c-text);
+}
+
+.site-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  margin-inline-start: auto;
+}
+
+/* --- Buttons -------------------------------------------------------------
+   One filled recipe (near-white, ground-coloured label) and one outlined.
+   48px tall. `--small` (36px) is for the header. */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding-inline: var(--space-6);
+  border: var(--hairline) solid transparent;
+  border-radius: var(--radius);
+  font-family: inherit;
+  font-size: var(--text-control);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease-out),
+    border-color var(--dur-1) var(--ease-out),
+    color var(--dur-1) var(--ease-out),
+    transform var(--dur-1) var(--ease-out);
+}
+
+.button:active {
+  transform: scale(0.98);
+}
+
+.button--small {
+  min-height: var(--control-height-small);
+  padding-inline: var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.button--filled {
+  background: var(--c-text);
+  color: var(--c-ground);
+}
+
+.button--filled:hover {
+  background: var(--c-soft);
+}
+
+.button--outline {
+  border-color: var(--c-line-strong);
+  color: var(--c-text);
+}
+
+.button--outline:hover {
+  background: var(--c-surface);
+  border-color: var(--c-muted);
+}
+
+.button__icon {
+  display: block;
+  flex: none;
+  fill: currentColor;
+}
+
+/* In the header GitHub is an icon button below 53rem. Its aria-label names
+   it at every width. */
+.button--github {
+  min-width: var(--control-height-small);
+  padding-inline: 0;
+}
+
+.button--github .button__text {
+  display: none;
+}
+
+/* --- Footer --------------------------------------------------------------- */
+
+/* The footer sits on the surface colour, under one line edge. */
+.site-footer {
+  padding-block: var(--space-16) var(--space-10);
+  border-block-start: var(--hairline) solid var(--c-line);
+  background: var(--c-surface);
+  color: var(--c-text);
+}
+
+.site-footer__nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2) var(--space-6);
+  margin-block-start: var(--space-12);
+  padding-block-start: var(--space-8);
+  border-block-start: var(--hairline) solid var(--c-line);
+}
+
+.site-footer__nav a {
+  padding-block: var(--space-2);
+  color: var(--c-dim);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--dur-1) var(--ease-out);
+}
+
+.site-footer__nav a:hover {
+  color: var(--c-text);
+}
+
+.site-footer__status {
+  margin: var(--space-4) 0 0;
+  text-wrap: balance;
+  color: var(--c-dim);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+/* --- Narrow phones -------------------------------------------------------
+   Below 22rem the brand and the two actions need a smaller gap to stay
+   inside the margin (the docs header does the same). */
+
+@media (max-width: 21.99rem) {
+  .site-header__inner {
+    gap: var(--space-2);
+  }
+}
+
+/* --- 48rem: text links join the header ---------------------------------- */
+
+@media (min-width: 48rem) {
+  .site-header__inner {
+    gap: var(--space-8);
+  }
+
+  .site-nav {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    margin-inline-start: auto;
+  }
+
+  .site-header__actions {
+    margin-inline-start: 0;
+  }
+}
+
+/* --- 53rem: the GitHub label joins the header. Below that, with the five
+   text links, there is room for its icon only (checked at every width from
+   320 to 1279 px). ------------------------------------------------------ */
+
+@media (min-width: 53rem) {
+  .button--github {
+    padding-inline: var(--space-4);
+  }
+
+  .button--github .button__text {
+    display: inline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header,
+  .site-nav__link,
+  .site-footer__nav a,
+  .button {
+    transition: none;
+  }
+
+  .button:active {
+    transform: none;
+  }
+}

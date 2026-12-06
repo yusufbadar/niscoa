@@ -1,0 +1,209 @@
+/*
+ * Account entry screen (CreateAccountPage.tsx).
+ * Unlayered and class-only, per the cascade rules in ../app.css.
+ * Colours, type and spacing come from src/styles/tokens.css.
+ *
+ * Wide screens (56.25rem, 900 px, and up): two equal halves. The column of
+ * choices is centred in the left half, the photo stands tall in the right half
+ * in a plain frame. Narrow screens: the photo is a short band above the column.
+ *
+ * The photo box is never wider than 50rem or taller than 62.5rem. The largest
+ * file is 1600 x 2000, so at a pixel ratio of 2 it always has one file pixel or
+ * more per screen pixel. If these caps change, change PHOTO_SIZES in
+ * CreateAccountPage.tsx too.
+ */
+
+.account-entry {
+  --account-photo-inset: var(--space-8);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 100%;
+}
+
+/* --- The column ------------------------------------------------------------ */
+
+/* Narrow screens: the column follows the band at a fixed distance. Centring it
+   in the space left over would leave a wide gap under the band on tall phones. */
+.account-entry__column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+  padding: var(--space-12) var(--page-gutter) var(--space-16);
+  text-align: center;
+}
+
+.account-entry__title {
+  max-width: 14em;
+  margin: 0;
+  font-size: var(--text-h2);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-h2);
+  text-wrap: balance;
+}
+
+.account-entry__lede {
+  max-width: 28rem;
+  margin: var(--space-3) 0 0;
+  color: var(--c-dim);
+  font-size: var(--text-md);
+  line-height: var(--leading-body);
+  text-wrap: balance;
+}
+
+.account-entry__actions {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 22rem;
+  margin-block-start: var(--space-10);
+}
+
+/* Taller than the app's compact controls: this screen has room, and the two
+   choices are the whole point of it. */
+.account-entry__actions > * {
+  min-height: 2.75rem;
+  font-size: var(--text-control);
+}
+
+/* The two choices use the light end of the palette. Astryx marks hover with a
+   faint white wash that does not show on these fills, so it is replaced by a
+   real step in the ramp. The focus ring is left to the shared theme. */
+.account-entry__primary,
+.account-entry__secondary {
+  background-image: none;
+  transition-property: background-color, border-color, color;
+}
+
+.account-entry__primary:hover {
+  background-color: var(--c-soft);
+}
+
+.account-entry__secondary {
+  border: var(--hairline) solid var(--c-line-strong);
+  background-color: transparent;
+  color: var(--c-text);
+}
+
+.account-entry__secondary:hover {
+  border-color: var(--c-muted);
+  background-color: var(--c-surface);
+}
+
+.account-entry__alt {
+  margin: var(--space-6) 0 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+
+/* --- The photo ------------------------------------------------------------- */
+
+/* Narrow screens: a short band above the column, as wide as the column. */
+.account-entry__photo {
+  position: relative;
+  order: -1;
+  height: clamp(8rem, 30svh, 16rem);
+  margin: var(--space-5) var(--page-gutter) 0;
+}
+
+.account-entry__photo picture {
+  display: contents;
+}
+
+.account-entry__img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 50rem;
+  max-height: 62.5rem;
+  margin: auto;
+  border: var(--hairline) solid var(--c-line-strong);
+  background: var(--c-surface);
+  object-fit: cover;
+  /* The band shows the line where the surf meets the rock. */
+  object-position: 50% 58%;
+}
+
+/* --- Wide screens: two halves ---------------------------------------------- */
+
+@media (min-width: 56.25rem) {
+  .account-entry {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  /* The column sits on the surface tone, with a hairline divider toward the
+     photo. Hover on the secondary choice steps one tone up from the surface. */
+  .account-entry__column {
+    justify-content: center;
+    padding: var(--space-16) var(--page-gutter);
+    border-inline-end: var(--hairline) solid var(--c-line);
+    background-color: var(--c-surface);
+  }
+
+  .account-entry__secondary:hover {
+    border-color: var(--c-muted);
+    background-color: var(--c-line);
+  }
+
+  .account-entry__photo {
+    order: 0;
+    height: auto;
+    min-height: 26rem;
+    margin: 0;
+  }
+
+  /* Centred in its half, inset on every side so it never touches the divider,
+     and never wider than the photo's own 4:5, so it always stands as a
+     portrait. Where the half is too narrow for 4:5 the box gets narrower still
+     and the sides of the photo are cropped. */
+  .account-entry__img {
+    inset: var(--account-photo-inset);
+    width: auto;
+    height: calc(100% - 2 * var(--account-photo-inset));
+    max-width: min(calc(100% - 2 * var(--account-photo-inset)), 50rem);
+    aspect-ratio: 4 / 5;
+    object-position: 50% 50%;
+  }
+}
+
+/* Large windows: a little more air around the photo. */
+@media (min-width: 80rem) and (min-height: 50rem) {
+  .account-entry {
+    --account-photo-inset: var(--space-10);
+  }
+}
+
+/* --- Short windows: less air, so the column fits without scrolling -------- */
+
+@media (min-width: 56.25rem) and (max-height: 47.5rem) {
+  .account-entry {
+    --account-photo-inset: var(--space-6);
+  }
+
+  .account-entry__column {
+    padding-block: var(--space-10);
+  }
+
+  .account-entry__actions {
+    margin-block-start: var(--space-8);
+  }
+}
+
+/* --- Phones: less air between the parts ------------------------------------ */
+
+@media (max-width: 34.99rem) {
+  .account-entry__column {
+    padding-block: var(--space-10) var(--space-12);
+  }
+
+  .account-entry__actions {
+    margin-block-start: var(--space-8);
+  }
+}

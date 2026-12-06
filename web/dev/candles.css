@@ -1,0 +1,78 @@
+/* Development page for the candle chart. Not built. */
+@import url("../src/styles/tokens.css");
+@import url("../src/landing/candles/candles.css");
+
+body {
+  margin: 0;
+  background: var(--c-ground);
+  color: var(--c-dim);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+}
+
+/* The page's column: 75rem wide at most, with the page gutter. */
+.column {
+  max-width: calc(var(--page-max) + 2 * var(--page-gutter));
+  margin: 0 auto;
+  padding: var(--space-24) var(--page-gutter) 0;
+}
+
+.trading__title {
+  margin: 0 0 var(--space-12);
+  color: var(--c-text);
+  font-size: var(--text-h2);
+  font-weight: var(--weight-regular);
+  letter-spacing: var(--tracking-h2);
+  line-height: var(--leading-heading);
+  text-align: center;
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1);
+  margin: var(--space-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.preset {
+  display: grid;
+  place-items: center;
+  width: var(--space-10);
+  height: var(--space-8);
+  padding: 0;
+  border: var(--hairline) solid transparent;
+  background: none;
+  cursor: pointer;
+}
+
+.preset[aria-pressed="true"] {
+  border-color: var(--c-line-strong);
+}
+
+.preset__chip {
+  display: flex;
+  width: var(--space-6);
+  height: var(--space-3);
+}
+
+.preset__chip::before,
+.preset__chip::after {
+  content: "";
+  flex: 1;
+}
+
+.preset__chip::before {
+  background: var(--chip-up);
+}
+
+.preset__chip::after {
+  background: var(--chip-down);
+}
+
+/* Room to scroll the chart off screen, to check that the socket closes. */
+.after {
+  height: 200vh;
+}

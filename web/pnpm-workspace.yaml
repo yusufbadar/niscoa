@@ -1,0 +1,14 @@
+# pnpm 12 does not run dependency install scripts unless the package is listed
+# here, and fails the install (ERR_PNPM_IGNORED_BUILDS) for unlisted ones.
+#   true  = the script is needed and may run
+#   false = the script is known and deliberately skipped
+allowBuilds:
+  # Bundler binary check. Listed so a transitive esbuild can never stall the install.
+  esbuild: true
+  # Both postinstalls only print an "astryx init" nudge. Not needed.
+  '@astryxdesign/core': false
+  '@astryxdesign/cli': false
+  # Pulled in by vgpu for running WebGPU under Node (Dawn bindings). The browser
+  # build never imports them, so their postinstalls are skipped.
+  '@vgpu/adapter-node': false
+  webgpu: false

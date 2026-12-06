@@ -1,0 +1,115 @@
+{
+  "hallmark": "2.0.0",
+  "version": "landing v3 (page pass v5, part A)",
+  "stage": "page: header, grain hero, How it works browser frames, a Threads divider above the security plate, wallet tiles, framed candle chart, open source plate, footer on the surface colour",
+  "stamp": {
+    "theme": "custom",
+    "genre": "modern-minimal",
+    "job": "sign up",
+    "axes": "dark/grotesk-sans/neutral",
+    "posture": "restrained"
+  },
+  "brief": "/private/tmp/claude-501/s/100554735990/scratchpad/design-refs/LANDING-BRIEF-V3.md (binding, section 0 first), with the owner's own words winning over it",
+  "idea": "A black page where one object made of grains says what Niscoa is, then each section states one fact plainly, on tiles and light plates from the brand ramp.",
+  "vibe": "black ground, fine grain, centred type, raised tiles, two light plates",
+  "signature": "The grain object that gathers and drifts into the next picture, the live candles that recolour, and the wordmark drawn in shapes at the end of the page.",
+  "replaces": "The v2 direction (Threads under the hero copy, LetterGlitch, Dither, line drawings), the stopped v3 build's ASCII figures and the v4 step tiles with glyphs. The owner rejected the ASCII drawings (brief 0.D), so ascii.ts, its pre blocks and its CSS are gone. Brief 0.H replaced the tiles with browser frames. Threads returns as one quiet divider below the hero (brief 0.I.2, option c) and as a horizon through the hero object (option a), never over the words or buttons.",
+  "picks": {
+    "Look": "ground #050508. Surfaces #14151b with a #2c3038 edge for the step frames, the security facts, the wallet tiles, the chart frame and the footer. Hover one step lighter: #2c3038 fill, #4b4b4f edge. Two light plates (#f3f3f3, ink #050505, secondary #4b4b4f, inner rules #b9b9bb): the security figure and the open source block, at least 1405px apart, so no view at 360x740 to 2560x1440 holds both. Headings #f5f5f7, ledes #d0d0d2, secondary text #b9b9bb, #707684 only for marks, drawings and text of 24px and larger. No accent hue. The one exception is the three chain logos on the wallet tiles, in their own colours (brief 0.L.4). Albert Sans for text, JetBrains Mono for chart numbers and addresses, Space Grotesk for the wordmark. Radius 0.",
+    "Chrome": "nav: symbol and wordmark left, How it works, Security, Wallets, Trading, Docs, then GitHub (icon button below 53rem) and Create account filled. Below 48rem the header keeps only the two actions and phones reach the sections through the footer links, with no script menu. footer: on the surface colour under one line edge, ShapeWaves spelling Niscoa, one row of links, the status line (its one place on the page). The header, button and footer rules live in src/landing/chrome.css, which the docs pages import too, so the two headers cannot drift. A 1px sweep from 320 to 1279 finds no overrun on the landing page or the docs.",
+    "Hero": "the grain piece (owned by the hero team), the h1 Quantum Cryptography (one line from 437px wide, two lines of one word each below, about 9 percent smaller than before: 36px to 65.6px), Create account and View on GitHub. A horizon of Threads runs straight across the stage through the object (part B of the page job, brief 0.I.2 option a).",
+    "Sections": "How it works (three browser frames, dark chrome on the dark page, the address bar showing the real app route, each step's heading a link stretched over the step), One post-quantum signature, one classical (a quiet Threads strand in the gap above it, then a plate no wider than 44rem with ML-DSA-87 and Ed25519, then three one-line facts as stacked surface cells of the same width), Wallets you can link (three chain tiles, each with its chain's colour logo as a 32px coin beside the name: Ethereum's white diamond on #627eea, Solana's purple to green bars on a dark disc with a #4b4b4f edge, Bitcoin's white B on #f7931a), Paper trading (the live candle chart in a surface frame, the colour swatches), Open source (a plate no wider than 40rem with the GitHub button in ink and the protocol link).",
+    "Imagery": "No photographs or raster images on the landing page (the account screen photo is the one exception, brief 0.A). No ASCII drawings. Three drawn miniatures of the app in HTML, CSS and inline SVG inside the browser frames (/app/wallet/create, /app/port, /app/trade), aria-hidden and inert, still. A horizon of Threads through the hero object and one strand above the security heading. The docs index has one FluxLines tile.",
+    "Anchors": "Header and footer links land the section heading 40px under the sticky header (scroll-padding-top: header + 40px, sections pull their top padding back with a negative scroll-margin-top). Measured by clicking the links: 39.5 to 40.4px at 360x740, 390x844, 768x1024, 1024x768, 1280x720, 1440x900, 1920x1080 and 2560x1440."
+  },
+  "canvases": {
+    "hero": "owned by the hero team (src/landing/hero). It writes its stage on .hero__stage as custom properties (--hero-cx, --hero-cy, --hero-unit-px, --hero-radius, --hero-stage-top, --hero-stage-bottom), on start and on every resize.",
+    "threads-horizon": "hero, inside .hero__stage over the opaque grain canvas with mix-blend-mode lighten. Full width, centred on --hero-cy, 2 x min(1.7 box radii, room to the stage top, room to the stage bottom) tall, so it stays inside the clear zone. One Threads island draws the left half, tight at the page edge, and -webkit-box-reflect mirrors it, so the bundle is tight at both edges and opens around the object. Only from 48rem (data-island-media) and only where CSS.supports(-webkit-box-reflect, right) holds (main.ts removes it elsewhere, no two-canvas fallback). Props: color #f5f5f7, accentColor #b9b9bb, lineCount 28, amplitude 0.8, distance 0.025, waves 0.8, speed 0.22, split 0.2, fray 0.45, angle 0, taper 0.75, brightness 1.3, parting 0, no mouse, fade 0.3, opacity 0.68, seed 0, lineWidthPx 1.6, blurPx 1.8. Masks: both ends fade over 16 percent, and a radial thins the threads to 30 percent from 0.55 to 1.25 box radii around the object. aria-hidden, no pointer events, a still frame with reduced motion, paused off screen and in hidden tabs.",
+    "candles": "trading section, in a surface frame. Graphite default: up #f5f5f7 solid, down #707684, wicks #b9b9bb, grid #2c3038, labels #b9b9bb. Sample series with the caption Sample data when Bitfinex fails.",
+    "shape-waves": "footer, the container width, 9rem to 20rem tall, at every width (brief 0.L). Restored to the box of shapes the owner liked: the field of mixed shapes fills the box and \"Niscoa\" (Space Grotesk 500, textSize 0.62) is cut out of it. Props: shapes mixed, cellSize 5 (smallCellSize 3 below 48rem, so the letters stay legible in the short phone box), dotSize 0.75, color #707684, hoverColor #f5f5f7, backgroundColor #14151b to match the footer surface, speed 0, contrast 1.1, brightness 0.3, fade 0.45, glow 0.2, splashRadius 40, splashStrength 0.4, intro on over 1.4 s. The intro plays where it is seen: islands/shape-waves.tsx keeps the canvas hidden and the intro off until a third of the box is in view, then plays it once per page load (owner, 2026-12-06: \"Only once\"). Then the shapes hold still and stir under the pointer. The owner allowed it beside the live chart (brief 0.L.2). Both sides melt into the footer (a mask on the island root, 12 percent from 48rem, 5 percent below). aria-hidden, the canvas takes no pointer events, a still finished field with reduced motion, no frames off screen or in hidden tabs. Measured on the real GPU (Apple A18 Pro, Metal): a steady 60 fps with no long tasks during the intro and a pointer stir at 390x844@3, also with the CPU slowed 4x, and at 1440x900@2. The 53 kB (gzip) chunk loads only when the footer is a screen away. Fallback without WebGPU: the wordmark in Space Grotesk in #707684 (4.1:1 on the surface, large text).",
+    "threads-divider": "security section, in the top gap: the content column wide, centred in the gap, min(72px, gap - 48px) tall. One Threads island draws the right half, tight at its left end, and -webkit-box-reflect mirrors it, so the strand is tight in the middle. Where boxes cannot be reflected, main.ts adds a mirrored second island with seed 3. Props: color #f5f5f7, accentColor #707684, lineCount 24, amplitude 1.6, distance 0.02, waves 0.8, speed 0.16, split 0.18, fray 0.5, angle 0, taper 0.55, brightness 1.5, parting 0, no mouse, fade 0, opacity 0.65, seed 0. The wrapper turns lineWidthPx 0.65 and blurPx 0.4 into thickness and softness for the measured box and pixel ratio, again on every resize. Masks: both ends fade over 22 percent, top and bottom over 30 percent. aria-hidden, no pointer events, a still frame with reduced motion, paused off screen and in hidden tabs. No 'under' band.",
+    "flux-lines (docs index)": "one 16rem x 14rem tile beside the docs index heading, from 64rem only (display none below, so phones load nothing), on #14151b with a 1px #2c3038 edge, box reserved in CSS, contain strict, aria-hidden, no pointer events. Props: colors #4b4b4f, #b9b9bb, #f5f5f7, #d0d0d2, #4b4b4f, speed 0.12, scale 3, turbulence 0.8, shimmer 0.5, glow 1.6, sharpness 3.5, rimWidth 0.2, lineWidth 1, flowDirection down, opacity 0.5, no mouse, no click swirl, a still frame with reduced motion, pixel ratio capped at 2. The heading does not move or wrap differently."
+  },
+  "exceptions": [
+    {
+      "rule": "Hallmark layout advice against centred heroes and centred sections, and gate 77 (thin section)",
+      "decision": "kept centred",
+      "why": "The owner asked for a centred page in their own words. The thin-section reflex was answered by widening the steps, the LetterGlitch panel, the facts and the terminal drawing to the full container instead of moving text off centre. Fix round 1 (2026-12-06) narrowed the security plate to 44rem and the open source plate to 40rem after review found them the largest light areas on the page (brief 0.C.2: a calm light object). Gate 77 is waived for those two sections in landing.css."
+    },
+    {
+      "rule": "gate 3 (three equal icon-over-heading tiles) and gate 8 (hero, three features, CTA, footer)",
+      "decision": "dismissed in landing.css",
+      "why": "Brief 0.H asks for one browser frame per step, three steps in a row, each a link to its step. They are a sequence from account to trade, not a feature grid. The three chain tiles are a lookup list by chain. Gate 3 is waived in how.css and dismissed in landing.css."
+    },
+    {
+      "rule": "setAside: 'a dark footer under a huge wordmark'",
+      "decision": "kept",
+      "why": "The owner asked for ShapeWaves spelling Niscoa at the bottom of the page."
+    },
+    {
+      "rule": "gate 23 and the accent token",
+      "decision": "no accent",
+      "why": "Monochrome by the owner's palette. Focus ring, selection and caret use the text colour."
+    },
+    {
+      "rule": "owner override 2026-12-06 (brief 0.D): no ASCII drawings",
+      "decision": "applied",
+      "why": "The owner wrote that he does not like the ASCII art. The three figures, their decode script and CSS are removed. Nothing on the site is drawn from text characters. Brief 0.H later replaced the glyph tiles with drawn browser frames."
+    },
+    {
+      "rule": "owner override 2026-12-06 (brief 0.C): use the lighter palette on the dark ground",
+      "decision": "applied",
+      "why": "Applied again with brief 0.I.7 in page pass v5. Step frames, facts, tiles, the chart frame and the footer on #14151b. Two #f3f3f3 plates (security figure, open source block), one per section and never two in one view. Mid tones in the drawings (frames, candles, the threads' #707684 accent, the wordmark dots #b9b9bb) and light highlights (#f5f5f7). Every section below the hero has a filled element in a middle or light tone. Text per 0.C.4, lowest ratio 6.75:1."
+    },
+    {
+      "rule": "owner override 2026-12-06 (brief 0.E): the calmer, smaller hero",
+      "decision": "recorded",
+      "why": "Smaller objects, a thin spray, no grain within 24px of text, clock-driven motion at the display rate. Built by the hero team, not in this pass."
+    },
+    {
+      "rule": "owner override 2026-12-05 (brief 0.B): no unnecessary words",
+      "decision": "applied",
+      "why": "One short heading and at most one short sentence per section, a few words per list item, the status line once in the footer."
+    },
+    {
+      "rule": "craft.md: one ambient loop per page",
+      "decision": "one moving thing in view besides the hero",
+      "why": "Brief 0.I.5: at most one moving thing in view at a time besides the hero. Below the hero only the Threads divider and the live candle chart move on their own, and they never share a view at the eight tested sizes: the gap between them is always taller than the view under the header (1231px against 968px at 768x1024, 1449px against 1384px at 2560x1440). The footer wordmark holds still (no intro) and stirs only under the pointer. Every piece runs only on screen, stops in hidden tabs and draws a still frame under reduced motion. An island that becomes ready off screen shows at once, without the 600ms fade. Owner override 2026-12-06 (brief 0.L.2): the footer wordmark plays its intro again and may move while the chart is in view."
+    },
+    {
+      "rule": "gate 59 (smallest gap between sections)",
+      "decision": "waived in landing.css",
+      "why": "The 43px at 1440 runs from the last step frame to the top edge of the Threads canvas, which sits faded in the middle of the 158px gap above the security heading. The words of the two sections stay 158px apart. That is now 4 waivers (3, 59, 77, 80), past the lint's note threshold of 3."
+    },
+    {
+      "rule": "owner override 2026-12-06 (brief 0.L): footer animation back, colour chain logos",
+      "decision": "applied",
+      "why": "The owner asked for the animated box of shapes in the footer again and for colour logos on the Ethereum, Solana and Bitcoin tiles. The wordmark runs at every width with its intro, played in view. The chain colours are tokens (--c-chain-*) used only by those three marks."
+    }
+  ],
+  "copy": {
+    "h1": "Quantum Cryptography",
+    "actions": [
+      "Create account -> /app/wallet/create",
+      "View on GitHub -> REPO_URL, new tab"
+    ],
+    "sections": {
+      "how": "How it works / A crypto account where every transaction has two signatures. / Create an account: Keys stay on your device. / Link your wallets: Sign a message to prove each one. / Practise trading: Paper money, live prices.",
+      "security": "One post-quantum signature, one classical / Both must be valid. / ML-DSA-87: NIST post-quantum standard / Ed25519 / Encrypted keys, 24-word recovery phrase / Offline recovery key / Never asks for another wallet’s seed phrase",
+      "wallets": "Wallets you can link / Linking signs a message and never moves funds. (list from wallet-support.md section 6)",
+      "trading": "Paper trading / Simulated fills on live Bitfinex prices.",
+      "source": "Open source / Apache 2.0, with trading engines written in Rust. / View on GitHub / Read the protocol"
+    },
+    "status": "Devnet preview. Test assets only. Not audited.",
+    "rejected": [
+      "Post-quantum currency with an open Rust terminal (owner: corny)",
+      "Accounts designed to survive a quantum computer; keys stay on your device. (owner: semicolon, corny)",
+      "Quantum-safe accounts for your crypto (brief starting point: 'safe' reads as a promise, and 'your crypto' suggests coins can be moved in, which linking does not do)"
+    ]
+  },
+  "sweep": {
+    "static": "0 FAIL, 0 WARN on 2026-12-06 (page pass v5 part A) after lifting the mask colour into --mask-solid.",
+    "render": "0 FAIL, 0 WARN, 4 WAIVED (3, 59, 77, 80), 2 DISMISSED (3), 3 NOTE (4 waivers) against http://127.0.0.1:5180/ on 2026-12-06.",
+    "contrast": "56 text elements below the hero measured against the first opaque background behind them: lowest 6.75:1 (#b9b9bb on the #2c3038 hover fill). Plate text 18.37:1 and 7.83:1."
+  }
+}

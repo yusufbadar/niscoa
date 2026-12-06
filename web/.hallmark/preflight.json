@@ -1,0 +1,44 @@
+{
+  "scanned": "2026-12-05",
+  "hallmark": "2.0.0",
+  "route": "custom",
+  "stamp": { "theme": "custom", "genre": "modern-minimal", "job": "sign up" },
+  "signals": {
+    "designMd": "none at the repository root or in web/",
+    "brandSpec": "none; brand values were supplied by the owner (brand-truth.md: proceed only on supplied or user-confirmed values), nothing was fetched or recalled",
+    "inspoMcp": "none",
+    "togetherApiKey": "not used"
+  },
+  "findings": {
+    "fonts": "Albert Sans Variable 400 to 500 for all text and headings, JetBrains Mono Variable for addresses, hashes and code only, Space Grotesk Medium at -0.02em for the wordmark only (web/package.json L24-L26; web/src/styles/tokens.css L31-L66 @font-face, L108-L110 families, L73-L88 metric-matched fallbacks). All three are OFL-1.1 and bundled by Vite. theme.mjs check --face \"Albert Sans\": clear, no catalog theme sets its display in it.",
+    "palette": "One fixed dark theme, monochrome, no accent hue: ground #050508, surface #14151b, line #2c3038, strong line #4b4b4f, muted #707684, dim #b9b9bb, soft #d0d0d2, text #f5f5f7 (web/src/styles/tokens.css L98-L105). In OKLCH: ground 11.7% 0.009 285, text 97.1% 0.003 286. Measured contrast on the ground: text 18.69, soft 13.22, dim 10.39, muted 4.47, strong line 2.34. theme.mjs check --axes dark/grotesk-sans/neutral: clear.",
+    "logo": "Symbol: two quarter-circle quadrants in an 80 unit box, paths M0 80V20A60 60 0 0 1 60 80Z and M80 0V40A40 40 0 0 1 40 0Z (niscoa-logo-kit/symbol/niscoa-symbol-white.svg), inlined with fill=currentColor. Wordmark: Space Grotesk Medium, tracking -2% (niscoa-logo-kit/README.txt L2).",
+    "motion": "No motion library. Tokens --dur-1 120ms, --dur-2 220ms, --dur-3 420ms, --ease-out cubic-bezier(0.2, 0.8, 0.2, 1) (web/src/styles/tokens.css L169-L172).",
+    "spacing": "4px base scale, --space-1 (4px) to --space-48 (192px) (web/src/styles/tokens.css L147-L162). Radius 0, 1px hairlines (L165-L166). Page frame 75rem with a clamp(1.25rem, 5vw, 4rem) gutter, 56px header (L181-L183).",
+    "framework": "Vite 8.4.1 multi-page project (web/package.json L43; web/vite.config.ts). The landing page is static HTML with plain CSS and TypeScript: web/index.html links ./src/landing/landing.css and loads ./src/landing/main.ts. The build fails if the landing page pulls in React, Astryx or app code. Render checks go through the dev server (--url).",
+    "product": "The React app under /app/ (terminal, wallet, port, explorer) is still a scaffold, so nothing is captured for the hero. The hero shows the lattice field instead; a later section captures the terminal once it runs.",
+    "facts": "Only docs/PROTOCOL.md and docs/ARCHITECTURE.md are sources. Status: devnet draft, unaudited, one sequencer, test assets with no value (PROTOCOL.md L3, ARCHITECTURE.md section 7). Licence: Apache-2.0 (web/package.json L6). Repository: https://github.com/yusufbadar/niscoa (web/site.config.ts L8).",
+    "tokenNames": "The project names its tokens --c-*, --font-sans, --font-mono, --font-wordmark, --space-N, --text-*, --dur-N. Hallmark's roles are mapped onto those names (export-formats.md); no parallel --color-* set is added because the app's component library owns that prefix (web/src/styles/tokens.css L7-L11)."
+  },
+  "preserve": [
+    "palette (the eight supplied colours, unchanged)",
+    "faces and their roles",
+    "symbol and wordmark",
+    "spacing scale, radius 0, hairlines",
+    "motion tokens",
+    "token names and the one-file token rule (src/styles/tokens.css)",
+    "static landing page with no framework",
+    "one dark theme, no light or dark switch"
+  ],
+  "introduce": [
+    "the custom direction (idea, vibe, signature) and its stamp in src/landing/landing.css",
+    "the nav and the hero",
+    "the lattice field (src/landing/lattice.ts)",
+    "landing-only size tokens declared at :root in landing.css",
+    "the gates and the hero-first sweep"
+  ],
+  "absent": [
+    "user counts, audits, partners, testimonials, performance figures: none exist, so none are shown",
+    "a product capture for the hero: the app is not built yet"
+  ]
+}

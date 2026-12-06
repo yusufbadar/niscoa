@@ -1,0 +1,1123 @@
+/*
+ * Docs pages (/docs/). The header, footer, buttons and tokens come from the
+ * page chrome the landing page uses too (src/landing/chrome.css), so both
+ * look the same and none of the landing sections ship here. This file adds
+ * the reading layout: documents on the left, the text in the middle, the
+ * page's headings on the right at 80rem and wider. Pages read fully with
+ * JavaScript off. Document pages load one small optional script (enhance.ts).
+ */
+@import url("../landing/chrome.css");
+/* The island placeholder rules, for the FluxLines tile on the index. */
+@import url("../landing/islands.css");
+
+:root {
+  --docs-measure: 46rem;
+  --docs-rail: 12rem;
+  --docs-gap: 2.5rem;
+  --docs-text: 1.0625rem;      /* 17 */
+  --docs-leading: 1.75;
+  --docs-sticky-top: calc(var(--header-height) + var(--space-8));
+  /* Anchor jumps land below the sticky header with room above (brief I.3). */
+  --docs-anchor-gap: calc(var(--header-height) + var(--space-10));
+}
+
+html {
+  scroll-padding-top: var(--docs-anchor-gap);
+}
+
+/* The header has its hairline from the start: the page is a document. */
+.docs-header {
+  border-block-end-color: var(--c-line);
+}
+
+.site-nav__link[aria-current="page"] {
+  color: var(--c-text);
+}
+
+/* --- Layout -------------------------------------------------------------- */
+
+/* The body is at least one screen tall (chrome.css). The layout takes the
+   room the content leaves, so the footer meets the bottom edge on tall
+   screens. */
+.docs-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.docs-layout {
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  align-items: start;
+  row-gap: var(--space-8);
+  padding-block: var(--space-8) var(--space-24);
+}
+
+.docs-main {
+  min-width: 0;
+}
+
+.docs-article,
+.docs-index {
+  max-width: var(--docs-measure);
+}
+
+/* --- Documents list -------------------------------------------------------- */
+
+.docs-nav {
+  display: none;
+}
+
+.docs-nav__list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border-inline-start: var(--hairline) solid var(--c-line);
+  list-style: none;
+}
+
+/* One calm rule down the list. The current item draws its own lighter rule
+   over it. */
+.docs-nav__link {
+  display: block;
+  margin-inline-start: calc(-1 * var(--hairline));
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: var(--hairline) solid transparent;
+  color: var(--c-dim);
+  font-size: var(--text-sm);
+  line-height: var(--leading-dense);
+  text-decoration: none;
+  transition:
+    color var(--dur-1) var(--ease-out),
+    background-color var(--dur-1) var(--ease-out),
+    border-color var(--dur-1) var(--ease-out);
+}
+
+.docs-nav__link:hover {
+  border-inline-start-color: var(--c-muted);
+  color: var(--c-text);
+}
+
+.docs-nav__link[aria-current="page"] {
+  border-inline-start-color: var(--c-soft);
+  background: var(--c-surface);
+  color: var(--c-text);
+}
+
+/* Phones and tablets: the same list behind a disclosure. */
+.docs-menu {
+  border: var(--hairline) solid var(--c-line);
+  background: var(--c-surface);
+}
+
+.docs-menu__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--control-height);
+  padding-inline: var(--space-4);
+  color: var(--c-text);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  list-style: none;
+}
+
+.docs-menu__summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A small chevron drawn with two borders. */
+.docs-menu__summary::after,
+.docs-toc-inline > summary::after {
+  content: "";
+  flex: none;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  margin-inline-start: var(--space-3);
+  border-inline-end: 1.5px solid var(--c-dim);
+  border-block-end: 1.5px solid var(--c-dim);
+  transform: translateY(-25%) rotate(45deg);
+}
+
+.docs-menu[open] > .docs-menu__summary::after,
+.docs-toc-inline[open] > summary::after {
+  transform: translateY(25%) rotate(-135deg);
+}
+
+.docs-menu__current {
+  margin-inline-start: auto;
+  color: var(--c-dim);
+}
+
+.docs-menu__nav {
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  border-block-start: var(--hairline) solid var(--c-line);
+}
+
+/* --- On this page ---------------------------------------------------------- */
+
+.docs-toc {
+  display: none;
+}
+
+.docs-toc__title {
+  margin: 0 0 var(--space-3);
+  color: var(--c-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.docs-toc__list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.docs-toc__list a {
+  display: block;
+  padding-block: var(--space-1);
+  color: var(--c-dim);
+  font-size: var(--text-xs);
+  line-height: var(--leading-dense);
+  text-decoration: none;
+  text-decoration-thickness: var(--hairline);
+  text-underline-offset: 0.25em;
+}
+
+.docs-toc__list a:hover {
+  color: var(--c-text);
+  text-decoration-line: underline;
+}
+
+.docs-toc__item--3 {
+  padding-inline-start: var(--space-3);
+}
+
+.docs-toc__item--2 a {
+  color: var(--c-soft);
+}
+
+/* The section being read (set by enhance.ts while the rail shows). */
+.docs-toc__list a[aria-current="location"] {
+  margin-inline-start: calc(-1 * var(--space-3));
+  padding-inline-start: calc(var(--space-3) - var(--hairline));
+  border-inline-start: var(--hairline) solid var(--c-soft);
+  color: var(--c-text);
+}
+
+/* The header link to the page's contents, below 80rem. Where the header has
+   no room for the word (narrow phones, and just after the text links join
+   at 48rem) only the icon shows. Its aria-label names it. */
+.docs-header__contents {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 2rem;
+  min-height: var(--control-height-small, 2.25rem);
+  padding-inline: var(--space-1);
+  color: var(--c-dim);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--dur-1) var(--ease-out);
+}
+
+.docs-header__contents:hover {
+  color: var(--c-text);
+}
+
+.docs-header__contents-icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+@media (max-width: 26.99rem), (min-width: 48rem) and (max-width: 63.99rem) {
+  .docs-header__contents-text {
+    display: none;
+  }
+}
+
+/* With the Contents link beside it, the GitHub button stays an icon up to
+   64rem on the docs pages (53rem on the landing page). */
+@media (min-width: 52rem) and (max-width: 63.99rem) {
+  .docs-header .button--github {
+    padding-inline: 0;
+  }
+
+  .docs-header .button--github .button__text {
+    display: none;
+  }
+}
+
+/* From 48rem to 52rem the five text links, the Contents icon and both
+   buttons share the row, so its gaps are a step tighter there. */
+@media (min-width: 48rem) and (max-width: 51.99rem) {
+  .docs-header--contents .site-header__inner {
+    gap: var(--space-6);
+  }
+
+  .docs-header--contents .site-nav {
+    gap: var(--space-4);
+  }
+}
+
+/* Below 23rem there is no room for both icons. GitHub stays in the footer. */
+@media (max-width: 22.99rem) {
+  .docs-header--contents .button--github {
+    display: none;
+  }
+}
+
+/* The narrowest phones: a smaller gap keeps the buttons inside the margin. */
+@media (max-width: 21.99rem) {
+  .docs-header .site-header__inner {
+    gap: var(--space-2);
+  }
+}
+
+/* Below 80rem the headings sit in a disclosure above the text, in the same
+   box as the Documents menu. */
+.docs-toc-inline {
+  margin-block-end: var(--space-10);
+  border: var(--hairline) solid var(--c-line);
+  background: var(--c-surface);
+}
+
+.docs-toc-inline > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--control-height);
+  padding-inline: var(--space-4);
+  color: var(--c-text);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  list-style: none;
+}
+
+.docs-toc-inline > summary::-webkit-details-marker {
+  display: none;
+}
+
+.docs-toc-inline nav {
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  border-block-start: var(--hairline) solid var(--c-line);
+}
+
+/* --- Page head --------------------------------------------------------------- */
+
+.docs-page-head {
+  margin-block-end: var(--space-10);
+}
+
+.docs-title {
+  margin: 0;
+  color: var(--c-text);
+  font-size: var(--section-title-size);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-h2);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+/* The page label ("Design. Not built."): a small light plate. */
+.docs-label {
+  display: inline-block;
+  margin: 0 0 var(--space-4);
+  padding: var(--space-1) var(--space-2);
+  background: var(--c-plate);
+  color: var(--c-ink);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-dense);
+}
+
+/* --- Index ----------------------------------------------------------------- */
+
+.docs-index__head {
+  margin-block-end: var(--space-12);
+}
+
+/* The FluxLines tile (template.ts, index-visual.ts): a raised panel like the
+   cards under it, 16rem by 14rem, from 64rem and only with scripting on.
+   Its box is in the grid before anything mounts, so nothing moves when the
+   lines arrive. The title sits on the panel's bottom edge, so the two read
+   as one header band, and keeps its one line. The panel never takes the
+   pointer. If the lines cannot start (no WebGL2, an error), the island
+   settles as fallback: the panel goes and the header is the title alone.
+   Only that path moves the layout. */
+.docs-index__visual {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  html.js .docs-index__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 16rem;
+    align-items: end;
+    column-gap: var(--space-8);
+  }
+
+  /* The title's baseline on the panel's bottom edge, where supported. */
+  @supports (align-items: last baseline) {
+    html.js .docs-index__head {
+      align-items: last baseline;
+    }
+  }
+
+  html.js .docs-index__visual {
+    display: block;
+    height: 14rem;
+    border: var(--hairline) solid var(--c-line);
+    background: var(--c-surface);
+    contain: strict;
+    pointer-events: none;
+  }
+
+  .docs-index__visual .island__root {
+    pointer-events: none;
+  }
+
+  html.js .docs-index__visual[data-island="fallback"] {
+    display: none;
+  }
+
+  html.js .docs-index__head:has(> .docs-index__visual[data-island="fallback"]) {
+    display: block;
+  }
+}
+
+.docs-cards {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.docs-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  height: 100%;
+  padding: var(--space-5) var(--space-6);
+  border: var(--hairline) solid var(--c-line);
+  background: var(--c-surface);
+  color: var(--c-text);
+  text-decoration: none;
+  transition:
+    background-color var(--dur-1) var(--ease-out),
+    border-color var(--dur-1) var(--ease-out);
+}
+
+.docs-card:hover {
+  border-color: var(--c-line-strong);
+  background: var(--c-line);
+}
+
+.docs-card__name {
+  font-size: var(--text-xl);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-h3);
+}
+
+.docs-card__summary {
+  color: var(--c-dim);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+
+.docs-card__label {
+  justify-self: start;
+  padding: var(--space-1) var(--space-2);
+  border: var(--hairline) solid var(--c-line-strong);
+  color: var(--c-soft);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-dense);
+}
+
+/* --- Prose ------------------------------------------------------------------ */
+
+.docs-prose {
+  color: var(--c-soft);
+  font-size: var(--text-md);
+  line-height: var(--docs-leading);
+  overflow-wrap: break-word;
+}
+
+.docs-prose > :first-child {
+  margin-block-start: 0;
+}
+
+.docs-prose p,
+.docs-prose ul,
+.docs-prose ol,
+.docs-prose blockquote,
+.docs-prose .docs-table,
+.docs-prose .docs-code {
+  margin-block: 0 var(--space-5);
+}
+
+.docs-prose ul,
+.docs-prose ol {
+  padding-inline-start: var(--space-6);
+}
+
+.docs-prose li + li {
+  margin-block-start: var(--space-2);
+}
+
+.docs-prose li > ul,
+.docs-prose li > ol {
+  margin-block: var(--space-2) 0;
+}
+
+.docs-prose li::marker {
+  color: var(--c-muted);
+}
+
+.docs-prose h2,
+.docs-prose h3,
+.docs-prose h4,
+.docs-prose h5,
+.docs-prose h6 {
+  color: var(--c-text);
+  font-weight: var(--weight-regular);
+  text-wrap: balance;
+}
+
+/* Three sizes at one weight, all in the heading colour, against 17px body
+   text in --c-soft: h2 28px, h3 22px, h4 18px. */
+.docs-prose h2 {
+  margin: var(--space-16) 0 var(--space-4);
+  padding-block-start: var(--space-8);
+  border-block-start: var(--hairline) solid var(--c-line);
+  font-size: 1.75rem;
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-h3);
+}
+
+.docs-prose > h2:first-child {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+.docs-prose h3 {
+  margin: var(--space-12) 0 var(--space-4);
+  font-size: 1.375rem;
+  line-height: var(--leading-heading);
+}
+
+.docs-prose h4 {
+  margin: var(--space-8) 0 var(--space-3);
+  font-size: 1.125rem;
+  line-height: var(--leading-heading);
+}
+
+.docs-prose h5,
+.docs-prose h6 {
+  margin: var(--space-8) 0 var(--space-3);
+  font-size: var(--docs-text);
+  line-height: var(--leading-heading);
+}
+
+/* A heading is a link to itself. A "#" shows on hover and focus. */
+.docs-heading-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.docs-heading-link::after,
+.docs-anchor {
+  margin-inline-start: 0.35em;
+  color: var(--c-muted);
+  font-weight: var(--weight-regular);
+  text-decoration: none;
+}
+
+.docs-heading-link::after {
+  content: "#";
+  opacity: 0;
+  transition: opacity var(--dur-1) var(--ease-out);
+}
+
+.docs-heading-link:hover::after,
+.docs-heading-link:focus-visible::after {
+  opacity: 1;
+}
+
+.docs-prose a:not(.docs-heading-link, .docs-anchor) {
+  color: var(--c-text);
+  text-decoration: underline;
+  text-decoration-color: var(--c-line-strong);
+  text-decoration-thickness: var(--hairline);
+  text-underline-offset: 0.25em;
+  transition: text-decoration-color var(--dur-1) var(--ease-out);
+}
+
+.docs-prose a:not(.docs-heading-link, .docs-anchor):hover {
+  text-decoration-color: var(--c-text);
+}
+
+.docs-prose strong {
+  color: var(--c-text);
+  font-weight: var(--weight-medium);
+}
+
+.docs-prose em {
+  color: var(--c-text);
+  font-style: normal;
+}
+
+.docs-prose blockquote {
+  margin-inline: 0;
+  padding-inline-start: var(--space-5);
+  border-inline-start: 2px solid var(--c-line-strong);
+  color: var(--c-dim);
+}
+
+.docs-prose hr {
+  margin-block: var(--space-12);
+  border: 0;
+  border-block-start: var(--hairline) solid var(--c-line);
+}
+
+/* Inline code on a subtle surface. */
+.docs-prose code {
+  padding: 0.1em 0.35em;
+  background: var(--c-surface);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  color: var(--c-text);
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  font-variant-ligatures: none;
+  overflow-wrap: anywhere;
+}
+
+/* Short code stays on one line (the renderer marks it). */
+.docs-prose code.nowrap {
+  white-space: nowrap;
+}
+
+/*
+ * Sideways scroll cue, no script: a light glow on an edge that has more
+ * content past it. Two covers in the box's own colour scroll with the content
+ * (local) and hide the glow once that edge is reached.
+ */
+.docs-code,
+.docs-table {
+  --scroll-cover: var(--c-surface);
+  background:
+    linear-gradient(to right, var(--scroll-cover) 50%, transparent) left / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--scroll-cover) 50%, transparent) right / 2.5rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgb(185 185 187 / 0.3), transparent) left / 1.25rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgb(185 185 187 / 0.3), transparent) right / 1.25rem 100% no-repeat scroll,
+    var(--scroll-cover);
+}
+
+.docs-table {
+  --scroll-cover: var(--c-ground);
+}
+
+/* Code blocks: JetBrains Mono on the surface, one line edge, sideways scroll. */
+.docs-code {
+  overflow-x: auto;
+  padding: var(--space-4) var(--space-5);
+  border: var(--hairline) solid var(--c-line);
+  color: var(--c-soft);
+  font-size: var(--text-xs);
+  line-height: 1.65;
+  tab-size: 4;
+  scrollbar-color: var(--c-line-strong) transparent;
+}
+
+.docs-code code {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+/* Tables wrap their cells to the column. On phones a table of two to four
+   columns stacks, and a wider one or a grid of numbers keeps a readable
+   minimum width and scrolls inside its box (the phone query near the end). */
+.docs-table {
+  overflow-x: auto;
+  border: var(--hairline) solid var(--c-line);
+  scrollbar-color: var(--c-line-strong) transparent;
+}
+
+.docs-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+/* Header cells and the cover share the surface so the cue stays under them. */
+.docs-table thead th {
+  background: transparent;
+}
+
+.docs-table th,
+.docs-table td {
+  padding: var(--space-3) var(--space-4);
+  border-block-end: var(--hairline) solid var(--c-line);
+  text-align: start;
+  vertical-align: top;
+}
+
+.docs-table th + th,
+.docs-table td + td {
+  border-inline-start: var(--hairline) solid var(--c-line);
+}
+
+.docs-table thead tr {
+  background: rgb(20 21 27 / 0.92);
+}
+
+.docs-table thead th {
+  border-block-end-color: var(--c-line-strong);
+  color: var(--c-text);
+  font-weight: var(--weight-medium);
+}
+
+.docs-table tbody tr:last-child td {
+  border-block-end: 0;
+}
+
+.docs-table code {
+  font-size: max(0.75rem, 0.9em);
+}
+
+.docs-code:focus-visible,
+.docs-table:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* --- Figures ----------------------------------------------------------------
+   Drawn versions of the documents' text diagrams (figures.ts). Boxes on the
+   surface, mid-tone edges and arrows, light labels. Phones stack everything. */
+
+.docs-figure {
+  margin: 0 0 var(--space-6);
+  padding: var(--space-5);
+  border: var(--hairline) solid var(--c-line);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+/* The system figure draws its own zones, so it needs no frame. */
+.docs-figure:has(> .fig-system) {
+  padding: 0;
+  border: 0;
+}
+
+/* The prose spacing does not apply inside a figure. */
+.docs-prose .docs-figure p,
+.docs-prose .docs-figure ul,
+.docs-prose .docs-figure ol,
+.docs-prose .docs-figure li {
+  margin: 0;
+  padding: 0;
+}
+
+.docs-prose .docs-figure code {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.92em;
+}
+
+.docs-figure__source {
+  margin-block-start: var(--space-5);
+  font-size: var(--text-xs);
+}
+
+.docs-figure-missing {
+  padding: var(--space-3) var(--space-4);
+  border: var(--hairline) dashed var(--c-line-strong);
+  color: var(--c-dim);
+  font-size: var(--text-sm);
+}
+
+.fig-system,
+.fig-group,
+.fig-chains {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.fig-group + .fig-group {
+  margin-block-start: var(--space-6);
+  padding-block-start: var(--space-5);
+  border-block-start: var(--hairline) solid var(--c-line);
+}
+
+.fig-group__title,
+.fig-zone__name {
+  margin: 0;
+  color: var(--c-dim);
+  font-size: var(--text-xs);
+  letter-spacing: 0.02em;
+}
+
+.fig-group__title {
+  color: var(--c-text);
+  font-size: var(--text-sm);
+}
+
+.fig-zone {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--hairline) solid var(--c-line-strong);
+}
+
+.fig-zone--inner {
+  border-color: var(--c-line);
+}
+
+.fig-box {
+  padding: var(--space-3) var(--space-4);
+  border: var(--hairline) solid var(--c-line);
+  background: var(--c-surface);
+}
+
+.fig-box__title {
+  margin: 0 0 var(--space-1);
+  color: var(--c-text);
+}
+
+.fig-box__list {
+  margin: 0;
+  padding: 0;
+  color: var(--c-dim);
+  list-style: none;
+}
+
+.docs-prose .fig-box__list li + li {
+  margin-block-start: 2px;
+}
+
+.fig-cards {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.fig-pair {
+  display: grid;
+  gap: var(--space-2);
+  align-items: stretch;
+}
+
+.fig-pair__link {
+  display: grid;
+  place-items: center;
+}
+
+.fig-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-inline-start: var(--space-6);
+  color: var(--c-dim);
+  font-size: var(--text-xs);
+}
+
+.fig-link__line,
+.fig-arrow {
+  flex: none;
+  fill: none;
+  stroke: var(--c-muted);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fig-pair__link .fig-arrow {
+  transform: rotate(90deg);
+}
+
+/* A chain: boxes joined by arrows, labels above the arrows. */
+.fig-chains {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+
+
+.fig-chain {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.fig-step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.fig-node {
+  display: inline-block;
+  padding: var(--space-2) var(--space-3);
+  border: var(--hairline) solid var(--c-line);
+  background: var(--c-surface);
+  color: var(--c-soft);
+}
+
+.fig-node__lane {
+  display: block;
+  margin-block-end: 2px;
+  color: var(--c-dim);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.02em;
+}
+
+.fig-edge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 1.75rem;
+  padding-inline-start: var(--space-4);
+  color: var(--c-dim);
+  font-size: var(--text-xs);
+}
+
+/* On phones the chain runs down the page, so the arrow turns. */
+.fig-edge .fig-arrow {
+  order: -1;
+  width: 1.75rem;
+  transform: rotate(90deg);
+}
+
+.fig-note {
+  margin: 0;
+  color: var(--c-dim);
+  font-size: var(--text-xs);
+}
+
+/* --- Footer ---------------------------------------------------------------- */
+
+.docs-footer {
+  margin-block-start: 0;
+  padding-block: var(--space-10);
+}
+
+.docs-footer .site-footer__nav {
+  margin-block-start: 0;
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+/* --- Phones: stacked tables ------------------------------------------------ */
+
+@media (max-width: 39.99rem) {
+  .docs-table:not(.docs-table--stack) table {
+    min-width: var(--table-min);
+  }
+
+  /* Two to four columns: each row becomes its first cell with the others
+     under it. In a row of three or four, each later cell shows its column
+     name above it (data-label, set at build time). */
+  .docs-table--stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .docs-table--stack table,
+  .docs-table--stack tbody {
+    display: block;
+  }
+
+  .docs-table--stack tr {
+    display: block;
+    padding: var(--space-3) var(--space-4);
+    border-block-end: var(--hairline) solid var(--c-line);
+  }
+
+  .docs-table--stack tbody tr:last-child {
+    border-block-end: 0;
+  }
+
+  .docs-table--stack td,
+  .docs-table--stack td + td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  .docs-table--stack td:first-child {
+    margin-block-end: var(--space-1);
+    color: var(--c-text);
+  }
+
+  .docs-table--stack td + td {
+    color: var(--c-soft);
+  }
+
+  .docs-table--stack td[data-label] + td[data-label] {
+    margin-block-start: var(--space-2);
+  }
+
+  .docs-table--stack td[data-label]:empty {
+    display: none;
+  }
+
+  .docs-table--stack td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--c-dim);
+    font-size: var(--text-xs);
+    line-height: var(--leading-dense);
+  }
+}
+
+/* --- 40rem ------------------------------------------------------------------ */
+
+@media (min-width: 40rem) {
+  .docs-prose {
+    font-size: var(--docs-text);
+  }
+
+  .docs-code {
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+
+  .docs-figure {
+    padding: var(--space-6);
+  }
+
+  .fig-pair {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+
+  .fig-pair__link .fig-arrow {
+    transform: none;
+  }
+
+  .fig-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Wider screens: a chain reads left to right and wraps. */
+  .fig-chain,
+  .fig-step {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: var(--space-2) 0;
+  }
+
+  .fig-step {
+    flex-wrap: nowrap;
+  }
+
+  .fig-edge {
+    flex-direction: column;
+    gap: 2px;
+    padding-inline: var(--space-2);
+  }
+
+  .fig-edge .fig-arrow {
+    order: 0;
+    width: 2.5rem;
+    transform: none;
+  }
+
+  .docs-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* --- 64rem: documents on the left ------------------------------------------ */
+
+@media (min-width: 64rem) {
+  .docs-layout {
+    grid-template-columns: var(--docs-rail) minmax(0, 1fr);
+    column-gap: var(--docs-gap);
+    padding-block-start: var(--space-12);
+  }
+
+  .docs-menu {
+    display: none;
+  }
+
+  .docs-nav {
+    display: block;
+    position: sticky;
+    inset-block-start: var(--docs-sticky-top);
+    max-height: calc(100dvh - var(--docs-sticky-top) - var(--space-8));
+    overflow-y: auto;
+  }
+
+  .docs-index {
+    max-width: none;
+  }
+}
+
+/* --- 80rem: the page's headings on the right -------------------------------- */
+
+@media (min-width: 80rem) {
+  /* The three columns fit the landing page's container (12 + 2.5 + 46 + 2.5
+     + 12 = 75rem), so the header and footer do not move between pages. */
+  .docs-layout {
+    grid-template-columns: var(--docs-rail) minmax(0, var(--docs-measure)) var(--docs-rail);
+    justify-content: space-between;
+  }
+
+  .docs-layout--wide {
+    grid-template-columns: var(--docs-rail) minmax(0, 1fr);
+    justify-content: stretch;
+  }
+
+  .docs-layout--wide .docs-index {
+    max-width: calc(var(--docs-measure) + var(--docs-rail) + var(--docs-gap));
+  }
+
+  .docs-toc-inline,
+  .docs-header__contents {
+    display: none;
+  }
+
+  .docs-toc {
+    display: block;
+    position: sticky;
+    inset-block-start: var(--docs-sticky-top);
+    max-height: calc(100dvh - var(--docs-sticky-top) - var(--space-8));
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--c-line-strong) transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .docs-nav__link,
+  .docs-card,
+  .docs-heading-link::after,
+  .docs-prose a {
+    transition: none;
+  }
+}

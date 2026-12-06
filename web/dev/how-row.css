@@ -1,0 +1,47 @@
+/* Development page: the How it works section alone. Not built.
+   The live page's stylesheet comes first, so the header, the container, the
+   section rhythm, the tokens and the section itself (src/landing/how.css,
+   imported by landing.css) are exactly the live page's. This file adds only
+   the placeholders. */
+@import url("../src/landing/landing.css");
+
+.placeholder__box,
+.placeholder__over {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.placeholder__box {
+  height: 100%;
+}
+
+.placeholder__label {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: var(--hairline) dashed var(--c-line);
+  color: var(--c-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xl);
+}
+
+/* The hero's own height (landing.css, .hero). */
+.placeholder--hero {
+  height: clamp(var(--hero-height-min), calc(100svh - var(--header-height)), var(--hero-height-max));
+  padding-block: var(--space-6);
+}
+
+.placeholder--ghost {
+  position: relative;
+}
+
+.placeholder__ghost {
+  visibility: hidden;
+}
+
+.placeholder__over {
+  position: absolute;
+  inset: var(--gap-m) 0 0;
+}

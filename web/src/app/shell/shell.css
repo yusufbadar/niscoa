@@ -1,0 +1,266 @@
+/*
+ * App shell: top bar, content region, status bar.
+ * Unlayered and class-only, per the cascade rules in ../app.css.
+ * Colours, type and spacing come from src/styles/tokens.css.
+ */
+
+.shell {
+  --shell-bar-height: 3rem;       /* 48 */
+  --shell-status-height: 1.5rem;  /* 24 */
+
+  display: grid;
+  grid-template-rows: var(--shell-bar-height) minmax(0, 1fr) var(--shell-status-height);
+  height: 100%;
+  background: var(--c-ground);
+  color: var(--c-text);
+  font-family: var(--font-sans);
+}
+
+/* Skip link: off-screen until it takes keyboard focus. */
+.shell-skip {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-2);
+  z-index: 10;
+  padding: var(--space-2) var(--space-3);
+  background: var(--c-text);
+  color: var(--c-ground);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  transform: translateY(-300%);
+}
+
+.shell-skip:focus-visible {
+  transform: none;
+}
+
+/* --- Top bar ------------------------------------------------------------ */
+
+.shell-bar {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-6);
+  min-width: 0;
+  padding-inline: var(--space-4);
+  border-block-end: var(--hairline) solid var(--c-line);
+}
+
+.shell-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  color: var(--c-text);
+  text-decoration: none;
+}
+
+.shell-brand__wordmark {
+  font-size: 1.0625rem;
+  line-height: 1;
+}
+
+.shell-nav {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.shell-nav__link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-3);
+  color: var(--c-dim);
+  font-size: var(--text-sm);
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--dur-1) var(--ease-out);
+}
+
+.shell-nav__link svg {
+  flex: none;
+}
+
+.shell-nav__link:hover {
+  color: var(--c-text);
+}
+
+/* react-router marks the current section with aria-current="page". */
+.shell-nav__link[aria-current='page'] {
+  color: var(--c-text);
+}
+
+.shell-nav__link[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  inset-inline: var(--space-3);
+  inset-block-end: calc(-1 * var(--hairline));
+  height: var(--hairline);
+  background: var(--c-text);
+}
+
+.shell-nav__link:focus-visible,
+.shell-brand:focus-visible,
+.shell-icon-link:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
+.shell-bar__end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.shell-icon-link {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  color: var(--c-dim);
+  transition: color var(--dur-1) var(--ease-out);
+}
+
+.shell-icon-link:hover {
+  color: var(--c-text);
+}
+
+.shell-account {
+  display: flex;
+  align-items: center;
+}
+
+/* --- Content ------------------------------------------------------------ */
+
+.shell-content {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+}
+
+.shell-loading {
+  height: 100%;
+}
+
+/* --- Status bar --------------------------------------------------------- */
+
+.shell-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  padding-inline: var(--space-4);
+  border-block-start: var(--hairline) solid var(--c-line);
+  color: var(--c-dim);
+  font-size: var(--text-2xs);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.shell-status__item {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --- Placeholder pages and shell-level messages ------------------------- */
+
+.page,
+.shell-error {
+  max-width: 44rem;
+  padding: var(--space-12) var(--space-6);
+}
+
+.shell-error {
+  color: var(--c-text);
+  font-family: var(--font-sans);
+}
+
+.page__title {
+  margin: 0;
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-h2);
+}
+
+.page__lede {
+  margin-block: var(--space-4) 0;
+  color: var(--c-dim);
+  font-size: var(--text-md);
+  line-height: var(--leading-body);
+}
+
+.page__detail {
+  margin-block: var(--space-4);
+  color: var(--c-dim);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.page__link {
+  color: var(--c-text);
+  text-decoration: underline;
+  text-decoration-thickness: var(--hairline);
+  text-underline-offset: 0.2em;
+}
+
+/* --- Narrow screens: the navigation becomes a second row of four tabs ----- */
+
+@media (max-width: 44rem) {
+  .shell {
+    grid-template-rows: auto minmax(0, 1fr) var(--shell-status-height);
+  }
+
+  .shell-bar {
+    flex-wrap: wrap;
+    row-gap: 0;
+    column-gap: var(--space-3);
+    padding-inline: var(--space-3);
+  }
+
+  .shell-brand,
+  .shell-bar__end {
+    height: var(--shell-bar-height);
+  }
+
+  .shell-nav {
+    order: 3;
+    flex: none;
+    width: calc(100% + 2 * var(--space-3));
+    height: 2.5rem;
+    margin-inline: calc(-1 * var(--space-3));
+    border-block-start: var(--hairline) solid var(--c-line);
+  }
+
+  .shell-nav__link {
+    flex: 1 1 0;
+    justify-content: center;
+    gap: var(--space-1);
+    min-width: 0;
+    padding-inline: var(--space-1);
+    font-size: var(--text-xs);
+  }
+
+  .shell-nav__link[aria-current='page']::after {
+    inset-inline: 0;
+  }
+
+  .shell-status {
+    gap: var(--space-3);
+    padding-inline: var(--space-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell-nav__link,
+  .shell-icon-link {
+    transition: none;
+  }
+}

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Candle chart (development only)</title>
+    <meta name="color-scheme" content="dark">
+    <link rel="stylesheet" href="./candles.css">
+  </head>
+  <body>
+    <main class="column">
+      <section class="trading" aria-labelledby="trading-title">
+        <h2 class="trading__title" id="trading-title">Trading</h2>
+        <div class="candle-chart" data-candles></div>
+        <ul class="presets" data-presets aria-label="Chart colours"></ul>
+      </section>
+      <div class="after" aria-hidden="true"></div>
+    </main>
+    <script type="module" src="./candles.ts"></script>
+  </body>
+</html>

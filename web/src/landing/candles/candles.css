@@ -1,0 +1,78 @@
+/* Hallmark · part of the landing page: the stamp, direction and overrides are in src/landing/landing.css and .hallmark/direction.json */
+/*
+ * Candle chart (src/landing/candles). The root element gets the class
+ * .candle-chart. Give it the class in the page markup too, so the box has its
+ * final height before the script runs and nothing moves when it mounts.
+ */
+
+.candle-chart {
+  --candle-plot-height: clamp(12.5rem, 7rem + 17vw, 21rem);
+  --candle-line-height: 1.25rem;
+  display: grid;
+  grid-template-rows: var(--candle-plot-height) var(--candle-line-height);
+  row-gap: var(--space-3);
+  min-width: 0;
+}
+
+.candle-chart__plot {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.candle-chart__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* Vertical scrolling still works on touch screens. A tap shows the readout. */
+  touch-action: pan-y;
+}
+
+.candle-chart__line {
+  display: grid;
+  margin: 0;
+  min-width: 0;
+  line-height: var(--candle-line-height);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.candle-chart__caption,
+.candle-chart__readout {
+  grid-area: 1 / 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity var(--dur-1) linear;
+}
+
+.candle-chart__caption {
+  color: var(--c-dim);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+}
+
+.candle-chart__readout {
+  opacity: 0;
+  color: var(--c-dim);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-variant-ligatures: none;
+  white-space: pre;
+}
+
+.candle-chart__line.is-reading .candle-chart__caption {
+  opacity: 0;
+}
+
+.candle-chart__line.is-reading .candle-chart__readout {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .candle-chart__caption,
+  .candle-chart__readout {
+    transition: none;
+  }
+}

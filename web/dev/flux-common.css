@@ -1,0 +1,45 @@
+/* FluxLines dev pages: rules every placement shares. Development only, not built. */
+
+/* A FluxLines box never takes the pointer. Text and buttons over it keep
+   every click, and FluxLines reads the pointer from window anyway. */
+[data-flux],
+[data-flux] .island__root {
+  pointer-events: none;
+}
+
+/* The box is filled by the canvas. Before it is ready, and with no WebGL2,
+   it shows the page's own ground. */
+[data-flux][hidden] {
+  display: none;
+}
+
+/* A screen of empty page above the placement, so the island starts off
+   screen and the captures can check that it waits and pauses. */
+.flux-lead {
+  height: 100svh;
+}
+
+/* Variant switcher (hidden with ?shot). */
+.flux-switch {
+  position: fixed;
+  inset-block-end: var(--space-4);
+  inset-inline-start: var(--space-4);
+  z-index: var(--z-header);
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: var(--hairline) solid var(--c-line);
+  background: var(--c-surface);
+  font-size: var(--text-xs);
+}
+
+.flux-switch a {
+  padding: var(--space-1) var(--space-2);
+  color: var(--c-dim);
+  text-decoration: none;
+}
+
+.flux-switch a[aria-current="page"] {
+  background: var(--c-line);
+  color: var(--c-text);
+}

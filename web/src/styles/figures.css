@@ -1,0 +1,52 @@
+/*
+ * Figures for columns of numbers. Opt-in: import this file after tokens.css and
+ * put the class `num` on the element that holds the number.
+ *
+ * Why this file exists: Albert Sans has no tabular figures. The font carries no
+ * `tnum` feature and its digits have different widths (1 is 0.306em wide, 4 is
+ * 0.655em), so `font-variant-numeric: tabular-nums` does nothing with it and
+ * prices in a column do not line up.
+ *
+ * What it does: inside `.num`, the ten digits (and only the digits) come from a
+ * neutral grotesque that is already on the device and whose digits all share one
+ * width. Every other character, including the decimal point, the minus sign and
+ * unit letters, stays in Albert Sans. No font file is downloaded for this.
+ *
+ * Limits, stated plainly:
+ *   - The digits in `.num` are not Albert Sans. Which face is used depends on
+ *     the device (Arial on macOS, Windows and iOS; Liberation Sans or Arimo on
+ *     most Linux systems; Roboto on Android).
+ *   - On a device with none of those faces the digits fall back to Albert Sans
+ *     and are proportional again.
+ *   - Use it where numbers must align (order book, trades, balances, tables),
+ *     not for numbers in running text or headings.
+ *
+ * This is the single switch point. To change the approach (a typeface with real
+ * tabular figures, or a digits-only cut of Albert Sans), edit this file only.
+ *
+ * The landing page does not import this file. The landing lint allows three
+ * font families and the brand already uses three.
+ */
+
+/* Line metrics are set to Albert Sans's own (ascent 0.95, descent 0.25, divided
+   by the 98% size adjustment), so a row does not change height when it contains
+   digits. 98% makes the digit height match Albert Sans's capitals. */
+@font-face {
+  font-family: "Niscoa Figures";
+  font-style: normal;
+  font-weight: 400 500;
+  src: local("Arial"), local("ArialMT"), local("Helvetica Neue"), local("Liberation Sans"), local("Arimo"), local("Roboto");
+  unicode-range: U+0030-0039;
+  size-adjust: 98%;
+  ascent-override: 96.94%;
+  descent-override: 25.51%;
+  line-gap-override: 0%;
+}
+
+.num {
+  font-family: "Niscoa Figures", var(--font-sans);
+  /* Kerning pairs between digits (Arial tightens "11") would undo the equal widths. */
+  font-kerning: none;
+  /* Takes effect on its own if the text face ever gains tabular figures. */
+  font-variant-numeric: tabular-nums;
+}

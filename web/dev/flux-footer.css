@@ -1,0 +1,46 @@
+/* FluxLines in the footer, with the ShapeWaves wordmark. Development only, not built. */
+@import url("../src/landing/landing.css");
+@import url("./flux-common.css");
+
+:root {
+  /* Height of the band of lines over the wordmark (variant "above"). */
+  --flux-above-height: clamp(6rem, 4rem + 6vw, 9rem);
+}
+
+.flux-footer {
+  position: relative;
+  isolation: isolate;
+}
+
+.flux-footer > .container {
+  position: relative;
+  z-index: 1;
+}
+
+.flux-footer__above,
+.flux-footer__behind {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  z-index: 0;
+}
+
+/* --- above: a band between the footer's top edge and the wordmark -------- */
+
+[data-variant="above"] .flux-footer {
+  padding-block-start: var(--flux-above-height);
+}
+
+.flux-footer__above {
+  height: var(--flux-above-height);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 35%, #000 60%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 35%, #000 60%, transparent);
+}
+
+/* --- behind: the lines fill the footer's upper part, the wordmark box on top */
+
+.flux-footer__behind {
+  height: calc(var(--space-16) + var(--closing-height) + var(--space-8));
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 20%, #000 75%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 20%, #000 75%, transparent);
+}

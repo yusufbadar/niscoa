@@ -1,0 +1,740 @@
+/* Hallmark · shape: one centred column · genre: modern-minimal · theme: custom · job: sign up · idea: "A black page where one object made of grains says what Niscoa is, then each section states one fact plainly." · vibe: "black ground, fine grain, centred type, hairlines"
+ * paper: oklch(11.7% 0.009 285) · accent: oklch(97.1% 0.003 286) · display: Albert Sans · body: Albert Sans · hero: a grain object centred above the words Quantum Cryptography and the two buttons, a horizon of threads through the object · nav: symbol and wordmark left, four anchors, then GitHub and Create account right, a hairline once scrolled · footer: the wordmark drawn in shapes, one row of links, the status line · imagery: no photographs or raster images, live grains, three drawn browser frames, a horizon and a strand of threads and a live candle chart · signature: the grain object that gathers, sprays and swarms into the next picture, and the candles that recolour
+ * axes: dark/grotesk-sans/neutral · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · owner overrides: centred hero and sections, a grain object in the hero, no photographs, no drawings made of text characters, the lighter palette (surfaces, two light plates, ramp-toned drawings), three step frames in a row, a closing wordmark, see .hallmark/direction.json exceptions */
+/* Hallmark · dismissed 3 · the brief (0.H) asks for one browser frame per step, three steps in a row, each a link to its step, and three chain tiles that list wallets by chain. They are a sequence and a lookup list, not a feature grid */
+/* Hallmark · waive 77 · the security plate stops at 44rem and the open source plate at 40rem, centred, narrower than the tiles and the chart · at the full container the two light plates were the largest light areas on the page, larger than the hero object, and the brief (0.C.2) asks for a plate to read as a calm light object, like the filled button at a larger size */
+/* Hallmark · waive 59 · the 43px runs from the last frame of How it works to the top edge of the Threads divider canvas, which sits faded in the middle of the 158px gap above the security heading · the owner asked for threads as a quiet divider between sections, so the strand lives inside that gap and the words of the two sections stay 158px apart */
+@import url("./chrome.css");
+@import url("./islands.css");
+@import url("./candles/candles.css");
+@import url("./how.css");
+
+/*
+ * Landing page. Colours, faces and the spacing scale come from tokens.css.
+ * The header, buttons and footer links it shares with the docs pages are in
+ * chrome.css. This file adds only the sizes that belong to this page. Canvas
+ * boxes get their final size here, so nothing moves when a script draws into
+ * them.
+ */
+
+:root {
+  /* Type: 36px on a phone to 65.6px at 1440. Section heads: chrome.css. */
+  --hero-title-size: clamp(2.25rem, 1.625rem + 2.9vw, 4.1rem);
+  --measure: 36rem;
+
+  /* Section rhythm. Gaps differ on purpose: the page breathes unevenly. */
+  --gap-s: clamp(var(--space-20), 9vw, var(--space-32));
+  --gap-m: clamp(var(--space-24), 11vw, var(--space-40));
+  --gap-l: clamp(var(--space-24), 13vw, var(--space-48));
+
+  /* Canvas and drawing boxes */
+  --hero-height-max: 56rem;
+  --hero-height-min: 34rem;
+  --closing-height: clamp(9rem, 4rem + 16vw, 20rem);
+
+  /* Soft edges: a mask reads only alpha, so this is "fully shown". The thin
+     one shows 30 percent (the hero horizon over the object). */
+  --mask-solid: #000;
+  --mask-thin: rgb(0 0 0 / 0.3);
+
+  /* The trading view's candle presets, shown only on the swatch chips. The
+     same values as src/landing/candles/themes.ts. */
+  --swatch-teal: #26a69a;
+  --swatch-red: #ef5350;
+  --swatch-blue: #56b4e9;
+  --swatch-orange: #e69f00;
+  --swatch-rose: #f6465d;
+  --swatch-green: #0ecb81;
+  --swatch-amber: #ffb000;
+  --swatch-cyan: #67e8f9;
+  --swatch-pink: #f472b6;
+}
+
+/* Anchor jumps (brief 0.I point 3) land 40px under the sticky header. Focus
+   moves by the keyboard keep the same room. */
+html {
+  scroll-padding-top: calc(var(--header-height) + var(--space-10));
+}
+
+/* --- Page chrome: chrome.css (header, buttons, footer links). ------------- */
+
+/* --- Buttons and links of this page --------------------------------------- */
+
+/* The filled button on a light plate: ink fill, plate-coloured label. */
+.button--ink {
+  background: var(--c-ink);
+  color: var(--c-plate);
+}
+
+.button--ink:hover {
+  background: var(--c-line-strong);
+}
+
+.text-link {
+  color: var(--c-text);
+  font-size: var(--text-control);
+  text-decoration: underline;
+  text-decoration-color: var(--c-line-strong);
+  text-decoration-thickness: var(--hairline);
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color var(--dur-1) var(--ease-out);
+}
+
+.text-link:hover {
+  text-decoration-color: var(--c-text);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3) var(--space-6);
+}
+
+/* --- Shared section type ------------------------------------------------- */
+
+.section {
+  padding-block-start: var(--gap-m);
+}
+
+/* A jump to a section lines up its heading, not the empty top of the
+   section, with the room under the header: the margin takes back the
+   section's top padding. */
+.section[id] {
+  scroll-margin-top: calc(-1 * var(--gap-m));
+}
+
+.section__head {
+  max-width: var(--measure);
+  margin-inline: auto;
+  text-align: center;
+}
+
+.section__title {
+  margin: 0;
+  font-size: var(--section-title-size);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-h2);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+/* A hyphenated word stays whole: "post-quantum" in the Security heading and
+   "24-word" in its facts never break at the hyphen on the narrowest phones. */
+.section__title .nowrap,
+.fact .nowrap {
+  white-space: nowrap;
+}
+
+.section__text {
+  margin: var(--space-5) auto 0;
+  max-width: var(--measure);
+  color: var(--c-soft);
+  font-size: var(--text-lg);
+  line-height: var(--leading-body);
+  text-wrap: pretty;
+}
+
+/* --- Hero ----------------------------------------------------------------
+   The grain object fills the stage above the words. The stage takes its row's
+   size, so the canvas's own pixel size never feeds back into the layout. The
+   canvas never takes pointer events: scrolling and clicking pass through. */
+
+.hero {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: clamp(var(--hero-height-min), calc(100svh - var(--header-height)), var(--hero-height-max));
+}
+
+.hero__stage {
+  position: relative;
+  min-height: 0;
+  pointer-events: none;
+}
+
+.hero__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  /* Read by src/landing/hero: one picture unit as a share of the stage's
+     shorter side, and where the object sits in the spare height (0 top,
+     1 bottom). The stage runs from the header to the words, 24px clear of
+     both and of the edges, so a short window gives a smaller object. */
+  --hero-unit: 0.36;
+  --hero-place: 0.5;
+}
+
+/* The Threads horizon (index.html). The hero writes its stage on
+   .hero__stage (--hero-cy, --hero-radius, --hero-stage-top and -bottom, see
+   src/landing/hero/layout.ts). The horizon runs the full width, centred on
+   the object's height, 1.7 box radii either side or as far as the stage
+   allows, so it stays inside the clear zone by the header and the words. It
+   has no height until the stage is published, and none on phones, where
+   the island never loads. The grain canvas is opaque, so the threads sit
+   over it with lighten: lit grains cover them, and they show on the dark
+   ground between the grains. Both ends melt into the page edges, and over
+   the object the threads thin to 30 percent. */
+.hero__horizon {
+  --horizon-r: var(--hero-radius, 0px);
+  --horizon-half: max(0px, min(1.7 * var(--horizon-r), var(--hero-cy, 0px) - var(--hero-stage-top, 0px), var(--hero-stage-bottom, 0px) - var(--hero-cy, 0px)));
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--hero-cy, 0px) - var(--horizon-half));
+  height: calc(2 * var(--horizon-half));
+  pointer-events: none;
+  mix-blend-mode: lighten;
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, var(--mask-solid) 16%, var(--mask-solid) 84%, transparent),
+    radial-gradient(circle at 50% 50%, var(--mask-thin) calc(0.55 * var(--horizon-r)), var(--mask-solid) calc(1.25 * var(--horizon-r)));
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent, var(--mask-solid) 16%, var(--mask-solid) 84%, transparent),
+    radial-gradient(circle at 50% 50%, var(--mask-thin) calc(0.55 * var(--horizon-r)), var(--mask-solid) calc(1.25 * var(--horizon-r)));
+  mask-composite: intersect;
+}
+
+/* The island draws the left half, tight at its left end, and the browser
+   mirrors it into the right half. */
+.hero__horizon-half {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 50%;
+  pointer-events: none;
+  -webkit-box-reflect: right;
+}
+
+.hero__horizon-island {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hero__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: 0 clamp(var(--space-12), 9svh, var(--space-20));
+  text-align: center;
+}
+
+.hero__title {
+  max-width: 12em;
+  margin: 0;
+  font-size: var(--hero-title-size);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-h1);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.hero__actions {
+  margin-block-start: var(--space-8);
+}
+
+/* With scripting off there is no grain piece: the words stand alone, and
+   the next section follows at its usual distance. */
+html:not(.js) .hero {
+  height: auto;
+  padding-block: var(--space-32) 0;
+}
+
+html:not(.js) .hero__stage {
+  display: none;
+}
+
+/* On a phone the object is larger in its stage and the two buttons stack. */
+@media (max-width: 39.99rem) {
+  .hero__canvas {
+    --hero-unit: 0.42;
+    --hero-place: 0.55;
+  }
+
+  .hero__actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: min(100%, 20rem);
+    margin-block-start: var(--space-6);
+  }
+}
+
+/* No horizon under 48rem. Its box keeps no height, so the loader still sees
+   it, settles it on its fallback and loads nothing, and a desktop window made
+   narrow unmounts the threads (islands/threads.tsx waits for a box with a size). */
+@media (max-width: 47.99rem) {
+  .hero__horizon {
+    --horizon-half: 0px;
+  }
+}
+
+/* --- Surfaces and plates -------------------------------------------------
+   A tile is a raised panel: surface fill, line edge, one step lighter on hover.
+   A plate is a light object on the dark page: #f3f3f3 with ink text, square,
+   no shadow. One plate per section at most and never two in one view: the
+   security figure and the open source block are far apart. */
+
+.tile {
+  border: var(--hairline) solid var(--c-line);
+  background: var(--c-surface);
+  transition:
+    background-color var(--dur-1) var(--ease-out),
+    border-color var(--dur-1) var(--ease-out);
+}
+
+.plate {
+  --focus-ring-color: var(--c-ink);
+  --focus-ring: var(--focus-ring-width) solid var(--c-ink);
+  background: var(--c-plate);
+  color: var(--c-ink);
+}
+
+/* --- How it works: src/landing/how.css, imported at the top. ------------- */
+
+/* --- Security ------------------------------------------------------------- */
+
+/* The Threads divider in the section's top gap: as wide as the content
+   column, centred in the gap, at most 72px tall and 24px clear of both of
+   its edges. The island draws the right half (tight at its left end, so
+   tight in the middle) and the browser reflects it to the left. Both ends
+   and the top and bottom melt into the page. Where boxes cannot be
+   reflected, main.ts adds a mirrored second island. It never takes the
+   pointer. */
+.security {
+  position: relative;
+}
+
+.threads-divider {
+  --divider-height: min(4.5rem, calc(var(--gap-m) - 2 * var(--space-6)));
+  position: absolute;
+  inset-block-start: calc((var(--gap-m) - var(--divider-height)) / 2);
+  inset-inline: max(var(--page-gutter), calc((100% - var(--page-max)) / 2));
+  height: var(--divider-height);
+  pointer-events: none;
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, var(--mask-solid) 22%, var(--mask-solid) 78%, transparent),
+    linear-gradient(to bottom, transparent, var(--mask-solid) 30%, var(--mask-solid) 70%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent, var(--mask-solid) 22%, var(--mask-solid) 78%, transparent),
+    linear-gradient(to bottom, transparent, var(--mask-solid) 30%, var(--mask-solid) 70%, transparent);
+  mask-composite: intersect;
+}
+
+.threads-divider__half {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 50%;
+  width: 50%;
+  pointer-events: none;
+  -webkit-box-reflect: left;
+}
+
+.threads-divider__half--mirror {
+  inset-inline-start: 0;
+  transform: scaleX(-1);
+  -webkit-box-reflect: none;
+}
+
+.threads-divider__island {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* The two signatures on a light plate, centred and only a little wider than
+   the text above it, so it reads as one calm object. The rule inside it is
+   #b9b9bb. The names share one line; the caption sits under the first. */
+.sigs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 44rem;
+  margin: var(--space-12) auto 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sig {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-8) var(--space-6);
+  text-align: center;
+}
+
+.sig + .sig {
+  border-block-start: var(--hairline) solid var(--c-dim);
+}
+
+.sig__name {
+  font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-h2);
+}
+
+.sig__note {
+  color: var(--c-line-strong);
+  font-size: var(--text-sm);
+}
+
+/* Three short facts as quiet cells in one column under the plate, as wide
+   as the plate, so the section keeps one set of edges. */
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 44rem;
+  margin: var(--space-4) auto 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fact {
+  padding: var(--space-3) var(--space-5);
+  border: var(--hairline) solid var(--c-line);
+  background: var(--c-surface);
+  color: var(--c-soft);
+  font-size: var(--text-sm);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* --- Wallets -------------------------------------------------------------
+   One tile per chain: the chain's own colour logo beside its name, the
+   wallet names, one note. The tiles are not links. Hover only lightens them,
+   like every tile. */
+
+.chains {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin: var(--space-12) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chain {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-6);
+}
+
+.chain:hover {
+  border-color: var(--c-line-strong);
+  background: var(--c-line);
+}
+
+.chain__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-h3);
+}
+
+/* Chain marks: each chain's public logo in its own colours, as a 32px
+   coin, the way wallets show them (brief 0.L). Ethereum: the white diamond
+   on #627eea. Solana: the purple to green bars on a dark disc with a line
+   edge, so the disc reads on the tile. Bitcoin: the white B on #f7931a. The
+   colours are tokens (tokens.css) and appear nowhere else. They do not
+   change on hover. */
+.chain__mark {
+  display: block;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+}
+
+.chain__glyph {
+  fill: var(--c-chain-glyph);
+}
+
+.chain__disc--ethereum {
+  fill: var(--c-chain-ethereum);
+}
+
+.chain__disc--solana {
+  fill: var(--c-ground);
+  stroke: var(--c-line-strong);
+  stroke-width: 1;
+}
+
+.chain__stop-from {
+  stop-color: var(--c-chain-solana-from);
+}
+
+.chain__stop-to {
+  stop-color: var(--c-chain-solana-to);
+}
+
+.chain__disc--bitcoin {
+  fill: var(--c-chain-bitcoin);
+}
+
+.chain__wallets {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  color: var(--c-soft);
+  list-style: none;
+}
+
+.chain__note {
+  margin: auto 0 0;
+  padding-block-start: var(--space-6);
+  color: var(--c-dim);
+  font-size: var(--text-sm);
+  text-wrap: balance;
+}
+
+/* --- Trading -------------------------------------------------------------- */
+
+/* The chart's frame: surface fill and a line edge. The canvas is clear, so
+   the candles draw straight onto the surface. The caption sits in a band of
+   the line colour along the frame's foot. */
+.trading__chart {
+  --candle-line-height: 2.5rem;
+  --chart-inset: var(--space-4);
+  margin-block-start: var(--space-12);
+  padding: var(--chart-inset) var(--chart-inset) 0;
+  border: var(--hairline) solid var(--c-line);
+  background: var(--c-surface);
+}
+
+.trading__chart .candle-chart__line {
+  margin-inline: calc(-1 * var(--chart-inset));
+  background: var(--c-line);
+}
+
+/* Still candles from the sample series, in the frame before the chart
+   mounts. They show only with scripting off: the chart replaces them. */
+.candle-chart__still {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.candle-chart__still-grid,
+.candle-chart__still-wick {
+  fill: none;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.candle-chart__still-grid {
+  stroke: var(--c-line);
+}
+
+.candle-chart__still-wick {
+  stroke: var(--c-dim);
+}
+
+.candle-chart__still-up {
+  fill: var(--c-text);
+}
+
+.candle-chart__still-down {
+  fill: var(--c-muted);
+}
+
+html.js .candle-chart__nojs {
+  visibility: hidden;
+}
+
+.colours {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3) var(--space-4);
+  margin-block-start: var(--space-8);
+}
+
+.colours__label {
+  color: var(--c-dim);
+  font-size: var(--text-sm);
+}
+
+.swatches {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each swatch is a button: the rising colour over the falling one. The hit
+   area is 32px square around a small 16x12 chip. */
+.swatch {
+  display: grid;
+  place-items: center;
+  width: var(--space-8);
+  height: var(--space-8);
+  padding: 0;
+  border: var(--hairline) solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  cursor: pointer;
+  transition: border-color var(--dur-1) var(--ease-out);
+}
+
+.swatch::before {
+  content: "";
+  width: var(--space-4);
+  height: var(--space-3);
+  background: linear-gradient(to bottom, var(--up) 50%, var(--down) 50%);
+}
+
+.swatch:hover {
+  border-color: var(--c-line-strong);
+}
+
+.swatch:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+/* The chip colours of each preset (tokens at the top of this file). */
+.swatch[data-preset="graphite"] { --up: var(--c-text); --down: var(--c-muted); }
+.swatch[data-preset="classic"] { --up: var(--swatch-teal); --down: var(--swatch-red); }
+.swatch[data-preset="blue-orange"] { --up: var(--swatch-blue); --down: var(--swatch-orange); }
+.swatch[data-preset="red-up"] { --up: var(--swatch-rose); --down: var(--swatch-green); }
+.swatch[data-preset="amber"] { --up: var(--swatch-amber); --down: var(--c-muted); }
+.swatch[data-preset="ice"] { --up: var(--swatch-cyan); --down: var(--swatch-pink); }
+
+.swatch[aria-pressed="true"] {
+  border-color: var(--c-dim);
+}
+
+/* The swatches need script. Without it they do not show. */
+html:not(.js) .colours {
+  display: none;
+}
+
+/* --- Open source plate ------------------------------------------------- */
+
+.source {
+  padding-block-start: var(--gap-l);
+}
+
+/* Centred and no wider than its words need: the filled button at a larger
+   size, not a slab. */
+.source__plate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 40rem;
+  margin-inline: auto;
+  padding: var(--space-10) var(--space-6);
+  text-align: center;
+}
+
+.source__plate .section__text {
+  max-width: 30rem;
+  color: var(--c-line-strong);
+}
+
+.source__plate .actions {
+  margin-block-start: var(--space-8);
+}
+
+.source__plate .text-link {
+  color: var(--c-ink);
+  text-decoration-color: var(--c-muted);
+}
+
+.source__plate .text-link:hover {
+  text-decoration-color: var(--c-ink);
+}
+
+/* --- Footer --------------------------------------------------------------- */
+
+/* The footer's surface, links and status line are in chrome.css. */
+.site-footer {
+  margin-block-start: var(--gap-s);
+}
+
+/* The wordmark: a box of shapes on the footer surface with the letters cut
+   out of it, at every width. The static wordmark (no WebGPU, no script) has
+   the same size and place, so the live one fades in over it without a
+   shift. */
+.closing {
+  --closing-edge: 5%;
+  height: var(--closing-height);
+}
+
+.closing__wordmark {
+  font-size: calc(var(--closing-height) * 0.62);
+}
+
+/* The live field melts into the footer at both sides, so it never ends in
+   a hard edge at the container. The letters sit in the middle 70 percent
+   from 48rem, clear of the 12 percent fade. On phones they fill more of the
+   width, so the fade there is 5 percent. */
+.closing > .island__root {
+  -webkit-mask-image: linear-gradient(to right, transparent, var(--mask-solid) var(--closing-edge), var(--mask-solid) calc(100% - var(--closing-edge)), transparent);
+  mask-image: linear-gradient(to right, transparent, var(--mask-solid) var(--closing-edge), var(--mask-solid) calc(100% - var(--closing-edge)), transparent);
+}
+
+@media (min-width: 48rem) {
+  .closing {
+    --closing-edge: 12%;
+  }
+}
+
+/* --- 40rem ---------------------------------------------------------------- */
+
+@media (min-width: 40rem) {
+  .sigs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sig {
+    justify-content: flex-start;
+    padding: var(--space-10) var(--space-6);
+  }
+
+  .sig + .sig {
+    border-block-start: 0;
+    border-inline-start: var(--hairline) solid var(--c-dim);
+  }
+}
+
+/* --- 48rem ---------------------------------------------------------------- */
+
+@media (min-width: 48rem) {
+  .chains {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .trading__chart {
+    --chart-inset: var(--space-6);
+  }
+
+  .source__plate {
+    padding: var(--space-12) var(--space-8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .text-link,
+  .swatch,
+  .tile {
+    transition: none;
+  }
+}
