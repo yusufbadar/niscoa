@@ -177,6 +177,49 @@ function afterFirstPaint(run: () => void): () => void {
   };
 }
 
+/** How long scrolling must pause before an island's first render may run. */
+const QUIET_MS = 160;
+
+/**
+ * Runs `run` once scrolling has paused for QUIET_MS and the browser is idle,
+ * or at once when `element` is in view. A component's first render (WebGPU
+ * setup, React) is one long task: this keeps it out of a scroll in progress.
+ */
+function whenQuiet(element: Element, run: () => void): () => void {
+  let done = false;
+  let timer = 0;
+  let idle = 0;
+  const finish = (): void => {
+    if (done) return;
+    done = true;
+    stop();
+    run();
+  };
+  const wait = (): void => {
+    if (done) return;
+    if (idle) window.cancelIdleCallback(idle);
+    idle = 0;
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      if (inView(element) || typeof window.requestIdleCallback !== 'function') return finish();
+      idle = window.requestIdleCallback(finish, { timeout: 600 });
+    }, QUIET_MS);
+  };
+  const onScroll = (): void => (inView(element) ? finish() : wait());
+  const stop = (): void => {
+    window.removeEventListener('scroll', onScroll);
+    window.clearTimeout(timer);
+    if (idle) window.cancelIdleCallback(idle);
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  if (inView(element)) finish();
+  else wait();
+  return () => {
+    done = true;
+    stop();
+  };
+}
+
 /** Runs `run` once when `element` comes within `rootMargin` of the viewport. */
 function whenNear(element: Element, rootMargin: string, run: () => void): () => void {
   if (typeof IntersectionObserver !== 'function') return afterFirstPaint(run);
@@ -219,6 +262,8 @@ export function mountIsland<N extends IslandName>(
   let settledState: Exclude<IslandState, 'pending'> | undefined;
   let root: HTMLElement | undefined;
   let unmount: (() => void) | undefined;
+  // Cancels a first render that waits for scrolling to pause (see whenQuiet).
+  let cancelQuiet: (() => void) | undefined;
   let resolveSettled: (state: Exclude<IslandState, 'pending'>) => void = () => {};
   const settled = new Promise<Exclude<IslandState, 'pending'>>((resolve) => {
     resolveSettled = resolve;
@@ -260,6 +305,13 @@ export function mountIsland<N extends IslandName>(
       if (missing) return fail(missing);
       const [runtime, component] = await Promise.all([import('./islands/runtime'), entry.load()]);
       if (destroyed) return;
+      if (when === 'visible') {
+        await new Promise<void>((resolve) => {
+          cancelQuiet = whenQuiet(element, resolve);
+        });
+        cancelQuiet = undefined;
+        if (destroyed) return;
+      }
       root = document.createElement('div');
       root.className = 'island__root';
       root.setAttribute('aria-hidden', 'true');
@@ -286,6 +338,7 @@ export function mountIsland<N extends IslandName>(
     destroy(): void {
       if (destroyed) return;
       cancel();
+      cancelQuiet?.();
       unmount?.();
       root?.remove();
       destroyed = true;
